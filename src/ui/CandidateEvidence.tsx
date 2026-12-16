@@ -34,8 +34,8 @@ function EvidenceTable({entries, observations}: {entries: LedgerEntry[]; observa
   const shown = all ? entries : entries.slice(0, TABLE_LIMIT);
   return (
     <>
-      <table className="mt-1 w-full border-collapse text-left text-[11px]">
-        <thead><tr className="border-b border-slate-800 text-[10px] text-slate-400"><th className="py-1 pr-2">觀測</th><th className="px-2">結果</th><th className="px-2">相容分</th><th className="px-2">完整 ID</th></tr></thead>
+      <table className="mt-1 w-full border-collapse text-left text-xs">
+        <thead><tr className="border-b border-slate-800 text-xs text-slate-400"><th className="py-1 pr-2">觀測</th><th className="px-2">結果</th><th className="px-2">相容分</th><th className="px-2">完整 ID</th></tr></thead>
         <tbody className="divide-y divide-slate-800/60">
           {shown.map(e => {
             const result = resultOf(e.compatibility ?? 0);
@@ -44,7 +44,7 @@ function EvidenceTable({entries, observations}: {entries: LedgerEntry[]; observa
                 <td className="py-1 pr-2 font-mono text-cyan-200">{obsLabel(e.evidenceId, obsMap)}</td>
                 <td className={`px-2 font-semibold ${RESULT_CLASS[result]}`}>{result}</td>
                 <td className="px-2 font-mono">{fmtCompat(e.compatibility)}</td>
-                <td className="px-2 text-[10px] text-slate-500">{e.evidenceId}{e.method && !TEMPLATE_METHOD.test(e.method) ? `｜${shortenNumbers(e.method)}` : ''}</td>
+                <td className="px-2 text-xs text-slate-500">{e.evidenceId}{e.method && !TEMPLATE_METHOD.test(e.method) ? `｜${shortenNumbers(e.method)}` : ''}</td>
               </tr>
             );
           })}
@@ -70,7 +70,7 @@ export function CandidateEvidence({cand, graphInfo, modalityCount, evidence, obs
         </ul>
       )}
       {!hasContradictionLine && cand.contradictingReasons.length > 0 && (
-        <ul className="list-disc pl-4 text-[11px] text-rose-200/90">{cand.contradictingReasons.map((r, i) => <li key={i}>{shortenNumbers(r)}</li>)}</ul>
+        <ul className="list-disc pl-4 text-xs text-rose-200/90">{cand.contradictingReasons.map((r, i) => <li key={i}>{shortenNumbers(r)}</li>)}</ul>
       )}
       {entries.length > 0 && (
         <details className="text-slate-400" data-testid="candidate-evidence-table">
@@ -79,7 +79,7 @@ export function CandidateEvidence({cand, graphInfo, modalityCount, evidence, obs
         </details>
       )}
       {cand.parsimonyPrior && cand.parsimonyPrior.penalty > 0 && (
-        <div className="text-[11px] text-slate-400" data-testid="candidate-parsimony-note">
+        <div className="text-xs text-slate-400" data-testid="candidate-parsimony-note">
           簡約先驗：分數與較小的候選接近，而這個候選是它的 {cand.parsimonyPrior.multiple} 倍數式，沒有額外證據只有這個候選能解釋，所以總分扣 {cand.parsimonyPrior.penalty} 分（只用來打破近分；工程判斷）。
         </div>
       )}
@@ -87,12 +87,12 @@ export function CandidateEvidence({cand, graphInfo, modalityCount, evidence, obs
         IUPAC: {cand.iupacName} | <strong className="text-cyan-300">{cand.molecularFormula}</strong> (IHD={cand.unsaturationIndex})
       </div>
       {graphInfo && (
-        <div className="rounded-lg border border-emerald-500/20 bg-emerald-950/20 p-2 font-mono text-[11px] text-emerald-300">
+        <div className="rounded-lg border border-emerald-500/20 bg-emerald-950/20 p-2 font-mono text-xs text-emerald-300">
           ✓ 拓撲化合價檢驗通過 | 重原子數: {graphInfo.heavyAtomCount} | 環數: {graphInfo.ringCount}
         </div>
       )}
       {nmr && (
-        <div className="space-y-1 rounded-lg border border-violet-500/30 bg-violet-950/20 p-2.5 text-[11px]">
+        <div className="space-y-1 rounded-lg border border-violet-500/30 bg-violet-950/20 p-2.5 text-xs">
           <div className="flex items-center justify-between font-mono font-bold text-violet-200">
             <span>NMR 科學一致性 ({nmr.overallStatus})</span>
             <span>{fmtScore(nmr.overallScore)}/100</span>
@@ -108,7 +108,7 @@ export function CandidateEvidence({cand, graphInfo, modalityCount, evidence, obs
         </div>
       )}
       {modalityCount <= 1 && (
-        <div className="rounded border border-amber-500/20 bg-amber-950/20 p-2 text-[11px] text-amber-200/90">
+        <div className="rounded border border-amber-500/20 bg-amber-950/20 p-2 text-xs text-amber-200/90">
           <span className="font-semibold text-amber-300">不確定性：</span>
           目前僅依賴有限模態或分子式生成同分異構物候選，位置異構物（如鄰/間/對位）仍具不確定性，建議補充 ¹H/¹³C NMR 裂分與對稱性證據。
         </div>

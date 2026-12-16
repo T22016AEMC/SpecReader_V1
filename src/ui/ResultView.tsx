@@ -30,12 +30,12 @@ export function ResultTabBar({active, onChange, badges}: {active: ResultTabId; o
     const selected = active === t.id;
     const badge =
       t.id === 'pred' && badges.candidates !== undefined ? (
-        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-slate-800 px-1.5 font-mono text-[11px] font-bold text-cyan-300">
+        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-slate-800 px-1.5 font-mono text-xs font-bold text-cyan-300">
           {badges.candidates}
           {badges.predWarn && <span className="text-amber-300">⚠<span className="sr-only">（有警告）</span></span>}
         </span>
       ) : t.id === 'input' && (badges.inputWarn ?? 0) > 0 ? (
-        <span className="ml-1.5 inline-flex items-center rounded-full border border-amber-500/60 bg-amber-950/70 px-1.5 font-mono text-[11px] font-bold text-amber-300">
+        <span className="ml-1.5 inline-flex items-center rounded-full border border-amber-500/60 bg-amber-950/70 px-1.5 font-mono text-xs font-bold text-amber-300">
           ⚠ {badges.inputWarn}
           <span className="sr-only">（資料檢查有疑慮）</span>
         </span>
@@ -51,7 +51,7 @@ export function ResultTabBar({active, onChange, badges}: {active: ResultTabId; o
         tabIndex={selected ? 0 : -1}
         data-testid={`result-tab-${t.id}`}
         onClick={() => onChange(t.id)}
-        className={`inline-flex items-center whitespace-nowrap border-b-2 px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-400 ${t.primary ? 'py-2.5 text-[15px] font-bold' : 'py-2.5 text-xs font-normal'} ${
+        className={`inline-flex items-center whitespace-nowrap border-b-2 px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-400 ${t.primary ? 'py-2.5 text-sm font-bold' : 'py-2.5 text-xs font-normal'} ${
           selected
             ? 'border-cyan-500 text-cyan-100'
             : `border-transparent hover:text-slate-100 ${t.primary ? 'text-slate-300' : 'text-slate-400'}`
@@ -80,7 +80,7 @@ export function ResultTabBar({active, onChange, badges}: {active: ResultTabId; o
       <ArrowRight aria-hidden="true" className="mx-0.5 h-4 w-4 shrink-0 text-slate-500" />
       {tab(pred)}
       <span aria-hidden="true" className="mx-2.5 h-5 w-px bg-slate-700" />
-      <span className="mr-1 text-[11px] text-slate-500">參考資料</span>
+      <span className="mr-1 text-xs text-slate-500">參考資料</span>
       {secondary.map(tab)}
     </div>
   );

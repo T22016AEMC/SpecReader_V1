@@ -41,7 +41,7 @@ export function PredictionTab(p: PredictionTabProps) {
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
             <span className="min-w-0">{p.warning.text}</span>
             {p.warning.kind === 'calibration' && (
-              <button type="button" onClick={p.onGoCalibration} className="ml-auto shrink-0 rounded bg-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400">回第 2 頁校正</button>
+              <button type="button" onClick={p.onGoCalibration} className="ml-auto shrink-0 rounded bg-amber-500 px-2.5 py-0.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400">回第 2 頁校正</button>
             )}
           </div>
         )}
@@ -56,10 +56,10 @@ export function PredictionTab(p: PredictionTabProps) {
           <section className="space-y-2" data-testid="conclusion-block">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-100">預測結構（共 {p.candidates.length} 個候選）</h2>
-              <p className="text-[11px] text-slate-400">模型相容度不是機率（未校準；同一原始觀測僅計一次）。有界搜尋，資訊不足時不能確認完整結構。</p>
+              <p className="text-xs text-slate-400">模型相容度不是機率（未校準；同一原始觀測僅計一次）。有界搜尋，資訊不足時不能確認完整結構。</p>
             </div>
             <div>
-              <p data-testid="evidence-method-note" className="text-[11px] text-slate-400">各峰的相容分：候選分子圖選出區間／環境知識，與實測峰型／寬度／伴隨峰比較；每原始峰只計一次。展開「支持與矛盾」看每個峰的結果；排名相近時，請到「診斷」頁對照跨譜驗證矩陣。</p>
+              <p data-testid="evidence-method-note" className="text-xs text-slate-400">各峰的相容分：候選分子圖選出區間／環境知識，與實測峰型／寬度／伴隨峰比較；每原始峰只計一次。展開「支持與矛盾」看每個峰的結果；排名相近時，請到「診斷」頁對照跨譜驗證矩陣。</p>
             </div>
             {p.candidates.length === 0 ? (
               p.zeroCandidate

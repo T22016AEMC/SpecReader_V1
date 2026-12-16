@@ -53,7 +53,7 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
         aria-controls="data-check-detail"
         aria-label={open ? '收合資料檢查明細' : '展開資料檢查明細'}
         onClick={() => setOpen(v => !v)}
-        className="ml-auto shrink-0 rounded border border-current px-2 py-0.5 text-[11px] font-semibold"
+        className="ml-auto shrink-0 rounded border border-current px-2 py-0.5 text-xs font-semibold"
       >
         {open ? '收合' : '展開'}
       </button>
@@ -62,7 +62,7 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
           <ul className="space-y-2">
             {check.items.map(i => (
               <li key={i.id} className="flex gap-2">
-                <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${TONE[i.level].mark}`}>
+                <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-xs font-bold ${TONE[i.level].mark}`}>
                   {i.level === 'ok' ? '✓' : i.level === 'info' ? 'i' : '!'}
                 </span>
                 <span className="min-w-0">
@@ -77,7 +77,7 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
           </ul>
           {check.unprovidedText && <p className="mt-2 text-slate-400">{check.unprovidedText}</p>}
           {check.staleText && <p className="mt-2 text-amber-300">{check.staleText}</p>}
-          <p className="mt-2 text-[11px] text-slate-500">只讀現有資料，不改任何分析。</p>
+          <p className="mt-2 text-xs text-slate-500">只讀現有資料，不改任何分析。</p>
         </div>
       )}
      </div>

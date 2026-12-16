@@ -296,7 +296,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             {spectrum.originalFileName || spectrum.fileName}
           </span>
           <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+            className={`rounded px-1.5 py-0.5 font-mono text-xs font-medium ${
               spectrum.isSimulated
                 ? "border border-amber-500/30 bg-amber-950/40 text-amber-300"
                 : isImageSpectrum
@@ -313,7 +313,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
 
           {isImageSpectrum && (
             <span
-              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+              className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                 isImageCalibrated
                   ? "border border-emerald-500/40 bg-emerald-950/50 text-emerald-300"
                   : "border border-amber-500/30 bg-amber-950/40 text-amber-300"
@@ -330,7 +330,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
           )}
 
           {spectrum.nmrSolvent && spectrum.nmrSolvent !== "Unknown" && (
-            <span className="inline-flex items-center gap-1 rounded border border-violet-500/30 bg-violet-950/40 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
+            <span className="inline-flex items-center gap-1 rounded border border-violet-500/30 bg-violet-950/40 px-1.5 py-0.5 font-mono text-xs text-violet-300">
               <FlaskConical className="h-3 w-3" />
               Solvent: {spectrum.nmrSolvent}
             </span>
@@ -339,7 +339,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {hoverCoord && (
-            <span className="pointer-events-none absolute left-0 top-full z-20 inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-cyan-300 border border-slate-800">
+            <span className="pointer-events-none absolute left-0 top-full z-20 inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-0.5 font-mono text-xs text-cyan-300 border border-slate-800">
               <Crosshair className="h-3 w-3" />
               {hoverCoord.pixelX !== undefined ? (
                 <>
@@ -388,7 +388,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                   <button
                     type="button"
                     onClick={() => setInteractionMode("MARK_PEAK")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition ${
                       interactionMode === "MARK_PEAK"
                         ? "bg-emerald-600 text-white"
                         : "text-slate-400 hover:text-slate-200"
@@ -403,7 +403,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                   <button
                     type="button"
                     onClick={() => setInteractionMode("CALIBRATE")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition ${
                       interactionMode === "CALIBRATE"
                         ? "bg-cyan-600 text-white"
                         : "text-slate-400 hover:text-slate-200"
@@ -424,7 +424,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             <button
               type="button"
               onClick={() => setShowCalibrationGuides((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition ${
                 showCalibrationGuides
                   ? "border-cyan-500/40 bg-cyan-950/40 text-cyan-300"
                   : "border-slate-700 bg-slate-900 text-slate-400"
@@ -439,7 +439,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             <button
               type="button"
               onClick={() => setShowCompanionImage((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition ${
                 showCompanionImage
                   ? "border-cyan-500/40 bg-cyan-950/40 text-cyan-300"
                   : "border-slate-700 bg-slate-900 text-slate-400"
@@ -454,7 +454,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             <button
               type="button"
               onClick={() => setShowOverlay((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition ${
                 showOverlay
                   ? "border-amber-500/40 bg-amber-950/40 text-amber-300"
                   : "border-slate-700 bg-slate-900 text-slate-400"
@@ -468,7 +468,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
           <button
             type="button"
             onClick={() => setShowPeakLabels((v) => !v)}
-            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800"
           >
             {showPeakLabels ? (
               <>
@@ -515,7 +515,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             showSvgChart ? "mb-3" : ""
           } rounded-lg border border-slate-800 bg-slate-900/75 p-2.5`}
         >
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-300">
                 <ImageIcon className="h-3.5 w-3.5" />
@@ -525,7 +525,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                 — 絕不以合成曲線取代原始影像；所有自動與手動峰值皆直接標記於原圖座標上
               </span>
             </div>
-            <div className="flex items-center gap-2 font-mono text-[11px]">
+            <div className="flex items-center gap-2 font-mono text-xs">
               <span className="rounded bg-slate-950 px-2 py-0.5 text-slate-300 border border-slate-800">
                 {imageDimensions.width} × {imageDimensions.height} px
               </span>
@@ -544,7 +544,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
           </div>
 
           {spectrum.digitizationErrorMessage && (
-            <div className="mb-2 rounded border border-amber-500/30 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-200">
+            <div className="mb-2 rounded border border-amber-500/30 bg-amber-950/30 px-2.5 py-1.5 text-xs text-amber-200">
               {spectrum.digitizationErrorMessage}
             </div>
           )}
@@ -682,7 +682,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                           effectiveCalibration.plotTopPx
                       )}
                       fill="none"
-                      stroke="#06b6d4"
+                      stroke="var(--sr-plot-frame)"
                       strokeWidth={1.5}
                       strokeDasharray="6 4"
                       opacity={0.65}
@@ -705,7 +705,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                           cy={pt.pixelY}
                           r={6}
                           fill={pt.color}
-                          stroke="#020617"
+                          stroke="var(--sr-plot-marker-edge)"
                           strokeWidth={1.8}
                         />
                         <rect
@@ -714,7 +714,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                           width={84}
                           height={18}
                           rx={4}
-                          fill="#020617"
+                          fill="var(--sr-plot-badge-bg)"
                           fillOpacity={0.85}
                           stroke={pt.color}
                           strokeWidth={1}
@@ -762,14 +762,14 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                       : isImageCalibrated;
 
                   const dotColor = isSelected
-                    ? "#f43f5e"
+                    ? "var(--sr-error)"
                     : isSolvent
-                      ? "#a855f7"
+                      ? "var(--sr-peak-solvent)"
                       : isNoise
-                        ? "#64748b"
+                        ? "var(--sr-peak-noise)"
                         : isPeakCalibrated
-                          ? "#10b981"
-                          : "#f59e0b";
+                          ? "var(--sr-ok)"
+                          : "var(--sr-warn)";
 
                   const badgeText = isPeakCalibrated
                     ? `${
@@ -820,7 +820,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                         cy={py}
                         r={isSelected ? 6.5 : 5}
                         fill={dotColor}
-                        stroke="#020617"
+                        stroke="var(--sr-plot-marker-edge)"
                         strokeWidth={1.6}
                       />
                       {showPeakLabels && (
@@ -831,7 +831,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                             width={badgeWidth}
                             height={16}
                             rx={3}
-                            fill="#020617"
+                            fill="var(--sr-plot-badge-bg)"
                             fillOpacity={0.88}
                             stroke={dotColor}
                             strokeWidth={0.9}
@@ -840,7 +840,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                             x={px}
                             y={Math.max(13, py - 23)}
                             textAnchor="middle"
-                            fill="#f8fafc"
+                            fill="var(--sr-plot-badge-fg)"
                             fontSize={10}
                             fontWeight={700}
                             fontFamily="IBM Plex Mono, monospace"
@@ -865,11 +865,11 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
       {showSvgChart && (
         <div className="relative overflow-x-auto">
           {isImageSpectrum && overlaySpectrum && (
-            <div className="mb-1.5 flex items-center justify-between rounded bg-amber-950/30 px-2.5 py-1 text-[11px] text-amber-200 border border-amber-500/30">
+            <div className="mb-1.5 flex items-center justify-between rounded bg-amber-950/30 px-2.5 py-1 text-xs text-amber-200 border border-amber-500/30">
               <span>
                 理論預測光譜與實驗標記峰位比對圖 (Theoretical Prediction vs. Calibrated Image Peaks)
               </span>
-              <span className="font-mono text-[10px]">
+              <span className="font-mono text-xs">
                 虛線為候選結構理論預測，圓點為原圖提取/標記之實驗峰位
               </span>
             </div>
@@ -1013,7 +1013,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             {overlaySpectrum && showOverlay && spectrum.modality !== "MS" && (
               <polyline
                 fill="none"
-                stroke="#f59e0b"
+                stroke="var(--sr-warn)"
                 strokeWidth={1.6}
                 strokeDasharray="5 3"
                 opacity={0.85}
@@ -1036,7 +1036,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                     y1={basePy}
                     x2={px}
                     y2={py}
-                    stroke="#f59e0b"
+                    stroke="var(--sr-warn)"
                     strokeWidth={2}
                     strokeDasharray="3 2"
                     opacity={0.85}
@@ -1048,7 +1048,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             {spectrum.modality !== "MS" && polylinePoints && (
               <polyline
                 fill="none"
-                stroke={spectrum.isSimulated ? "#f59e0b" : "var(--sr-plot-curve)"}
+                stroke={spectrum.isSimulated ? "var(--sr-warn)" : "var(--sr-plot-curve)"}
                 strokeWidth={1.9}
                 points={polylinePoints}
               />
@@ -1079,12 +1079,12 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                       y2={py}
                       stroke={
                         isSelected
-                          ? "#f43f5e"
+                          ? "var(--sr-error)"
                           : isNoise
-                            ? "#64748b"
+                            ? "var(--sr-peak-noise)"
                             : spectrum.isSimulated
-                              ? "#f59e0b"
-                              : "#38bdf8"
+                              ? "var(--sr-warn)"
+                              : "var(--sr-peak-auto)"
                       }
                       strokeWidth={isSelected ? 3.2 : 2.1}
                       strokeDasharray={
@@ -1110,12 +1110,12 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                 pk.classificationTag === "NOISE";
 
               const dotColor = isSelected
-                ? "#f43f5e"
+                ? "var(--sr-error)"
                 : isSolvent
-                  ? "#a855f7"
+                  ? "var(--sr-peak-solvent)"
                   : isNoise
-                    ? "#64748b"
-                    : "#10b981";
+                    ? "var(--sr-peak-noise)"
+                    : "var(--sr-ok)";
 
               return (
                 <g
@@ -1198,7 +1198,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
       )}
 
       {/* 底部圖例與溶劑峰提示 */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
@@ -1227,7 +1227,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             NOISE 雜訊峰
           </span>
         </div>
-        <span className="font-mono text-[10px] text-slate-400">
+        <span className="font-mono text-xs text-slate-400">
           {isImageSpectrum
             ? "點擊原圖直接標記或拖曳訊號位置；校正前僅顯示原始像素 px，校正後自動轉換為物理座標"
             : "點擊真實數值曲線可直接標記峰頂/谷底，或拖曳已標記點調整位置"}

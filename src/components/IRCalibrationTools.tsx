@@ -37,7 +37,7 @@ export function IRCalibrationPanel({s,settings,onDraft,onApply}:{s:ExperimentalS
    <p data-testid="ir-draft-status">{changed?'預覽：尚未套用':'正式設定'} · 已套用版本 {s.irManualSettings?.revision??0}；直接拖曳原圖黃色五點。</p>
    {!s.irPixelCurve?.length&&s.originalImageUrl&&<p className="text-amber-300">尚未擷取到可靠曲線；五點仍可調整，但不能自動產生實測峰，請校正或人工標峰。</p>}
    <p>基線穿過寬 OH／NH 或弱峰可能移除真實吸收，請對照原圖。未知 Y 刻度僅為相對影像尺度；不轉換成吸光度。</p>
-   <details><summary>相對吸收預覽（不執行科學分析）</summary><p data-testid="ir-preview-features">{curve.length} 個相對吸收數值；負值保留作基線品質判斷。</p><svg viewBox="0 0 500 90" className="w-full h-24" aria-label="IR 基線相對吸收預覽"><polyline fill="none" stroke="#22d3ee" points={display.map((p,i,a)=>`${i*500/Math.max(1,a.length-1)},${85-(p.y-lo)*80/Math.max(1e-9,hi-lo)}`).join(' ')}/></svg></details>
+   <details><summary>相對吸收預覽（不執行科學分析）</summary><p data-testid="ir-preview-features">{curve.length} 個相對吸收數值；負值保留作基線品質判斷。</p><svg viewBox="0 0 500 90" className="w-full h-24" aria-label="IR 基線相對吸收預覽"><polyline fill="none" stroke="var(--sr-ir-preview)" points={display.map((p,i,a)=>`${i*500/Math.max(1,a.length-1)},${85-(p.y-lo)*80/Math.max(1e-9,hi-lo)}`).join(' ')}/></svg></details>
  </div>;
 }
 export function IRBaselineHandles({settings,onChange,mapPoint,unmapPoint,width,height,bounds}:{settings:IRManualSettings;onChange:(s:IRManualSettings)=>void;mapPoint:(p:DataPoint)=>DataPoint;unmapPoint:(p:DataPoint)=>DataPoint;width:number;height:number;bounds:{left:number;right:number;top:number;bottom:number}}){
@@ -45,16 +45,16 @@ export function IRBaselineHandles({settings,onChange,mapPoint,unmapPoint,width,h
  const sorted=settings.anchors.slice().sort((a,b)=>a.x-b.x);
  const samples=Array.from({length:101},(_,i)=>{const x=sorted[0].x+(sorted[4].x-sorted[0].x)*i/100;return mapPoint({x,y:baselineAt(x,sorted)});});
  return <g data-testid="ir-baseline-overlay" onMouseMove={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} onMouseDown={e=>e.stopPropagation()}>
-   <polyline data-testid="ir-baseline-line" fill="none" stroke="#111827" strokeWidth="6" pointerEvents="none" points={samples.map(p=>`${p.x},${p.y}`).join(' ')}/>
-   <polyline fill="none" stroke="#fbbf24" strokeWidth="3" pointerEvents="none" points={samples.map(p=>`${p.x},${p.y}`).join(' ')}/>
+   <polyline data-testid="ir-baseline-line" fill="none" stroke="var(--sr-ir-baseline-edge)" strokeWidth="6" pointerEvents="none" points={samples.map(p=>`${p.x},${p.y}`).join(' ')}/>
+   <polyline fill="none" stroke="var(--sr-ir-baseline)" strokeWidth="3" pointerEvents="none" points={samples.map(p=>`${p.x},${p.y}`).join(' ')}/>
    {settings.anchors.map((p,i)=>{const q=mapPoint(p);return <g key={i}>
-    <circle aria-label={`原圖基線控制點 ${i+1}`} data-x={p.x} data-y={p.y} cx={q.x} cy={q.y} r={14} fill="#fbbf24" fillOpacity=".22" stroke="#111827" strokeWidth="2" style={{cursor:'move',touchAction:'none'}}
+    <circle aria-label={`原圖基線控制點 ${i+1}`} data-x={p.x} data-y={p.y} cx={q.x} cy={q.y} r={14} fill="var(--sr-ir-baseline)" fillOpacity=".22" stroke="var(--sr-ir-baseline-edge)" strokeWidth="2" style={{cursor:'move',touchAction:'none'}}
       onPointerDown={e=>{e.preventDefault();e.stopPropagation();drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);}}
       onPointerMove={e=>{if(drag.current!==i)return;e.preventDefault();e.stopPropagation();const rect=e.currentTarget.ownerSVGElement!.getBoundingClientRect();const raw=unmapPoint({x:(e.clientX-rect.left)*width/rect.width,y:(e.clientY-rect.top)*height/rect.height});const others=settings.anchors.filter((_,j)=>j!==i).map(a=>a.x);let x=Math.max(bounds.left,Math.min(bounds.right,raw.x));if(others.some(v=>Math.abs(v-x)<.001))x=p.x;onChange({...settings,anchors:settings.anchors.map((a,j)=>j===i?{x,y:Math.max(bounds.top,Math.min(bounds.bottom,raw.y))}:a)});}}
       onPointerUp={e=>{e.stopPropagation();drag.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
       onPointerCancel={()=>{drag.current=null;}}/>
-    <circle cx={q.x} cy={q.y} r="5" fill="#fbbf24" stroke="#111827" pointerEvents="none"/>
-    <text x={q.x+16} y={q.y-12} fill="#d97706" stroke="#fff" strokeWidth=".5" fontSize="16" pointerEvents="none">{i+1}</text>
+    <circle cx={q.x} cy={q.y} r="5" fill="var(--sr-ir-baseline)" stroke="var(--sr-ir-baseline-edge)" pointerEvents="none"/>
+    <text x={q.x+16} y={q.y-12} fill="var(--sr-ir-baseline-text)" stroke="var(--sr-ir-text-halo)" strokeWidth=".5" fontSize="16" pointerEvents="none">{i+1}</text>
    </g>;})}
  </g>;
 }

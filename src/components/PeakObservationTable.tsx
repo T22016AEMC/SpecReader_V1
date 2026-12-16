@@ -38,7 +38,7 @@ function JInput({peak,label,onChange}:{peak:SpectralPeak;label:string;onChange:(
  const [text,setText]=useState(peak.jValues?.join(', ')??'');
  return <input aria-label={`${label} J Hz`} className={style} value={text} placeholder="選填，如 7.2, 1.5" onChange={e=>{setText(e.target.value);onChange(e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter(n=>Number.isFinite(n)&&n>0));}}/>;
 }
-const caption='text-[10px] text-slate-400';
+const caption='text-xs text-slate-400';
 /**
  * Marked-signal list (v1.2.2 P2a). Always visible per row: position, relative integral / intensity, the IR band-shape / 1H multiplicity selects and delete.
  * Fields that are usually "unknown" (IR baseline-relative intensity, J, note) sit in the row's own <details>
@@ -59,10 +59,10 @@ export function PeakObservationTable({spectrum:s,modality,selectedId,onSelect,on
  {nmr?<label className="flex items-center gap-1"><span className={caption}>積分</span><input aria-label={`${label} 相對積分`} className={style} type="number" min="0" step="any" value={integral??''} onChange={e=>{const v=numberOrUndefined(e.target.value);onUpdate(p.id,{integration:v??null,integral:v});}}/></label>:modality==='IR'?null:<label className="flex items-center gap-1"><span className={caption}>強度</span><input aria-label={`${label} 相對強度`} className={style} type="number" min="0" step="any" value={p.intensityKnown===false?'':p.y} onChange={e=>{const v=numberOrUndefined(e.target.value);onUpdate(p.id,{y:v??0,intensityKnown:v!==undefined});}}/></label>}
  {modality==='IR'&&<label className="flex items-center gap-1"><span className={caption}>吸收帶形態</span><select aria-label={`${label} 吸收帶形態`} className={style} value={morphology==='broad'||morphology==='sharp'?morphology:''} onChange={e=>onUpdate(p.id,{shape:e.target.value as SpectralPeak['shape'],isBroad:e.target.value==='broad',irShapeSource:'USER',userOverride:true})}><option value="" disabled hidden>未判定</option>{shapes.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>}
  {modality==='1H_NMR'&&<label className="flex items-center gap-1"><span className={caption}>多重性</span><select aria-label={`${label} 多重性`} className={style} value={p.multiplicity??'unresolved'} onChange={e=>onUpdate(p.id,{multiplicity:e.target.value as SpectralPeak['multiplicity']})}>{['unresolved','s','d','t','q','dd','dt','td','ddd','quint','sext','sept','m','br s','ABq'].map(v=><option key={v} value={v}>{v==='unresolved'?'未知':v}</option>)}</select></label>}
- <button type="button" className="ml-auto rounded border border-slate-700 px-2 py-0.5 text-[11px] text-rose-300 hover:bg-slate-800" aria-label={`${label} 刪除`} onClick={e=>{e.stopPropagation();onDelete(p.id);}}>刪除</button>
+ <button type="button" className="ml-auto rounded border border-slate-700 px-2 py-0.5 text-xs text-rose-300 hover:bg-slate-800" aria-label={`${label} 刪除`} onClick={e=>{e.stopPropagation();onDelete(p.id);}}>刪除</button>
  </div>
  <details className="mt-1" open={detailOpen} onToggle={e=>onToggleOpen?.(p.id,e.currentTarget.open)}>
- <summary className="cursor-pointer text-[11px] text-slate-400 hover:text-slate-200">明細</summary>
+ <summary className="cursor-pointer text-xs text-slate-400 hover:text-slate-200">明細</summary>
  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
  {modality==='IR'&&<span className={caption}>基線相對強度 <span className="text-slate-200" data-testid="ir-relative-intensity">{irObservedHeight(s,p)?.toFixed(2)??'未知'}</span></span>}
  {modality==='1H_NMR'&&<JInput peak={p} label={label} onChange={values=>onUpdate(p.id,{jValues:values})}/>}

@@ -67,6 +67,7 @@ import {
 } from "./engines/workbenchOrchestrator";
 import { TheoreticalModelRegistry } from "./models/theoreticalModelRegistry";
 import { SiteFooter } from "./ui/Nmrshiftdb2Notice";
+import { BTN_GHOST, BTN_SECONDARY, CARD, INPUT } from "./ui/styles";
 import {
   ExperimentalSpectrumData,
   ImageSpectrumCalibration,
@@ -1489,7 +1490,7 @@ export default function App() {
                 </span>
                 <span
                   title="DETERMINISTIC DUAL-MODE WORKBENCH"
-                  className="rounded bg-slate-800 px-1.5 py-px font-mono text-[10px] font-semibold text-slate-400"
+                  className="rounded bg-slate-800 px-1.5 py-px font-mono text-xs font-semibold text-slate-400"
                 >
                   v{typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : ""}
                 </span>
@@ -1650,7 +1651,7 @@ export default function App() {
                         >
                           <Icon className="h-3.5 w-3.5" />
                         </span>
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-cyan-400">
                           {pg.step}
                         </span>
                         <span className="text-xs font-bold text-slate-100">
@@ -1671,7 +1672,7 @@ export default function App() {
               </nav>
 
               {/* 右側：統計膠囊與三個步驟按鈕同一行 */}
-              <div className="flex shrink-0 items-center gap-2 font-mono text-[11px]">
+              <div className="flex shrink-0 items-center gap-2 font-mono text-xs">
                 <span className="whitespace-nowrap rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300">
                   已標記訊號：
                   <strong className="ml-1 text-cyan-300">
@@ -1772,7 +1773,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setMolecularFormulaInput("")}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-400 hover:text-slate-200"
+                    className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-400 hover:text-slate-200"
                   >
                     清除
                   </button>
@@ -1787,7 +1788,7 @@ export default function App() {
                 title="化學試劑反應或樣品來源備註，會連同光譜與分子式一併納入判讀紀錄"
                 className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
               />
-              <span className="font-mono text-[11px] text-slate-300">
+              <span className="font-mono text-xs text-slate-300">
                 <span className="text-cyan-300">
                   {activeEvidenceSummary.hasFormula
                     ? `✓ 分子式 ${molecularFormulaInput.trim()}`
@@ -1829,7 +1830,7 @@ export default function App() {
             {uploadStatusMsg && modeAPage === "PAGE_1_SIGNAL_MARKING" && (
               <div
                 title={uploadStatusMsg}
-                className="truncate rounded-lg border border-cyan-500/40 bg-cyan-950/30 px-3 py-1 text-[11px] text-cyan-200"
+                className="truncate rounded-lg border border-cyan-500/40 bg-cyan-950/30 px-3 py-1 text-xs text-cyan-200"
               >
                 {uploadStatusMsg}
               </div>
@@ -1897,18 +1898,18 @@ export default function App() {
                           {spec && calText && cal && (
                             <>
                               <span
-                                className="max-w-[105px] truncate font-mono text-[11px] text-slate-300"
+                                className="max-w-[105px] truncate font-mono text-xs text-slate-300"
                                 title={spec.fileName}
                               >
                                 {spec.fileName}
                               </span>
-                              <span className="whitespace-nowrap rounded border border-emerald-500/30 bg-emerald-950/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                              <span className="whitespace-nowrap rounded border border-emerald-500/30 bg-emerald-950/50 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
                                 {spec.peaks.length} 標記
                               </span>
                               <span
                                 data-calibration-kind={cal.kind}
                                 title={cal.detail}
-                                className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-xs font-semibold ${
                                   calText.tone === "ok"
                                     ? "border-emerald-500/30 bg-emerald-950/40 text-emerald-300"
                                     : calText.tone === "info"
@@ -1924,7 +1925,7 @@ export default function App() {
                         </button>
                         <label
                           title={spec ? "更換此光譜檔案" : `加入 ${card.shortLabel} 圖片或數值檔`}
-                          className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                          className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
                         >
                           <span aria-hidden={spec ? true : undefined}>{spec ? "↻" : "＋加入"}</span>
                           {spec && <span className="sr-only">{`更換 ${card.shortLabel} 光譜檔案`}</span>}
@@ -1941,7 +1942,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => updateSpectrumForModality(card.id, undefined)}
-                            className="rounded border border-rose-500/30 bg-rose-950/40 px-1.5 py-0.5 text-[11px] text-rose-300 hover:bg-rose-900/50"
+                            className="rounded border border-rose-500/30 bg-rose-950/40 px-1.5 py-0.5 text-xs text-rose-300 hover:bg-rose-900/50"
                             title="移除此光譜"
                             aria-label={`移除 ${card.shortLabel} 光譜`}
                           >
@@ -1968,7 +1969,7 @@ export default function App() {
                           focusedModality === "13C_NMR") && (
                           <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-1">
-                              <span className="text-[11px] text-violet-300">
+                              <span className="text-xs text-violet-300">
                                 氘代溶劑：
                               </span>
                               <select
@@ -1979,7 +1980,7 @@ export default function App() {
                                     e.target.value as NMRSolvent
                                   )
                                 }
-                                className="max-w-[170px] rounded border border-violet-500/40 bg-violet-950/50 px-2 py-1 font-mono text-[11px] text-violet-200"
+                                className="max-w-[170px] rounded border border-violet-500/40 bg-violet-950/50 px-2 py-1 font-mono text-xs text-violet-200"
                               >
                                 {Object.entries(NMR_SOLVENT_REFERENCE_SHIFTS).map(
                                   ([k, v]) => (
@@ -1991,7 +1992,7 @@ export default function App() {
                               </select>
                             </div>
                             <div className="flex items-center gap-1">
-                              <span className="text-[11px] text-cyan-300">
+                              <span className="text-xs text-cyan-300">
                                 儀器頻率：
                               </span>
                               <select
@@ -2005,7 +2006,7 @@ export default function App() {
                                     spectrometerFrequencyMHz: freq,
                                   });
                                 }}
-                                className="rounded border border-cyan-500/40 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-cyan-200"
+                                className="rounded border border-cyan-500/40 bg-slate-950 px-1.5 py-1 font-mono text-xs text-cyan-200"
                               >
                                 {[300, 400, 500, 600, 800].map((mhz) => (
                                   <option key={mhz} value={mhz}>
@@ -2016,7 +2017,7 @@ export default function App() {
                             </div>
                             {focusedModality === "13C_NMR" && (
                               <div className="flex items-center gap-1">
-                                <span className="text-[11px] text-amber-300">
+                                <span className="text-xs text-amber-300">
                                   實驗型態：
                                 </span>
                                 <select
@@ -2030,7 +2031,7 @@ export default function App() {
                                       c13ExperimentMode: e.target.value as any,
                                     });
                                   }}
-                                  className="rounded border border-amber-500/40 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-amber-200"
+                                  className="rounded border border-amber-500/40 bg-slate-950 px-1.5 py-1 font-mono text-xs text-amber-200"
                                 >
                                   <option value="1D_PROTON_DECOUPLED">
                                     1D ¹³C{`{¹H}`} 去耦
@@ -2076,7 +2077,7 @@ export default function App() {
                             onClick={() =>
                               handleReRunAutoPeakDetection(focusedModality)
                             }
-                            className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-900/60"
+                            className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/60"
                             title="重新執行自動讀譜尋峰（保留人工新增與編輯訊號）"
                           >
                             自動尋峰
@@ -2087,7 +2088,7 @@ export default function App() {
                               onClick={() =>
                                 handleDeletePeak(focusedModality, selectedPeakId)
                               }
-                              className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-900/60"
+                              className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/60"
                             >
                               <Trash2 className="h-3 w-3" />
                               刪除選取
@@ -2097,7 +2098,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleClearAllPeaks(focusedModality)}
-                              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-rose-300 hover:bg-slate-800"
+                              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-rose-300 hover:bg-slate-800"
                             >
                               清空全部標記
                             </button>
@@ -2112,7 +2113,7 @@ export default function App() {
                         >
 
                           <div>
-                            <label className="text-[10px] text-slate-400">
+                            <label className="text-xs text-slate-400">
                               {currentSpectrum.sourceType ===
                                 "IMAGE_EXPERIMENTAL" &&
                               !SpectrumParser.isSpectrumCalibrated(
@@ -2139,7 +2140,7 @@ export default function App() {
                             />
                           </div>
                           <div>
-                            <label className="text-[10px] text-slate-400">
+                            <label className="text-xs text-slate-400">
                               {currentSpectrum.sourceType ===
                                 "IMAGE_EXPERIMENTAL" &&
                               !SpectrumParser.isSpectrumCalibrated(
@@ -2157,7 +2158,7 @@ export default function App() {
                             />
                           </div>
                           <div>
-                            <label className="text-[10px] text-slate-400">
+                            <label className="text-xs text-slate-400">
                               標籤 / 備註
                             </label>
                             <input
@@ -2252,7 +2253,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setModeAPage("PAGE_1_SIGNAL_MARKING")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                      className={BTN_SECONDARY}
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>返回第 1 頁修改訊號標記</span>
@@ -2260,7 +2261,7 @@ export default function App() {
                     {calibrationReminderInfo && (
                       <span
                         data-calibration-reminder=""
-                        className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-[11px] font-medium text-amber-200"
+                        className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-medium text-amber-200"
                       >
                         ⚠ {calibrationReminderInfo.text}
                       </span>
@@ -2303,7 +2304,7 @@ export default function App() {
                           <span
                             data-calibration-kind={st.kind}
                             title={st.detail}
-                            className={`rounded px-1.5 py-0.5 text-[10px] ${
+                            className={`rounded px-1.5 py-0.5 text-xs ${
                               st.level === "ok"
                                 ? "bg-emerald-950 text-emerald-300"
                                 : st.level === "info"
@@ -2407,11 +2408,11 @@ export default function App() {
                           calibrationPreviewPoints={
                             piecewiseActive
                               ? [
-                                  { label: "Pt A", pixelX: calibPointA.pixelX, pixelY: calibPointA.pixelY, physicalX: calibPointA.realX, color: "#22d3ee" },
-                                  { label: "Pt B", pixelX: calibPointB.pixelX, pixelY: calibPointB.pixelY, physicalX: calibPointB.realX, color: "#f59e0b" },
-                                  ...(piecewiseIncluded.C ? [{ label: "Pt C", pixelX: calibPointC.pixelX, pixelY: calibPointC.pixelY, physicalX: calibPointC.realX, color: "#c084fc" }] : []),
-                                  ...(piecewiseIncluded.D ? [{ label: "Pt D", pixelX: calibPointD.pixelX, pixelY: calibPointD.pixelY, physicalX: calibPointD.realX, color: "#34d399" }] : []),
-                                  ...(piecewiseIncluded.E ? [{ label: "Pt E", pixelX: calibPointE.pixelX, pixelY: calibPointE.pixelY, physicalX: calibPointE.realX, color: "#f472b6" }] : []),
+                                  { label: "Pt A", pixelX: calibPointA.pixelX, pixelY: calibPointA.pixelY, physicalX: calibPointA.realX, color: "var(--sr-calib-a)" },
+                                  { label: "Pt B", pixelX: calibPointB.pixelX, pixelY: calibPointB.pixelY, physicalX: calibPointB.realX, color: "var(--sr-calib-b)" },
+                                  ...(piecewiseIncluded.C ? [{ label: "Pt C", pixelX: calibPointC.pixelX, pixelY: calibPointC.pixelY, physicalX: calibPointC.realX, color: "var(--sr-calib-c)" }] : []),
+                                  ...(piecewiseIncluded.D ? [{ label: "Pt D", pixelX: calibPointD.pixelX, pixelY: calibPointD.pixelY, physicalX: calibPointD.realX, color: "var(--sr-calib-d)" }] : []),
+                                  ...(piecewiseIncluded.E ? [{ label: "Pt E", pixelX: calibPointE.pixelX, pixelY: calibPointE.pixelY, physicalX: calibPointE.realX, color: "var(--sr-calib-e)" }] : []),
                                 ]
                               : calibrationMode === "THREE_POINT" &&
                             showAdvancedCalibration
@@ -2421,21 +2422,21 @@ export default function App() {
                                     pixelX: calibPointA.pixelX,
                                     pixelY: calibPointA.pixelY,
                                     physicalX: calibPointA.realX,
-                                    color: "#22d3ee",
+                                    color: "var(--sr-calib-a)",
                                   },
                                   {
                                     label: "Pt B",
                                     pixelX: calibPointB.pixelX,
                                     pixelY: calibPointB.pixelY,
                                     physicalX: calibPointB.realX,
-                                    color: "#f59e0b",
+                                    color: "var(--sr-calib-b)",
                                   },
                                   {
                                     label: "Pt C",
                                     pixelX: calibPointC.pixelX,
                                     pixelY: calibPointC.pixelY,
                                     physicalX: calibPointC.realX,
-                                    color: "#c084fc",
+                                    color: "var(--sr-calib-c)",
                                   },
                                 ]
                               : [
@@ -2444,14 +2445,14 @@ export default function App() {
                                     pixelX: calibPointA.pixelX,
                                     pixelY: calibPointA.pixelY,
                                     physicalX: calibPointA.realX,
-                                    color: "#22d3ee",
+                                    color: "var(--sr-calib-a)",
                                   },
                                   {
                                     label: "Pt B",
                                     pixelX: calibPointB.pixelX,
                                     pixelY: calibPointB.pixelY,
                                     physicalX: calibPointB.realX,
-                                    color: "#f59e0b",
+                                    color: "var(--sr-calib-b)",
                                   },
                                 ]
                           }
@@ -2531,11 +2532,11 @@ export default function App() {
                             <h3 className="text-sm font-bold text-slate-100">
                               座標校正 ({focusedModalityMeta.shortLabel})
                             </h3>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-xs text-slate-400">
                               告訴程式圖上的刻度對應哪個真實數值，只影響峰的位置。
                             </p>
                           </div>
-                          <span className="shrink-0 rounded bg-cyan-950 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                          <span className="shrink-0 rounded bg-cyan-950 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300">
                             {piecewiseActive
                               ? "目前：分段校正"
                               : showAdvancedCalibration
@@ -2569,14 +2570,14 @@ export default function App() {
                                 : "border-cyan-500/40 bg-cyan-950/20 hover:bg-cyan-950/40"
                             }`}
                           >
-                            <span className="mt-0.5 shrink-0 rounded bg-cyan-500 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                            <span className="mt-0.5 shrink-0 rounded bg-cyan-500 px-1.5 py-0.5 text-xs font-extrabold text-slate-950">
                               IR 建議
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-xs font-bold text-slate-100">
                                 分段（五點）校正
                               </span>
-                              <span className="block text-[11px] text-slate-400">
+                              <span className="block text-xs text-slate-400">
                                 IR 圖的刻度常在中途換比例，不是等距。可用 A–E 最多五個已知刻度，每一段各自換算。
                                 {showPiecewiseCalibration ? "（目前使用分段校正）" : "（目前是預設的兩點校正）"}
                               </span>
@@ -2599,7 +2600,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setNextCalibTarget("A")}
-                              className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                              className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                 nextCalibTarget === "A"
                                   ? "bg-cyan-600 text-white"
                                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -2612,7 +2613,7 @@ export default function App() {
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[10px] text-slate-400">
+                              <label className="text-xs text-slate-400">
                                 原圖像素 Pixel X / Y
                               </label>
                               <div className="mt-0.5 flex gap-1">
@@ -2626,7 +2627,7 @@ export default function App() {
                                       pixelX: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                                 <input
                                   type="number"
@@ -2638,12 +2639,12 @@ export default function App() {
                                       pixelY: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="text-[10px] font-semibold text-cyan-300">
+                              <label className="text-xs font-semibold text-cyan-300">
                                 實際物理刻度值 ({currentSpectrum.xUnit})
                               </label>
                               <input
@@ -2670,7 +2671,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setNextCalibTarget("B")}
-                              className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                              className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                 nextCalibTarget === "B"
                                   ? "bg-amber-600 text-white"
                                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -2683,7 +2684,7 @@ export default function App() {
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[10px] text-slate-400">
+                              <label className="text-xs text-slate-400">
                                 原圖像素 Pixel X / Y
                               </label>
                               <div className="mt-0.5 flex gap-1">
@@ -2697,7 +2698,7 @@ export default function App() {
                                       pixelX: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                                 <input
                                   type="number"
@@ -2709,12 +2710,12 @@ export default function App() {
                                       pixelY: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="text-[10px] font-semibold text-amber-300">
+                              <label className="text-xs font-semibold text-amber-300">
                                 實際物理刻度值 ({currentSpectrum.xUnit})
                               </label>
                               <input
@@ -2751,7 +2752,7 @@ export default function App() {
                                   setNextCalibTarget("A");
                                 }
                               }}
-                              className="flex w-full items-center justify-between text-left text-[11px] font-semibold text-slate-400 hover:text-slate-200"
+                              className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-400 hover:text-slate-200"
                             >
                               <span>
                                 進階選項：三點最小平方法校正 (3-Point OLS) 與軸向診斷
@@ -2772,7 +2773,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => setNextCalibTarget("C")}
-                                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                    className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                       nextCalibTarget === "C"
                                         ? "bg-purple-600 text-white"
                                         : "bg-slate-800 text-slate-300"
@@ -2785,7 +2786,7 @@ export default function App() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
                                   <div>
-                                    <label className="text-[10px] text-slate-400">
+                                    <label className="text-xs text-slate-400">
                                       Pixel X / Y
                                     </label>
                                     <div className="mt-0.5 flex gap-1">
@@ -2799,7 +2800,7 @@ export default function App() {
                                             pixelX: Number(e.target.value),
                                           }))
                                         }
-                                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                        className={INPUT}
                                       />
                                       <input
                                         type="number"
@@ -2811,12 +2812,12 @@ export default function App() {
                                             pixelY: Number(e.target.value),
                                           }))
                                         }
-                                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                        className={INPUT}
                                       />
                                     </div>
                                   </div>
                                   <div>
-                                    <label className="text-[10px] text-purple-300">
+                                    <label className="text-xs text-purple-300">
                                       實際刻度值 ({currentSpectrum.xUnit})
                                     </label>
                                     <input
@@ -2870,7 +2871,7 @@ export default function App() {
                           {panelCalibrationMode === "TWO_POINT" && (
                             <p
                               data-testid="two-point-linearity-hint"
-                              className="rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-200"
+                              className="rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs text-amber-200"
                             >
                               {AXIS_CALIBRATION_CONFIG.ui.twoPointHintText}
                             </p>
@@ -2880,7 +2881,7 @@ export default function App() {
                             focusedModality === "IR" && (
                               <div
                                 data-testid="linearity-warning"
-                                className="flex items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-200"
+                                className="flex items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs text-amber-200"
                               >
                                 <span>{calibrationCheck.warning}</span>
                                 <button
@@ -2891,7 +2892,7 @@ export default function App() {
                                     setCalibrationMode("PIECEWISE");
                                     setPiecewiseIncluded((prev) => ({ ...prev, C: true }));
                                   }}
-                                  className="shrink-0 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white"
+                                  className="shrink-0 rounded bg-amber-600 px-2 py-0.5 text-xs font-semibold text-white"
                                 >
                                   {AXIS_CALIBRATION_CONFIG.ui.switchToPiecewiseButtonText}
                                 </button>
@@ -2922,7 +2923,7 @@ export default function App() {
                             <span className="text-xs font-bold text-slate-200">
                               標記訊號座標轉換即時預覽 ({currentSpectrum.peaks.length} 筆)
                             </span>
-                            <span className="font-mono text-[10px] text-cyan-300">
+                            <span className="font-mono text-xs text-cyan-300">
                               {liveCalibrationPreview
                                 ? liveCalibrationPreview.xAxisDirection ===
                                   "DESCENDING"
@@ -2942,13 +2943,13 @@ export default function App() {
 
                           <div className="mt-2">
                             {currentSpectrum.peaks.length === 0 ? (
-                              <div className="py-3 text-center text-[11px] text-slate-500">
+                              <div className="py-3 text-center text-xs text-slate-500">
                                 第 1 頁尚未標記任何訊號。可點擊上方「返回第 1 頁修改訊號標記」新增標記。
                               </div>
                             ) : (
-                              <table className="w-full border-collapse text-left font-mono text-[11px]">
+                              <table className="w-full border-collapse text-left font-mono text-xs">
                                 <thead>
-                                  <tr className="border-b border-slate-800 text-[10px] text-slate-400">
+                                  <tr className="border-b border-slate-800 text-xs text-slate-400">
                                     <th className="py-1 pr-2">原始像素 (px, py)</th>
                                     <th className="px-2 py-1 text-cyan-300">
                                       即時預覽 ({currentSpectrum.xUnit})
@@ -3004,7 +3005,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => setShowAllPreviewRows((v) => !v)}
                                 aria-expanded={showAllPreviewRows}
-                                className="mt-1.5 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
+                                className={`${BTN_GHOST} mt-1.5`}
                               >
                                 {showAllPreviewRows
                                   ? "收合預覽列"
@@ -3123,13 +3124,13 @@ export default function App() {
         {/* 歷史紀錄 (HISTORY)                                                  */}
         {/* =================================================================== */}
         {primaryMode === "HISTORY" && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5">
+          <div className={`${CARD} p-5`}>
             <h2 className="text-base font-bold text-slate-100">
               工作台結構判讀歷史紀錄 (Session Elucidation History)
             </h2>
             {historyRecords.length === 0 ? (
               <div className="mt-4 rounded-lg border border-dashed border-slate-800 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
-                目前尚無歷史紀錄。上傳光譜或載入測試專案後將自動記錄於此。
+                目前不會自動記錄分析紀錄。重新整理或關閉頁面後，本次輸入的光譜與分析結果不會保留。
               </div>
             ) : (
               <div className="mt-4 overflow-x-auto">
@@ -3179,7 +3180,7 @@ export default function App() {
         {/* =================================================================== */}
         {primaryMode === "SETTINGS" && (
           <div className="space-y-5">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5">
+            <div className={`${CARD} p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-slate-100">
@@ -3203,11 +3204,11 @@ export default function App() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-cyan-300">{m.name}</span>
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-300">
                           {m.modelType}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-400">
+                      <p className="mt-1 text-xs text-slate-400">
                         {m.approximationLevel}
                       </p>
                     </div>

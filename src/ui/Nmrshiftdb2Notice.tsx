@@ -10,7 +10,7 @@ export const NMRSHIFTDB2_LICENSE_URL = 'https://nmrshiftdb.nmr.uni-koeln.de/nmrs
 
 export function Nmrshiftdb2Notice({testId = 'nmrshiftdb2-notice', className = ''}: {testId?: string; className?: string}) {
   return (
-    <p data-testid={testId} className={`text-[11px] text-slate-500 ${className}`}>
+    <p data-testid={testId} className={`text-xs text-slate-500 ${className}`}>
       {NMRSHIFTDB2_NOTICE}{' '}
       <a href={NMRSHIFTDB2_LICENSE_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">nmrshiftdb2 Database License</a>
     </p>

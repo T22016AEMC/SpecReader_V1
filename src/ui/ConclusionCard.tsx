@@ -52,7 +52,7 @@ export function ConclusionCard({c}: {c: CandidateView}) {
         {c.bullets.map((b, i) => <li key={i}>{b}</li>)}
       </ul>
       {c.showsH1 && <Nmrshiftdb2Notice testId="card-nmrshiftdb2-notice" className="mt-1" />}
-      <p className="mt-1.5 text-[11px] text-amber-200" data-testid="candidate-source">{c.sourceLine}</p>
+      <p className="mt-1.5 text-xs text-amber-200" data-testid="candidate-source">{c.sourceLine}</p>
       {c.reasoning()}
       <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-800 pt-2">
         <button
@@ -105,7 +105,7 @@ export function CompactCandidateRow({c}: {c: CandidateView}) {
             <div>
               <ul className="list-disc space-y-0.5 pl-4 text-xs text-slate-300">{c.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
               {c.showsH1 && <Nmrshiftdb2Notice testId="card-nmrshiftdb2-notice" className="mt-1" />}
-              <p className="mt-1.5 text-[11px] text-amber-200" data-testid="candidate-source">{c.sourceLine}</p>
+              <p className="mt-1.5 text-xs text-amber-200" data-testid="candidate-source">{c.sourceLine}</p>
               {c.reasoning()}
             </div>
           </div>
