@@ -7,7 +7,7 @@ import {fmtIntegral, fmtMz, fmtShift13C, fmtShift1H, fmtWavenumber, shortenNumbe
 import {filterIrEvidence, hiddenNotice, matchFinding, type FunctionalGroupRow, type IrFindingRow} from './irEvidenceFilter';
 import {obsLabels, type ObservationLike} from './obsLabel';
 import {LimitedList} from './ShowMore';
-import {BTN_PRIMARY} from './styles';
+import {BTN_PRIMARY, CARD} from './styles';
 
 /**
  * 「圖譜官能基」 tab (v1.2.2 P5, DESIGN_REPORT B1.4–B1.6): bulleted rows only, no inner scroll areas.
@@ -136,7 +136,7 @@ function LocalStructureSection({locals, hypotheses, observations}: {locals: read
   const rel = (k: string) => locals.reduce((n, l) => n + l.relations.filter(r => r.kind === k).length, 0);
   const possible = rel('POSSIBLE_CONNECTION') + rel('SUPPORTED_CONNECTION'), unknown = rel('UNKNOWN'), excluded = rel('EXCLUDED_BY_VALENCE');
   return (
-    <section data-testid="fg-local-structures" className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+    <section data-testid="fg-local-structures" className={`${CARD} space-y-2 p-4`}>
       <h2 className="text-sm font-bold text-slate-100">分子連結（局部結構假設）證據</h2>
       {locals.length === 0 ? (
         <p className="text-xs text-slate-400">這次分析沒有產生局部結構假設。</p>
@@ -243,7 +243,7 @@ export function FunctionalGroupTab(p: FunctionalGroupTabProps) {
 
       <LocalStructureSection locals={p.localStructures} hypotheses={p.hypotheses} observations={p.observations} />
 
-      <section data-testid="fg-environments" className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+      <section data-testid="fg-environments" className={`${CARD} space-y-1.5 p-4`}>
         <h2 className="text-sm font-bold text-slate-100">化學環境</h2>
         <p className="text-xs text-slate-400">IR 吸收帶的判讀已併入上方官能基列；以下是其他光譜的環境內容。</p>
         <Fold title="¹H NMR 質子環境與自旋偶合" count={p.proton ? env.h.length : undefined} testId="fg-env-h1">
