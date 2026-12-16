@@ -22,7 +22,7 @@ import {buildCompositionPanel, candidateSourceTag, zeroCandidateModel} from './e
 import {carbonylBandStatusOfIr} from './engines/scientificEngines/carbonylClasses';
 import type {IRManualSettings} from './engines/scientificEngines/irManualBaseline';
 import type {ExtendedSpectrumModality} from './types/spectrum';
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -56,6 +56,10 @@ import { StructureRenderer2D } from "./components/StructureRenderer2D";
 import { StructureSpectrumValidationPage } from "./components/StructureSpectrumValidationPage";
 import { SpectrumParser } from "./engines/spectrumParser";
 import {calibrationStatus,calibrationCardText,calibrationReminder} from './ui/calibrationStatus';
+import {BulkUploadZone,type BulkItem} from './components/BulkUploadZone';
+import {AutoCalibrationPanel} from './components/AutoCalibrationPanel';
+import {analyzePicture,calibratedModalityOf,prefillFrom,spectrumSourceKey,type AutoCalEntry,type AutoCalPrefill} from './ui/autoCalibration';
+import {calibrateAnalysis,classifyModality,axisSummary,parseFileNameHints,MODALITY_LABEL as AUTO_MODALITY_LABEL,type ImageAnalysis,type Rect as AutoRect} from './engines/imageAuto';
 import {PiecewiseCalibrationControls,type CalibPixelPoint,type ExtraKey} from './components/PiecewiseCalibrationControls';
 import {CalibrationCheckTable} from './components/CalibrationCheckTable';
 import {buildCalibrationCheck,threePointFailureMessage,type PanelPoint} from './engines/scientificEngines/axisCalibrationPanel';
@@ -317,6 +321,18 @@ export default function App() {
   const [showAllPreviewRows, setShowAllPreviewRows] = useState(false);
   const PREVIEW_ROWS_COLLAPSED = 4;
   const [uploadStatusMsg, setUploadStatusMsg] = useState<string | null>(null);
+  // v1.4.4 第 2 站：圖片自動校正（每個位置一筆）與批次上傳清單
+  const [autoCal, setAutoCal] = useState<Partial<Record<ExtendedModality, AutoCalEntry>>>({});
+  const autoRunSeq = useRef(0);
+  const autoLatestRun = useRef<Partial<Record<ExtendedModality, number>>>({});
+  const autoPrefillDone = useRef<Partial<Record<ExtendedModality, number>>>({});
+  const spectraRef = useRef<Partial<Record<SpectrumModality, ExperimentalSpectrumData>>>({});
+  const [bulkItems, setBulkItems] = useState<BulkItem[]>([]);
+  const bulkSeq = useRef(0);
+  const bulkPending = useRef(new Map<number, {file: File; analysis?: ImageAnalysis}>());
+  // 批次中剛放入、畫面狀態還沒更新的位置（時間戳記：2 秒後視為已過期，避免使用者移除檔案後誤判）
+  const bulkClaimed = useRef(new Map<ExtendedModality, number>());
+  const bulkReplaceTarget = useRef(new Map<number, { slot: ExtendedModality; reason: string }>());
   // 標記清單各列「明細」的展開狀態放在這裡，離開第 1 頁再回來時不會自動收起
   const [openObsIds, setOpenObsIds] = useState<ReadonlySet<string>>(() => new Set());
   const handleToggleObsDetail = (id: string, open: boolean) =>
@@ -384,6 +400,7 @@ export default function App() {
     }
   };
 
+  spectraRef.current = spectra;
   const currentSpectrum = getSpectrumForModality(focusedModality);
 
   // 根據當前聚焦模態同步預設訊號方向
@@ -438,6 +455,12 @@ export default function App() {
         setCalibPointB({ pixelX: 780, pixelY: 80, realX: 300, realY: 100 });
         setCalibPointC({ pixelX: 450, pixelY: 200, realX: 175, realY: 50 });
       }
+    }
+    // v1.4.4 第 2 站：自動校正失敗時讀到的可信刻度要保留在 A–E 輸入框（重新點同一個光譜按鈕也不被預設值蓋掉）
+    const autoEntry = autoCal[mod];
+    if (autoEntry?.prefill && autoEntry.status !== "RUNNING") {
+      autoPrefillDone.current[mod] = autoEntry.runId;
+      applyAutoPrefill(mod, autoEntry.prefill);
     }
   };
 
@@ -1030,7 +1053,8 @@ export default function App() {
   // 第 1 頁：上傳光譜檔案（整合自動讀譜與手動覆核能力，保留原始數據）
   const handleFileUpload = async (
     mod: ExtendedModality,
-    file: File | undefined
+    file: File | undefined,
+    extra?: { analysis?: ImageAnalysis }
   ) => {
     if (!file) return;
     const meta =
@@ -1065,12 +1089,31 @@ export default function App() {
       );
 
       if(mod==='IR')setIrBaselineDraft(undefined);
-      updateSpectrumForModality(mod, parsed);
+      // v1.4.4 第 2 站：檔名裡的溶劑與頻率只預填（新檔案尚未設定時才填，之後仍可自行改）
+      let uploaded = parsed;
+      if (mod === "1H_NMR" || mod === "13C_NMR") {
+        const hints = parseFileNameHints(file.name);
+        if (hints.solvent && (!uploaded.nmrSolvent || uploaded.nmrSolvent === "Unknown")) {
+          uploaded = WorkbenchOrchestrator.applyNmrSolventTagging(uploaded, hints.solvent);
+        }
+        if (hints.frequencyMHz && !uploaded.spectrometerFrequencyMHz) {
+          uploaded = { ...uploaded, spectrometerFrequencyMHz: hints.frequencyMHz };
+        }
+      }
+      updateSpectrumForModality(mod, uploaded);
       handleSelectModality(mod);
       setCalibrationMessage(null);
+      setAutoCal((prev) => {
+        if (!prev[mod]) return prev;
+        const next = { ...prev };
+        delete next[mod];
+        return next;
+      });
 
       const isImg =
         parsed.sourceType === "IMAGE_EXPERIMENTAL" || parsed.digitizedFromImage;
+      // 圖片（IR／¹H／¹³C）上傳後在背景自動辨識座標軸；失敗或不確定都不影響原本的手動校正流程
+      if (isImg && calibratedModalityOf(mod)) void runAutoCalibration(mod, uploaded, { analysis: extra?.analysis });
 
       setUploadStatusMsg(
         isImg
@@ -1086,6 +1129,232 @@ export default function App() {
         `檔案解析失敗：${err?.message || "請確認檔案為有效之 PNG/JPG/WEBP 圖片或 CSV/TXT/JCAMP-DX/XLSX 數值光譜。"}`
       );
     }
+  };
+
+
+  // ==========================================================================
+  // v1.4.4 第 2 站：圖片自動校正（背景執行；來源 AUTO_AXIS_OCR，不算使用者校正）
+  // ==========================================================================
+  const runAutoCalibration = async (
+    mod: ExtendedModality,
+    spec: ExperimentalSpectrumData,
+    opts: { frame?: AutoRect; analysis?: ImageAnalysis; force?: boolean } = {}
+  ) => {
+    const calMod = calibratedModalityOf(mod);
+    const url = spec.originalImageUrl;
+    if (!calMod || !url) return;
+    const key = spectrumSourceKey(spec);
+    const runId = ++autoRunSeq.current;
+    autoLatestRun.current[mod] = runId;
+    const frameFromUser = Boolean(opts.frame);
+    setAutoCal((prev) => ({ ...prev, [mod]: { sourceKey: key, runId, status: "RUNNING", calModality: calMod, frameFromUser, frame: opts.frame } }));
+    const stillCurrent = () => {
+      const cur = spectraRef.current[mod as SpectrumModality];
+      return autoLatestRun.current[mod] === runId && cur !== undefined && spectrumSourceKey(cur) === key;
+    };
+    // 剛上傳時畫面狀態可能還沒更新：最多等 2 秒讓這張圖出現在目前的光譜裡
+    const waitForSpectrum = async () => {
+      for (let i = 0; i < 40 && autoLatestRun.current[mod] === runId; i++) {
+        if (stillCurrent()) return true;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return stillCurrent();
+    };
+    try {
+      const t0 = performance.now();
+      const analysis = opts.analysis && !opts.frame ? opts.analysis : (await analyzePicture(url, spec.fileName, opts.frame)).analysis;
+      const result = calibrateAnalysis(analysis, calMod);
+      const totalMs = performance.now() - t0;
+      if (!(await waitForSpectrum())) return;
+      const frame: AutoRect = { left: analysis.frame.left, right: analysis.frame.right, top: analysis.frame.top, bottom: analysis.frame.bottom };
+      const base = { sourceKey: key, runId, calModality: calMod, analysis, frame, frameFromUser, totalMs };
+      const cur = spectraRef.current[mod as SpectrumModality]!;
+      if (!result.ok) {
+        const hadAuto = cur.imageCalibration?.source === "AUTO_AXIS_OCR";
+        setAutoCal((prev) => ({
+          ...prev,
+          [mod]: { ...base, status: "FAILED", result, prefill: prefillFrom(result, frame.bottom, new Set(analysis.tickReadings.filter((t) => t.aligned).map((t) => t.pixelX))), message: hadAuto ? `${result.reason}　先前的自動校正仍保留，請確認或自行校正。` : result.reason },
+        }));
+        return;
+      }
+      if (SpectrumParser.isUserCalibratedSource(cur.imageCalibration?.source) && !opts.force) {
+        setAutoCal((prev) => ({ ...prev, [mod]: { ...base, status: "USER_OWNED", result, message: "已由你校正，沒有覆蓋。" } }));
+        return;
+      }
+      const applyTo = (c: ExperimentalSpectrumData): ExperimentalSpectrumData => {
+        const dims = c.imageDimensions || { width: 800, height: 450 };
+        const prevCal = c.imageCalibration || SpectrumParser.buildImageCalibration(c.modality, dims);
+        // 框線：偵測到（或使用者拖過）才採用，否則保留原本的框
+        const useFrame = frameFromUser || analysis.frame.status === "DETECTED";
+        const withFrame = useFrame
+          ? { ...c, imageCalibration: { ...prevCal, plotLeftPx: Math.round(frame.left), plotRightPx: Math.round(frame.right), plotTopPx: Math.round(frame.top), plotBottomPx: Math.round(frame.bottom), plotBoundaryStatus: "DETECTED" as const } }
+          : c;
+        return WorkbenchOrchestrator.applyAutoAxisCalibration(withFrame, { knots: result.knots, tickCount: result.tickCount, maxError: result.maxError, unit: result.unit, mode: result.mode });
+      };
+      const applied = applyTo(cur);
+      if (applied.calibrationFailed) {
+        setAutoCal((prev) => ({ ...prev, [mod]: { ...base, status: "ERROR", result, message: applied.digitizationErrorMessage ?? "自動校正沒有套用。" } }));
+        return;
+      }
+      const bump = (a: ExperimentalSpectrumData): ExperimentalSpectrumData => ({ ...a, dataVersion: (a.dataVersion ?? 0) + 1, irProcessingApplied: false, originalModality: mod });
+      setSpectra((prev) => {
+        const c = prev[mod as SpectrumModality];
+        if (!c || spectrumSourceKey(c) !== key || autoLatestRun.current[mod] !== runId) return prev;
+        if (SpectrumParser.isUserCalibratedSource(c.imageCalibration?.source) && !opts.force) return prev;
+        return { ...prev, [mod]: bump(c === cur ? applied : applyTo(c)) };
+      });
+      setAutoCal((prev) => ({ ...prev, [mod]: { ...base, status: "APPLIED", result } }));
+    } catch (err: any) {
+      if (!stillCurrent()) return;
+      setAutoCal((prev) => ({
+        ...prev,
+        [mod]: { sourceKey: key, runId, status: "ERROR", calModality: calMod, frameFromUser, message: `無法自動讀取座標軸：${err?.message || "文字辨識元件沒有載入"}。可以照原本方式手動校正。` },
+      }));
+    }
+  };
+
+  // 失敗時把讀到的可信刻度填進 A–E 輸入框（只填入，不套用）
+  const applyAutoPrefill = (mod: ExtendedModality, pf: AutoCalPrefill) => {
+    const pt = (i: number): CalibPixelPoint => ({ pixelX: Number(pf.points[i].pixelX.toFixed(1)), pixelY: Math.round(pf.pixelY), realX: pf.points[i].value, realY: 50 });
+    const n = pf.points.length;
+    setCalibPointA({ ...pt(0), realY: 0 });
+    setCalibPointB({ ...pt(n - 1), realY: 100 });
+    if (mod === "IR" && n >= 3) {
+      const mids = pf.points.slice(1, -1);
+      if (mids[0]) setCalibPointC(pt(1));
+      if (mids[1]) setCalibPointD(pt(2));
+      if (mids[2]) setCalibPointE(pt(3));
+      setPiecewiseIncluded({ C: mids.length >= 1, D: mids.length >= 2, E: mids.length >= 3 });
+      setPiecewisePresetOn(false);
+      setShowAdvancedCalibration(false);
+      setShowPiecewiseCalibration(true);
+      setCalibrationMode("PIECEWISE");
+    } else {
+      setShowPiecewiseCalibration(false);
+      setCalibrationMode("TWO_POINT");
+    }
+    setNextCalibTarget("A");
+  };
+  useEffect(() => {
+    const e = autoCal[focusedModality];
+    if (!e || !e.prefill || e.status === "RUNNING") return;
+    if (autoPrefillDone.current[focusedModality] === e.runId) return;
+    autoPrefillDone.current[focusedModality] = e.runId;
+    applyAutoPrefill(focusedModality, e.prefill);
+  }, [autoCal, focusedModality]);
+
+  // 第 2 頁「確認校正」：用同一組基準點走使用者自己的校正路徑（來源變成使用者校正）
+  const handleConfirmAutoCalibration = (mod: ExtendedModality) => {
+    const e = autoCal[mod];
+    const spec = getSpectrumForModality(mod);
+    if (!e || !e.result || !e.result.ok || !spec) return;
+    const r = e.result;
+    const bottom = Math.round(e.frame?.bottom ?? spec.imageCalibration?.plotBottomPx ?? 0);
+    const top = Math.round(e.frame?.top ?? spec.imageCalibration?.plotTopPx ?? 0);
+    const calibrated =
+      r.modality === "IR"
+        ? WorkbenchOrchestrator.applyPiecewiseCalibration(spec, { points: r.knots.map((k) => ({ pixelX: k.pixelX, realX: k.physicalX })), presetId: null })
+        : WorkbenchOrchestrator.applyTwoPointCalibration(spec, {
+            pointA: { pixelX: r.knots[0].pixelX, pixelY: bottom, realX: r.knots[0].physicalX, realY: 0 },
+            pointB: { pixelX: r.knots[r.knots.length - 1].pixelX, pixelY: top, realX: r.knots[r.knots.length - 1].physicalX, realY: 100 },
+          });
+    if (calibrated.calibrationFailed) {
+      setCalibrationMessage({ type: "ERROR", text: `確認校正失敗，未套用：${calibrated.digitizationErrorMessage ?? "校正點有誤。"}` });
+      return;
+    }
+    updateSpectrumForModality(mod, calibrated);
+    setAutoCal((prev) => ({ ...prev, [mod]: { ...e, status: "USER_OWNED", message: "已確認。" } }));
+    setCalibrationMessage({
+      type: "SUCCESS",
+      text: `已確認自動校正 (${mod})：改為你的${r.modality === "IR" ? "分段線性" : "兩點"}校正，已轉換 ${calibrated.peaks.length} 個訊號標記為實際物理座標 (${spec.xUnit})。`,
+    });
+  };
+
+  // 第 2 頁：拖曳圖上框線四角 → 既有的 updatePlotBoundaries；IR／¹H／¹³C 重新自動校正
+  const handleChangePlotBounds = (bounds: { plotLeftPx: number; plotRightPx: number; plotTopPx: number; plotBottomPx: number }) => {
+    const mod = focusedModality;
+    const spec = getSpectrumForModality(mod);
+    if (!spec) return;
+    const updated = WorkbenchOrchestrator.updatePlotBoundaries(spec, bounds);
+    updateSpectrumForModality(mod, updated);
+    const cal = updated.imageCalibration;
+    if (cal && calibratedModalityOf(mod)) {
+      void runAutoCalibration(mod, updated, { frame: { left: cal.plotLeftPx, right: cal.plotRightPx, top: cal.plotTopPx, bottom: cal.plotBottomPx } });
+    }
+  };
+
+  // ==========================================================================
+  // v1.4.4 第 2 站：批次上傳（依檔名＋圖上座標軸文字分到六個位置；不確定時讓使用者選）
+  // ==========================================================================
+  const BULK_SLOT_OF = { IR: "IR", "1H_NMR": "1H_NMR", "13C_NMR": "13C_NMR", MS: "MS" } as const;
+  const patchBulkItem = (id: number, patch: Partial<BulkItem>) =>
+    setBulkItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  const slotLabelOf = (m: ExtendedModality) => ALL_EXTENDED_MODALITIES.find((x) => x.id === m)?.shortLabel ?? m;
+  const bulkPlace = async (id: number, slot: ExtendedModality, reason: string, replaceOk: boolean) => {
+    const pending = bulkPending.current.get(id);
+    if (!pending) return;
+    const existing = slot === "MS/MS" || slot === "ToF-SIMS" ? undefined : spectraRef.current[slot];
+    const claimedAt = bulkClaimed.current.get(slot);
+    const justClaimed = claimedAt !== undefined && Date.now() - claimedAt < 2000;
+    if ((existing || justClaimed) && !replaceOk) {
+      patchBulkItem(id, { state: "REPLACE", slotLabel: slotLabelOf(slot), message: `這個位置已有${existing ? `「${existing.fileName}」` : "剛放入的檔案"}，要取代嗎？` });
+      bulkPending.current.set(id, { ...pending });
+      bulkReplaceTarget.current.set(id, { slot, reason });
+      return;
+    }
+    bulkClaimed.current.set(slot, Date.now());
+    bulkPending.current.delete(id);
+    bulkReplaceTarget.current.delete(id);
+    patchBulkItem(id, { state: "READING", slotLabel: slotLabelOf(slot), message: "載入中…" });
+    await handleFileUpload(slot, pending.file, { analysis: pending.analysis });
+    patchBulkItem(id, { state: "DONE", slotLabel: slotLabelOf(slot), message: `已放入 ${slotLabelOf(slot)}（${reason}）` });
+  };
+  const handleBulkFiles = async (files: File[]) => {
+    const created = files.map((f) => ({ id: ++bulkSeq.current, file: f }));
+    setBulkItems((prev) => [...prev, ...created.map((c) => ({ id: c.id, fileName: c.file.name, state: "READING" as const, message: "判斷光譜種類中…" }))]);
+    for (const { id, file } of created) {
+      try {
+        const isImage = /\.(png|jpe?g|webp)$/i.test(file.name);
+        let analysis: ImageAnalysis | undefined;
+        let verdict = classifyModality(file.name, null);
+        if (isImage) {
+          try {
+            const url = await new Promise<string>((resolve, reject) => {
+              const rd = new FileReader();
+              rd.onload = () => resolve(String(rd.result));
+              rd.onerror = () => reject(rd.error);
+              rd.readAsDataURL(file);
+            });
+            analysis = (await analyzePicture(url, file.name)).analysis;
+            verdict = analysis.classification;
+          } catch {
+            // 文字辨識元件載入失敗：只用檔名判斷，仍可手動指定
+          }
+        }
+        bulkPending.current.set(id, { file, analysis });
+        if (verdict.modality === "UNCERTAIN") {
+          patchBulkItem(id, { state: "PICK", message: `無法確定是哪一種光譜（${verdict.reason}）請選：` });
+          continue;
+        }
+        await bulkPlace(id, BULK_SLOT_OF[verdict.modality], verdict.reason, false);
+      } catch (err: any) {
+        patchBulkItem(id, { state: "ERROR", message: `載入失敗：${err?.message || "未知錯誤"}` });
+      }
+    }
+  };
+  const handleBulkPick = (id: number, slotId: string) => {
+    void bulkPlace(id, slotId as ExtendedModality, "由你指定", false);
+  };
+  const handleBulkReplace = (id: number, replace: boolean) => {
+    const target = bulkReplaceTarget.current.get(id);
+    if (!target) return;
+    if (!replace) {
+      bulkPending.current.delete(id);
+      bulkReplaceTarget.current.delete(id);
+      patchBulkItem(id, { state: "SKIPPED", message: `保留 ${slotLabelOf(target.slot)} 原有檔案，這個檔案沒有放入。` });
+      return;
+    }
+    void bulkPlace(id, target.slot, target.reason, true);
   };
 
   // 第 1 頁：重新執行自動讀譜（保留所有人工新增/修改/刪除之訊號優先權）
@@ -1867,6 +2136,16 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* 批次上傳區（v1.4.4 第 2 站）：頁面上沒有它自己的 input[type=file]，點擊時才臨時建立，六個位置的 input 順序不變 */}
+                <BulkUploadZone
+                  items={bulkItems}
+                  slots={ALL_EXTENDED_MODALITIES.map((m) => ({ id: m.id, shortLabel: m.shortLabel }))}
+                  onFiles={(files) => void handleBulkFiles(files)}
+                  onPick={handleBulkPick}
+                  onReplace={handleBulkReplace}
+                  onClear={() => { setBulkItems([]); bulkPending.current.clear(); bulkReplaceTarget.current.clear(); }}
+                />
+
                 {/* 六個光譜標籤 (IR, 1H, 13C, MS, MS/MS, ToF-SIMS)：已載入顯示檔名／標記數／校正狀態，未載入只留「＋加入」。
                     六個 input[type=file] 的 DOM 順序固定（E2E 依序號操作），而且網頁一載入就存在。 */}
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="光譜檔案">
@@ -2008,7 +2287,7 @@ export default function App() {
                                 }}
                                 className="rounded border border-cyan-500/40 bg-slate-950 px-1.5 py-1 font-mono text-xs text-cyan-200"
                               >
-                                {[300, 400, 500, 600, 800].map((mhz) => (
+                                {[...new Set([300, 400, 500, 600, 800, ...(currentSpectrum.spectrometerFrequencyMHz ? [currentSpectrum.spectrometerFrequencyMHz] : [])])].sort((a, b) => a - b).map((mhz) => (
                                   <option key={mhz} value={mhz}>
                                     {mhz} MHz
                                   </option>
@@ -2387,6 +2666,7 @@ export default function App() {
                       <div className="lg:col-span-7 space-y-3">
                         <SpectrumViewer
                           spectrum={currentSpectrum}
+                          onChangePlotBounds={handleChangePlotBounds}
                           irPanelHost={irPanelHost}
                         irDraftSettings={irBaselineDraft}
                         onIRDraftChange={setIrBaselineDraft}
@@ -2527,6 +2807,20 @@ export default function App() {
 
                       {/* 右側：座標校正（兩點為預設；IR 建議分段）+ 標記即時轉換預覽表 */}
                       <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-3">
+                        {calibratedModalityOf(focusedModality) && (
+                          <AutoCalibrationPanel
+                            entry={autoCal[focusedModality]}
+                            modalityLabel={focusedModalityMeta.shortLabel}
+                            statusLabel={calibrationStatus(currentSpectrum).kind === "AUTO" ? calibrationStatus(currentSpectrum).label : null}
+                            canConfirm={calibrationStatus(currentSpectrum).kind === "AUTO"}
+                            onConfirm={() => handleConfirmAutoCalibration(focusedModality)}
+                            onRerun={() => {
+                              const c = currentSpectrum.imageCalibration;
+                              const keepFrame = autoCal[focusedModality]?.frameFromUser && c;
+                              void runAutoCalibration(focusedModality, currentSpectrum, { force: true, frame: keepFrame ? { left: c.plotLeftPx, right: c.plotRightPx, top: c.plotTopPx, bottom: c.plotBottomPx } : undefined });
+                            }}
+                          />
+                        )}
                         <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
                           <div>
                             <h3 className="text-sm font-bold text-slate-100">
@@ -2602,7 +2896,7 @@ export default function App() {
                               onClick={() => setNextCalibTarget("A")}
                               className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                 nextCalibTarget === "A"
-                                  ? "bg-cyan-600 text-white"
+                                  ? "sr-calib-chip-a"
                                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                               }`}
                             >
@@ -2673,7 +2967,7 @@ export default function App() {
                               onClick={() => setNextCalibTarget("B")}
                               className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                 nextCalibTarget === "B"
-                                  ? "bg-amber-600 text-white"
+                                  ? "sr-calib-chip-b"
                                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                               }`}
                             >
@@ -2775,7 +3069,7 @@ export default function App() {
                                     onClick={() => setNextCalibTarget("C")}
                                     className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                       nextCalibTarget === "C"
-                                        ? "bg-purple-600 text-white"
+                                        ? "sr-calib-chip-c"
                                         : "bg-slate-800 text-slate-300"
                                     }`}
                                   >

@@ -163,6 +163,8 @@ export class SpectrumParser {
     const cal = spectrum.imageCalibration;
     if (!this.isImageCalibrationValid(cal)) return false;
     if (this.isUserCalibratedSource(cal?.source)) return true;
+    // 第 2 站：自動刻度校正算「已校正」（可顯示物理座標），但不是使用者校正，信任判斷另行處理。
+    if (!spectrum.calibrationFailed && cal?.source === "AUTO_AXIS_OCR") return true;
     if (spectrum.digitizedMetadata?.isTwoPointCalibrated) return true;
     if (
       !spectrum.calibrationFailed &&
@@ -1763,7 +1765,11 @@ export class SpectrumParser {
   static calibrateImageFromPiecewise(
     spectrum: ExperimentalSpectrumData,
     points: { pixelX: number; physicalX: number }[],
-    options: { presetId?: AxisPresetId | null } = {}
+    options: {
+      presetId?: AxisPresetId | null;
+      /** 第 2 站：自動刻度校正用；預設 USER_CORRECTED（既有行為不變）。 */
+      auto?: { tickCount: number; maxError: number; unit: string; mode: "PIECEWISE" | "LINEAR" };
+    } = {}
   ): ExperimentalSpectrumData {
     const dims = spectrum.imageDimensions || { width: 800, height: 450 };
     const prevCal =
@@ -1798,8 +1804,9 @@ export class SpectrumParser {
       xAxisStart,
       xAxisEnd,
       xAxisDirection: xAxisEnd < xAxisStart ? "DESCENDING" : "ASCENDING",
-      confidence: 0.98,
-      source: "USER_CORRECTED",
+      confidence: options.auto ? 0.8 : 0.98,
+      source: options.auto ? "AUTO_AXIS_OCR" : "USER_CORRECTED",
+      ...(options.auto ? { autoCalibration: options.auto } : {}),
       calibrationMode: "PIECEWISE",
       piecewiseKnots: knots.map((k) => ({ pixelX: k.pixelX, physicalX: k.physicalX, ...(k.inferred ? { inferred: true } : {}) })),
       piecewisePresetId: built.presetId,

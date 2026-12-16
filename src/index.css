@@ -57,6 +57,7 @@
   --sr-calib-c: #c084fc;
   --sr-calib-d: #34d399;
   --sr-calib-e: #f472b6;
+  --sr-calib-chip-fg: #0f172a;
   --sr-ir-preview: #22d3ee;
   --sr-ir-baseline: #fbbf24;
   --sr-ir-baseline-edge: #111827;
@@ -200,6 +201,7 @@ body {
   --sr-calib-c: #355E32;
   --sr-calib-d: #7A4E00;
   --sr-calib-e: #5B3E73;
+  --sr-calib-chip-fg: #FAF7F0;
   --sr-ir-preview: #2A2620;
   --sr-ir-baseline: #7A4E00;
   --sr-ir-baseline-edge: #2A2620;
@@ -238,3 +240,10 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* v1.4.4 stop 2: the A–E badges of the page-2 inputs use the same colour as the points drawn on the chart (--sr-calib-a…e). */
+.sr-calib-chip-a { background-color: var(--sr-calib-a); color: var(--sr-calib-chip-fg); }
+.sr-calib-chip-b { background-color: var(--sr-calib-b); color: var(--sr-calib-chip-fg); }
+.sr-calib-chip-c { background-color: var(--sr-calib-c); color: var(--sr-calib-chip-fg); }
+.sr-calib-chip-d { background-color: var(--sr-calib-d); color: var(--sr-calib-chip-fg); }
+.sr-calib-chip-e { background-color: var(--sr-calib-e); color: var(--sr-calib-chip-fg); }

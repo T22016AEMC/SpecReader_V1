@@ -689,6 +689,8 @@ export interface ImageSpectrumCalibration {
     | "USER_CALIBRATED"
     | "USER_CORRECTED"
     | "USER_3PT_CALIBRATED"
+    /** 第 2 站：由座標軸刻度 OCR 自動建立；未經使用者確認，不算使用者校正（不可信）。 */
+    | "AUTO_AXIS_OCR"
     | "DEFAULT_FALLBACK"
     | "PLOT_BOUNDARY_UNCERTAIN";
   calibrationMode?: "TWO_POINT" | "THREE_POINT" | string;
@@ -722,6 +724,8 @@ export interface ImageSpectrumCalibration {
   piecewiseKnots?: { pixelX: number; physicalX: number; inferred?: boolean }[];
   /** Optional preset used to infer extra knots (e.g. "IR_SCALE_BREAK_2000"). */
   piecewisePresetId?: string | null;
+  /** 來源為 AUTO_AXIS_OCR 時的說明：讀到幾個刻度、最大檢查誤差、單位。 */
+  autoCalibration?: { tickCount: number; maxError: number; unit: string; mode: "PIECEWISE" | "LINEAR" };
 }
 
 export interface EmptyWorkspaceState {

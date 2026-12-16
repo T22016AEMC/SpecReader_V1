@@ -59,6 +59,7 @@ function calibrationItem(id: DataCheckItem['id'], modality: '1H_NMR' | '13C_NMR'
   const label = MODALITY_LABEL[modality];
   const consequence: Record<typeof st.kind, string> = {
     USER: '',
+    AUTO: '座標由程式依刻度自動校正，尚未確認；請到第 2 頁按「確認校正」，或自行校正。',
     NUMERIC: '若檔案本身的位移軸有偏差，程式看不出來。',
     MANUAL: '若輸入的位移有偏差，程式看不出來。',
     DEFAULT_COORDS: '位移若有偏差，排名可能不可靠；請到第 2 頁校正。',

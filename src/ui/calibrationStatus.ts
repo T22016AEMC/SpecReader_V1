@@ -6,7 +6,7 @@ import type {ExperimentalSpectrumData, ImageSpectrumCalibration} from '../types/
  * confidence 0.78) and `SpectrumParser.isSpectrumCalibrated` accepts that as calibrated; only the three USER_* sources mean the user calibrated the axis.
  * Pure and read-only; no analysis behaviour depends on it (decision D4).
  */
-export type CalibrationKind = 'USER' | 'NUMERIC' | 'MANUAL' | 'DEFAULT_COORDS' | 'UNCALIBRATED' | 'FAILED';
+export type CalibrationKind = 'USER' | 'AUTO' | 'NUMERIC' | 'MANUAL' | 'DEFAULT_COORDS' | 'UNCALIBRATED' | 'FAILED';
 export type CalibrationLevel = 'ok' | 'info' | 'warn';
 export type CalibrationMethod = '兩點' | '三點' | '分段';
 
@@ -26,6 +26,8 @@ export interface CalibrationStatus {
   label: string;
   /** One sentence for the data check / tooltip. */
   detail: string;
+  /** Only for kind 'AUTO' (v1.4.4 stop 2): what the axis-label reading found. */
+  auto?: {tickCount: number; maxError: number; unit: string};
 }
 
 /** The three sources the user produces by calibrating (parity with `SpectrumParser.isUserCalibratedSource`, checked by a unit test). */
@@ -64,6 +66,17 @@ export function calibrationStatus(spectrum: CalibrationInput | null | undefined)
       detail: `使用者已校正座標（${method}${maxResidual === null ? '' : `，最大誤差 ${Number(maxResidual.toFixed(2))}`}）`,
     };
   }
+  if (cal?.source === 'AUTO_AXIS_OCR' && cal.autoCalibration) {
+    // v1.4.4 stop 2: made by the program from the axis labels, not yet confirmed by the user → amber, never "已校正 ✓".
+    const a = cal.autoCalibration;
+    const err = `${Number(a.maxError.toFixed(a.unit === 'ppm' ? 3 : 1))} ${a.unit}`;
+    return {
+      ...base, kind: 'AUTO', level: 'warn', isImage: true,
+      label: `自動校正（讀到 ${a.tickCount} 個刻度，最大誤差 ${err}），請確認`,
+      detail: `程式依座標軸刻度自動校正（讀到 ${a.tickCount} 個刻度，最大誤差 ${err}），尚未經你確認`,
+      auto: {tickCount: a.tickCount, maxError: a.maxError, unit: a.unit},
+    };
+  }
   if (cal?.source === 'AI_DETECTED') {
     return {...base, kind: 'DEFAULT_COORDS', level: 'warn', isImage: true, label: '⚠ 預設座標（未校正）', detail: '預設座標：程式用圖框推定，不是使用者校正過的；位移若有偏差，排名可能不可靠'};
   }
@@ -78,6 +91,7 @@ export interface CalibrationCardText {
 export function calibrationCardText(status: CalibrationStatus): CalibrationCardText {
   switch (status.kind) {
     case 'USER': return {text: `已由你校正（${status.method ?? '兩點'}）`, tone: 'ok'};
+    case 'AUTO': return {text: status.label, tone: 'warn'};
     case 'DEFAULT_COORDS': return {text: '預設座標（尚未校正）', tone: 'warn'};
     case 'FAILED': return {text: '尚未校正', tone: 'warn'};   // the parser also sets calibrationFailed on a fresh upload whose axes were not found, so do not say "failed"
     case 'UNCALIBRATED': return {text: '尚未校正', tone: 'warn'};
@@ -88,7 +102,12 @@ export function calibrationCardText(status: CalibrationStatus): CalibrationCardT
 
 /** Non-blocking reminder shown before page 3; `null` when every loaded spectrum is calibrated or comes from a file. */
 export function calibrationReminder(items: readonly {label: string; status: CalibrationStatus}[]): {count: number; labels: string[]; text: string} | null {
-  const labels = items.filter(i => i.status.level === 'warn').map(i => i.label);
-  if (labels.length === 0) return null;
-  return {count: labels.length, labels, text: `還有 ${labels.length} 張光譜尚未校正：${labels.join('、')}。仍可直接前往第 3 頁。`};
+  const labels = items.filter(i => i.status.level === 'warn' && i.status.kind !== 'AUTO').map(i => i.label);
+  // v1.4.4 stop 2: auto calibrations are listed on their own ("待確認"); without any the text is exactly the one before.
+  const autoLabels = items.filter(i => i.status.kind === 'AUTO').map(i => i.label);
+  if (labels.length === 0 && autoLabels.length === 0) return null;
+  const parts: string[] = [];
+  if (labels.length) parts.push(`還有 ${labels.length} 張光譜尚未校正：${labels.join('、')}。`);
+  if (autoLabels.length) parts.push(`${labels.length ? '另有' : '有'} ${autoLabels.length} 張光譜是自動校正，待確認：${autoLabels.join('、')}。`);
+  return {count: labels.length + autoLabels.length, labels: [...labels, ...autoLabels], text: `${parts.join('')}仍可直接前往第 3 頁。`};
 }

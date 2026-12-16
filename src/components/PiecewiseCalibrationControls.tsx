@@ -6,9 +6,9 @@ import {INPUT} from '../ui/styles';
 export interface CalibPixelPoint {pixelX:number;pixelY:number;realX:number;realY:number}
 export type ExtraKey='C'|'D'|'E';
 const ROWS:{key:ExtraKey;color:string;badge:string;text:string}[]=[
- {key:'C',color:'text-purple-300',badge:'bg-purple-600',text:'border-purple-500/40 text-purple-200'},
- {key:'D',color:'text-emerald-300',badge:'bg-emerald-600',text:'border-emerald-500/40 text-emerald-200'},
- {key:'E',color:'text-pink-300',badge:'bg-pink-600',text:'border-pink-500/40 text-pink-200'},
+ {key:'C',color:'text-purple-300',badge:'sr-calib-chip-c',text:'border-purple-500/40 text-purple-200'},
+ {key:'D',color:'text-emerald-300',badge:'sr-calib-chip-d',text:'border-emerald-500/40 text-emerald-200'},
+ {key:'E',color:'text-pink-300',badge:'sr-calib-chip-e',text:'border-pink-500/40 text-pink-200'},
 ];
 const preset=CFG.presets.IR_SCALE_BREAK_2000;
 
@@ -29,7 +29,7 @@ export function PiecewiseCalibrationControls(p:{
      <input type="checkbox" aria-label={`使用校正點 ${r.key}`} checked={p.included[r.key]} onChange={e=>p.onInclude(r.key,e.target.checked)}/>
      校正點 {r.key}
     </label>
-    <button type="button" onClick={()=>p.onSelectTarget(r.key)} className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${p.nextTarget===r.key?`${r.badge} text-white`:'bg-slate-800 text-slate-300'}`}>{p.nextTarget===r.key?`● 目前點圖設定 Pt ${r.key}`:`點圖取樣 ${r.key}`}</button>
+    <button type="button" onClick={()=>p.onSelectTarget(r.key)} className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${p.nextTarget===r.key?r.badge:'bg-slate-800 text-slate-300'}`}>{p.nextTarget===r.key?`● 目前點圖設定 Pt ${r.key}`:`點圖取樣 ${r.key}`}</button>
    </div>
    <div className="grid grid-cols-2 gap-2">
     <div className="flex gap-1">

@@ -843,6 +843,48 @@ export class WorkbenchOrchestrator {
   }
 
   /**
+   * 第 2 站：由座標軸刻度 OCR 得到的自動校正（來源 AUTO_AXIS_OCR）。
+   * 與 applyPiecewiseCalibration 的差別：來源不是使用者校正，也不設定 isTwoPointCalibrated，所以
+   * isUserCalibratedSource / irCalibrationTrusted 仍為 false，分析規則不變；標記仍轉成物理座標（保留原 ID 與像素位置）。
+   * 使用者在第 2 頁按「確認校正」才改走 applyPiecewiseCalibration（來源變成使用者校正）。
+   */
+  static applyAutoAxisCalibration(
+    spectrum: ExperimentalSpectrumData,
+    request: {
+      knots: { pixelX: number; physicalX: number }[];
+      tickCount: number;
+      maxError: number;
+      unit: string;
+      mode: "PIECEWISE" | "LINEAR";
+    }
+  ): ExperimentalSpectrumData {
+    const isImage =
+      spectrum.digitizedFromImage ||
+      spectrum.sourceType === "IMAGE_EXPERIMENTAL" ||
+      spectrum.sourceType === "IMAGE_DIGITIZED" ||
+      ["IMAGE", "PNG", "JPG", "JPEG", "WEBP", "IMAGE_DIGITIZED"].includes(String(spectrum.sourceFormat));
+    if (!isImage) return spectrum;
+    const recalibrated = SpectrumParser.calibrateImageFromPiecewise(spectrum, request.knots, {
+      presetId: null,
+      auto: { tickCount: request.tickCount, maxError: request.maxError, unit: request.unit, mode: request.mode },
+    });
+    if (recalibrated.calibrationFailed) return recalibrated;
+    return {
+      ...recalibrated,
+      calibrationFailed: false,
+      digitizationErrorMessage: undefined,
+      points: recalibrated.irPixelCurve ? recalibrated.points : [],
+      digitizedMetadata: recalibrated.digitizedMetadata
+        ? {
+            ...recalibrated.digitizedMetadata,
+            isTwoPointCalibrated: false,
+            methodDescription: `auto axis OCR calibrated [${request.knots.map((k) => `${k.pixelX.toFixed(1)}px→${k.physicalX}`).join(", ")}; ${request.tickCount} ticks, max err ${request.maxError}]`,
+          }
+        : recalibrated.digitizedMetadata,
+    };
+  }
+
+  /**
    * 直線校正（2 點或 3 點 OLS）的線性度檢查（v1.1.7-hotfix.2）：以目前的校正換算每個檢查點，
    * 殘差超過容許值時回傳警告文字；只作提示，不阻擋使用者，也不改變校正結果。
    */

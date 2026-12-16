@@ -65,6 +65,8 @@ interface SpectrumViewerProps {
   height?: number;
   /** IR baseline panel placement (v1.2.2): omitted = inline above the chart; an element = render the panel there (portal); null = wait for that element, render nothing yet. */
   irPanelHost?: HTMLElement | null;
+  /** v1.4.4 stop 2: when given, the four corners of the plot frame can be dragged; called once on release with the new frame in picture pixels. */
+  onChangePlotBounds?: (bounds: {plotLeftPx: number; plotRightPx: number; plotTopPx: number; plotBottomPx: number}) => void;
 }
 
 export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
@@ -88,6 +90,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
   hideModeSwitchButtons = false,
   height = 310,
   irPanelHost,
+  onChangePlotBounds,
 }) => {
   const spectrum=originalSpectrum;
   const settings=irDraftSettings??initialIRSettings(originalSpectrum);
@@ -101,6 +104,8 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
   const [zoomFactor, setZoomFactor] = useState<number>(1);
   const [draggingPeakId, setDraggingPeakId] = useState<string | null>(null);
   const [didDragPeak, setDidDragPeak] = useState<boolean>(false);
+  // Plot-frame corner being dragged (v1.4.4 stop 2): the frame follows the pointer here and is committed on release.
+  const [frameDrag, setFrameDrag] = useState<{corner: "tl" | "tr" | "bl" | "br"; left: number; right: number; top: number; bottom: number} | null>(null);
   const [hoverCoord, setHoverCoord] = useState<{
     x: number;
     y: number;
@@ -157,6 +162,8 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
     );
   }, [spectrum.imageCalibration, spectrum.modality, imageDimensions]);
 
+  // v1.4.4 stop 2: a calibration the program made from the axis labels is shown as "待確認", never as "已校正".
+  const isAutoCalibration = spectrum.imageCalibration?.source === "AUTO_AXIS_OCR" && !spectrum.calibrationFailed;
   const isImageCalibrated = useMemo(() => {
     if (!isImageSpectrum) return true;
     return SpectrumParser.isSpectrumCalibrated(spectrum);
@@ -314,12 +321,14 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
           {isImageSpectrum && (
             <span
               className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
-                isImageCalibrated
+                isImageCalibrated && !isAutoCalibration
                   ? "border border-emerald-500/40 bg-emerald-950/50 text-emerald-300"
                   : "border border-amber-500/30 bg-amber-950/40 text-amber-300"
               }`}
             >
-              {isImageCalibrated
+              {isAutoCalibration
+                ? "自動校正（待確認）"
+                : isImageCalibrated
                 ? `${spectrum.imageCalibration?.calibrationMode === "THREE_POINT" ? "3-Point OLS" : spectrum.imageCalibration?.calibrationMode === "PIECEWISE" ? "分段線性" : "2-Point"} 已校正${
                     spectrum.imageCalibration?.rSquared !== undefined
                       ? ` (R²=${spectrum.imageCalibration.rSquared.toFixed(4)})`
@@ -669,17 +678,18 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                 {showCalibrationGuides && (
                   <g>
                     <rect
-                      x={effectiveCalibration.plotLeftPx}
-                      y={effectiveCalibration.plotTopPx}
+                      data-testid="plot-frame-rect"
+                      x={frameDrag ? frameDrag.left : effectiveCalibration.plotLeftPx}
+                      y={frameDrag ? frameDrag.top : effectiveCalibration.plotTopPx}
                       width={Math.max(
                         10,
-                        effectiveCalibration.plotRightPx -
-                          effectiveCalibration.plotLeftPx
+                        (frameDrag ? frameDrag.right : effectiveCalibration.plotRightPx) -
+                          (frameDrag ? frameDrag.left : effectiveCalibration.plotLeftPx)
                       )}
                       height={Math.max(
                         10,
-                        effectiveCalibration.plotBottomPx -
-                          effectiveCalibration.plotTopPx
+                        (frameDrag ? frameDrag.bottom : effectiveCalibration.plotBottomPx) -
+                          (frameDrag ? frameDrag.top : effectiveCalibration.plotTopPx)
                       )}
                       fill="none"
                       stroke="var(--sr-plot-frame)"
@@ -732,6 +742,60 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                         </text>
                       </g>
                     ))}
+                    {onChangePlotBounds && (["tl", "tr", "bl", "br"] as const).map((corner) => {
+                      const fr = frameDrag ?? {left: effectiveCalibration.plotLeftPx, right: effectiveCalibration.plotRightPx, top: effectiveCalibration.plotTopPx, bottom: effectiveCalibration.plotBottomPx};
+                      const cx = corner === "tl" || corner === "bl" ? fr.left : fr.right;
+                      const cy = corner === "tl" || corner === "tr" ? fr.top : fr.bottom;
+                      const r = Math.max(6, Math.round(Math.min(imageDimensions.width, imageDimensions.height) / 55));
+                      return (
+                        <circle
+                          key={`frame-handle-${corner}`}
+                          data-testid={`plot-frame-handle-${corner}`}
+                          cx={cx}
+                          cy={cy}
+                          r={r}
+                          fill="var(--sr-plot-frame)"
+                          fillOpacity={0.35}
+                          stroke="var(--sr-plot-frame)"
+                          strokeWidth={2}
+                          style={{cursor: corner === "tl" || corner === "br" ? "nwse-resize" : "nesw-resize", touchAction: "none"}}
+                          onClick={(e) => e.stopPropagation()}
+                          onMouseMove={(e) => e.stopPropagation()}
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            (e.currentTarget as SVGCircleElement).setPointerCapture(e.pointerId);
+                            setFrameDrag({corner, left: effectiveCalibration.plotLeftPx, right: effectiveCalibration.plotRightPx, top: effectiveCalibration.plotTopPx, bottom: effectiveCalibration.plotBottomPx});
+                          }}
+                          onPointerMove={(e) => {
+                            if (!frameDrag || frameDrag.corner !== corner) return;
+                            e.stopPropagation();
+                            const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
+                            if (!svg) return;
+                            const box = svg.getBoundingClientRect();
+                            const px = Math.max(0, Math.min(imageDimensions.width, ((e.clientX - box.left) / Math.max(1, box.width)) * imageDimensions.width));
+                            const py = Math.max(0, Math.min(imageDimensions.height, ((e.clientY - box.top) / Math.max(1, box.height)) * imageDimensions.height));
+                            setFrameDrag((d) => {
+                              if (!d) return d;
+                              const next = {...d};
+                              if (corner === "tl" || corner === "bl") next.left = Math.min(px, d.right - 20);
+                              else next.right = Math.max(px, d.left + 20);
+                              if (corner === "tl" || corner === "tr") next.top = Math.min(py, d.bottom - 20);
+                              else next.bottom = Math.max(py, d.top + 20);
+                              return next;
+                            });
+                          }}
+                          onPointerUp={(e) => {
+                            if (!frameDrag || frameDrag.corner !== corner) return;
+                            e.stopPropagation();
+                            const done = frameDrag;
+                            setFrameDrag(null);
+                            onChangePlotBounds({plotLeftPx: done.left, plotRightPx: done.right, plotTopPx: done.top, plotBottomPx: done.bottom});
+                          }}
+                          onPointerCancel={() => setFrameDrag(null)}
+                        />
+                      );
+                    })}
                   </g>
                 )}
 
