@@ -19,6 +19,8 @@ export interface SynthSpec {
   unitLabel: string | null;
   tickLen?: number;
   noiseSigma?: number;
+  /** Stop 3: replaces the built-in lines [centre, width (same unit as the axis), height 0–1]; data only, so a case can be sent to the browser as JSON. */
+  lines?: [number, number, number][];
   blurPx?: number;
 }
 
@@ -69,7 +71,7 @@ export function drawSynthetic(spec: SynthSpec): {canvas: HTMLCanvasElement; trut
   g.lineWidth = 1.4;
   g.beginPath();
   const base = spec.modality === 'IR' ? top + (bottom - top) * 0.12 : bottom - 2;
-  const lines = spec.modality === 'IR'
+  const lines = spec.lines ? spec.lines : spec.modality === 'IR'
     ? [[3350, 150, 0.55], [2930, 40, 0.32], [1715, 18, 0.72], [1240, 30, 0.4], [1050, 28, 0.6], [760, 16, 0.3]]
     : spec.modality === '1H_NMR' ? [[7.26, 0.04, 0.5], [3.7, 0.05, 0.8], [2.1, 0.05, 0.6], [1.2, 0.06, 0.9]] : [[170, 0.6, 0.5], [128, 0.6, 0.6], [77, 0.6, 0.8], [52, 0.6, 0.4], [20, 0.6, 0.55]];
   const sample = (px: number): number => {

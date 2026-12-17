@@ -1,4 +1,5 @@
 import type {ExperimentalSpectrumData} from '../types/spectrum';
+import {isAutoPeak, isUnconfirmedAutoPeak} from '../engines/peakOrigin';
 import {calibrationStatus, type CalibrationInput, type CalibrationLevel} from './calibrationStatus';
 
 /**
@@ -11,8 +12,13 @@ export type DataCheckModalityKey = 'IR' | '1H_NMR' | '13C_NMR' | 'MS' | 'MS/MS' 
 export type DataCheckSpectrum = CalibrationInput & Partial<Pick<ExperimentalSpectrumData,
   'nmrSolvent' | 'spectrometerFrequencyMHz' | 'irManualSettings' | 'irAnalysisSnapshot' | 'peaks'>>;
 
+/** Notes about the automatic marks (v1.4.4 stop 3). They are only lines of the detail list and of the bar: they are not one-line chips and never change the worst level. */
+export type AutoNoteId = 'auto-peaks' | 'nmr-auto-estimate' | 'nmr-frequency-needed';
+export const AUTO_NOTE_IDS: readonly AutoNoteId[] = ['auto-peaks', 'nmr-auto-estimate', 'nmr-frequency-needed'];
+const isAutoNote = (id: string): boolean => (AUTO_NOTE_IDS as readonly string[]).includes(id);
+
 export interface DataCheckItem {
-  id: 'h1-calibration' | 'c13-calibration' | 'ir-calibration' | 'pixel-marks' | 'solvent' | 'frequency';
+  id: 'h1-calibration' | 'c13-calibration' | 'ir-calibration' | 'pixel-marks' | 'solvent' | 'frequency' | AutoNoteId;
   /** Short name for the one-line summary: ¹H, ¹³C, IR, 溶劑, 頻率, 標記. */
   label: string;
   level: DataCheckLevel;
@@ -109,11 +115,25 @@ export function buildDataCheck(spectra: Partial<Record<DataCheckModalityKey, Dat
       ? {id: 'frequency', label: '頻率', level: 'ok', text: `頻率：${f} MHz（使用者宣告）`, detail: ''}
       : {id: 'frequency', label: '頻率', level: 'info', text: `頻率：未宣告，程式以 ${DEFAULT_FREQUENCY_MHZ} MHz 計算`, detail: '耦合常數（Hz）換成 ppm 時會用這個值；實際儀器不同時多重峰寬度的判讀會有偏差。'});
   }
+  // automatic marks: how many peaks the analysis uses and how many of them a program found and nobody has confirmed (solvent, TMS and noise marks do not count)
+  const used = (['IR', '1H_NMR', '13C_NMR', 'MS', 'MS/MS', 'ToF-SIMS'] as DataCheckModalityKey[]).flatMap(key =>
+    (spectra[key]?.peaks ?? []).filter(p => p.userClassification !== 'SOLVENT' && p.classificationTag !== 'SOLVENT' && !p.isSolventVerified && p.userClassification !== 'NOISE' && p.classificationTag !== 'NOISE'));
+  const unconfirmed = used.filter(isUnconfirmedAutoPeak).length;
+  if (unconfirmed > 0) {
+    items.push({id: 'auto-peaks', label: '自動標峰', level: 'info', text: `分析使用 ${used.length} 個峰，其中 ${unconfirmed} 個是自動偵測、未確認`, detail: '請在第 1 頁檢查，或按「確認全部自動標記」。'});
+  }
+  if (h1 && (h1.peaks ?? []).some(p => isAutoPeak(p) && !p.autoConfirmed && p.autoEstimate)) {
+    items.push({id: 'nmr-auto-estimate', label: '¹H 自動估計', level: 'info', text: '¹H 積分與多重性為自動估計，請檢查', detail: ''});
+    if (!(typeof h1.spectrometerFrequencyMHz === 'number' && h1.spectrometerFrequencyMHz > 0)) {
+      items.push({id: 'nmr-frequency-needed', label: '¹H 頻率', level: 'info', text: '請填儀器頻率以判斷多重性', detail: '沒有頻率時不合併譜線，也不給多重性與積分。'});
+    }
+  }
   const unprovided = MODALITY_ORDER.filter(k => !spectra[k]);
-  const worst = items.reduce<DataCheckLevel>((w, i) => (RANK[i.level] > RANK[w] ? i.level : w), 'ok');
+  const core = items.filter(i => !isAutoNote(i.id));
+  const worst = core.reduce<DataCheckLevel>((w, i) => (RANK[i.level] > RANK[w] ? i.level : w), 'ok');
   return {
     items, worst, warnCount: items.filter(i => i.level === 'warn').length,
-    summary: items.map(i => ({id: i.id, label: i.label, level: i.level, mark: MARK[i.level]})),
+    summary: core.map(i => ({id: i.id, label: i.label, level: i.level, mark: MARK[i.level]})),
     unprovided, unprovidedText: unprovided.length ? `未提供：${unprovided.map(k => MODALITY_LABEL[k]).join('、')}（不當成反證）` : null,
     irSettingsVersion,
     stale: Boolean(options.stale), staleText: options.stale ? '資料已變更：以下檢查針對目前的輸入，結果頁內容仍是上一次分析' : null,

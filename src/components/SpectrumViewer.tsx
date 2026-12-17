@@ -1,3 +1,4 @@
+import { peakOriginColor } from "../engines/peakOrigin";
 import {createPortal} from 'react-dom';
 import {initialIRSettings,IRCalibrationPanel,IRBaselineHandles} from './IRCalibrationTools';
 import {type IRManualSettings} from '../engines/scientificEngines/irManualBaseline';
@@ -832,7 +833,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                       : isNoise
                         ? "var(--sr-peak-noise)"
                         : isPeakCalibrated
-                          ? "var(--sr-ok)"
+                          ? peakOriginColor(pk)
                           : "var(--sr-warn)";
 
                   const badgeText = isPeakCalibrated
@@ -1148,7 +1149,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                             ? "var(--sr-peak-noise)"
                             : spectrum.isSimulated
                               ? "var(--sr-warn)"
-                              : "var(--sr-peak-auto)"
+                              : peakOriginColor(pk)
                       }
                       strokeWidth={isSelected ? 3.2 : 2.1}
                       strokeDasharray={
@@ -1179,7 +1180,7 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                   ? "var(--sr-peak-solvent)"
                   : isNoise
                     ? "var(--sr-peak-noise)"
-                    : "var(--sr-ok)";
+                    : peakOriginColor(pk);
 
               return (
                 <g

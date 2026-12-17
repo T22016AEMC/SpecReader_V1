@@ -33,6 +33,9 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
       {check.items.filter(i => (i.id === 'solvent' || i.id === 'frequency') && i.level === 'info').map(i => (
         <span key={i.id} data-testid={`data-check-note-${i.id}`} title={i.text} className="hidden min-w-0 shrink truncate whitespace-nowrap text-cyan-300 min-[1100px]:inline">{i.text}</span>
       ))}
+      {check.items.filter(i => i.id === 'auto-peaks').map(i => (
+        <span key={i.id} data-testid="data-check-note-auto-peaks" title={i.text} className="hidden min-w-0 shrink truncate whitespace-nowrap text-cyan-300 min-[900px]:inline">{i.text}</span>
+      ))}
       {check.worst === 'warn' && <span className="shrink-0 whitespace-nowrap font-semibold">有 ⚠ 項目，請展開確認</span>}
       {check.worst === 'info' && <span className="hidden shrink-0 whitespace-nowrap opacity-80 min-[1500px]:inline">ℹ＝數值檔或手動輸入，程式無法判斷是否已校準</span>}
       {check.stale && <span className="shrink-0 whitespace-nowrap opacity-80">（針對目前輸入）</span>}
@@ -66,7 +69,7 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
                   {i.level === 'ok' ? '✓' : i.level === 'info' ? 'i' : '!'}
                 </span>
                 <span className="min-w-0">
-                  {i.text}
+                  <span data-testid={`data-check-item-${i.id}`}>{i.text}</span>
                   {i.detail && <span className="text-slate-400">　{i.detail}</span>}
                   {i.level === 'warn' && GO_PAGE_2.includes(i.id) && (
                     <button type="button" onClick={onGoCalibration} className="ml-2 font-semibold text-cyan-300 underline">到第 2 頁校正</button>

@@ -1,3 +1,4 @@
+import {peakOrigin,peakOriginColor} from '../engines/peakOrigin';
 import React,{useState} from 'react';
 import type {ExperimentalSpectrumData,ExtendedSpectrumModality,SpectralPeak} from '../types/spectrum';
 import {baselineAt,physicalIRInputs} from '../engines/scientificEngines/irManualBaseline';
@@ -53,8 +54,10 @@ export function PeakObservationTable({spectrum:s,modality,selectedId,onSelect,on
  const integral=p.integration??p.integral;
  const morphology=modality==='IR'?measureIRBandMorphology(s,p).shape:'UNRESOLVED';
  const detailOpen=openIds?openIds.has(p.id):undefined;
+ const origin=peakOrigin(p);
  return <li key={p.id} data-testid="observation-row" className={`rounded-lg border px-2 py-1.5 ${selectedId===p.id?'border-cyan-600/60 bg-cyan-950/40':'border-slate-800 bg-slate-950/60'}`} onClick={()=>onSelect(p.id)}>
  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+ <span data-testid="peak-origin" data-origin={origin} className="rounded border px-1 text-[10px] leading-4" style={{color:peakOriginColor(p),borderColor:peakOriginColor(p)}} title={origin==='AUTO'?(p.autoConfirmed?'自動標記（已確認）':'自動標記（未確認）'):'手動標記，或自動標記經你編輯後'}>{origin==='AUTO'?'自動':'手動'}</span>
  <label className="flex items-center gap-1"><span className={caption}>{modality==='IR'?'波數':nmr?'δ':'m/z'}</span><input aria-label={`${label} 位置`} className={style} type="number" step="any" value={uncal?p.pixelX:p.x} onChange={e=>{const v=numberOrUndefined(e.target.value);if(v===undefined)return;const c=s.imageCalibration;const patch:Partial<SpectralPeak>=uncal?{pixelX:v}:{x:v};if(!uncal&&p.pixelX!==undefined&&c&&c.piecewiseKnots&&c.piecewiseKnots.length>=2)patch.pixelX=pixelFromPhysical(c.piecewiseKnots,v);else if(!uncal&&p.pixelX!==undefined&&c){const slope=c.slope??(c.xAxisEnd-c.xAxisStart)/(c.plotRightPx-c.plotLeftPx),intercept=c.intercept??c.xAxisStart-c.plotLeftPx*slope;if(slope)patch.pixelX=(v-intercept)/slope;}onUpdate(p.id,patch);}}/>{uncal&&<span className="text-amber-300"> px（待校正）</span>}</label>
  {nmr?<label className="flex items-center gap-1"><span className={caption}>積分</span><input aria-label={`${label} 相對積分`} className={style} type="number" min="0" step="any" value={integral??''} onChange={e=>{const v=numberOrUndefined(e.target.value);onUpdate(p.id,{integration:v??null,integral:v});}}/></label>:modality==='IR'?null:<label className="flex items-center gap-1"><span className={caption}>強度</span><input aria-label={`${label} 相對強度`} className={style} type="number" min="0" step="any" value={p.intensityKnown===false?'':p.y} onChange={e=>{const v=numberOrUndefined(e.target.value);onUpdate(p.id,{y:v??0,intensityKnown:v!==undefined});}}/></label>}
  {modality==='IR'&&<label className="flex items-center gap-1"><span className={caption}>吸收帶形態</span><select aria-label={`${label} 吸收帶形態`} className={style} value={morphology==='broad'||morphology==='sharp'?morphology:''} onChange={e=>onUpdate(p.id,{shape:e.target.value as SpectralPeak['shape'],isBroad:e.target.value==='broad',irShapeSource:'USER',userOverride:true})}><option value="" disabled hidden>未判定</option>{shapes.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>}
@@ -65,7 +68,8 @@ export function PeakObservationTable({spectrum:s,modality,selectedId,onSelect,on
  <summary className="cursor-pointer text-xs text-slate-400 hover:text-slate-200">明細</summary>
  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
  {modality==='IR'&&<span className={caption}>基線相對強度 <span className="text-slate-200" data-testid="ir-relative-intensity">{irObservedHeight(s,p)?.toFixed(2)??'未知'}</span></span>}
- {modality==='1H_NMR'&&<JInput peak={p} label={label} onChange={values=>onUpdate(p.id,{jValues:values})}/>}
+ {modality==='1H_NMR'&&<JInput key={origin==='AUTO'?`auto:${(p.jValues??[]).join(',')}`:'manual'} peak={p} label={label} onChange={values=>onUpdate(p.id,{jValues:values})}/>}
+ {modality==='1H_NMR'&&p.autoEstimate&&origin==='AUTO'&&<span className={caption} data-testid="auto-estimate-detail">自動估計：{p.autoEstimate.integrationRaw!=null?`積分原始比值 ${p.autoEstimate.integrationRaw}`:'未估積分'}{p.autoEstimate.lineCount!==undefined?`；${p.autoEstimate.lineCount} 條譜線`:''}{p.autoEstimate.spacingsHz&&p.autoEstimate.spacingsHz.length?`；間距 ${p.autoEstimate.spacingsHz.join(', ')} Hz`:''}{p.autoEstimate.note?`；${p.autoEstimate.note}`:''}</span>}
  {modality==='13C_NMR'&&<span className={caption}>一般積分不代表碳數</span>}
  {(modality==='MS'||modality==='MS/MS'||modality==='ToF-SIMS')&&<span className={caption}>離子歸屬待分析</span>}
  <label className="flex items-center gap-1"><span className={caption}>備註</span><input aria-label={`${label} 備註`} className={style} value={p.note??''} onChange={e=>onUpdate(p.id,{note:e.target.value})}/></label>

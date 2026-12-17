@@ -8,3 +8,6 @@ export * from './classify';
 export * from './hints';
 export * from './preprocess';
 export * from './pipeline';
+export * from './nmrTrace';
+export * from './nmrLines';
+export * from './nmrSignals';

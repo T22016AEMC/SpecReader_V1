@@ -1,3 +1,5 @@
+import { snapModeFor } from "./ui/irDirection";
+import { isUnconfirmedAutoPeak } from "./engines/peakOrigin";
 import {ReasoningPanel,CandidateReasoningDetails,progressLine} from './components/ReasoningPanel';
 import {AnalysisBar,ResultPanels,ResultTabBar,type ResultTabId} from './ui/ResultView';
 import {DataCheckBar,type IrVersionInfo} from './ui/DataCheckBar';
@@ -1100,6 +1102,8 @@ export default function App() {
           uploaded = { ...uploaded, spectrometerFrequencyMHz: hints.frequencyMHz };
         }
       }
+      // v1.4.4 第 3 站：總開關關閉時，這份光譜的「自動標峰」一開始就是關的（之後可在光譜旁自行打開）
+      if (!autoDetectOnUpload) uploaded = { ...uploaded, autoPeaksEnabled: false };
       updateSpectrumForModality(mod, uploaded);
       handleSelectModality(mod);
       setCalibrationMessage(null);
@@ -1189,7 +1193,9 @@ export default function App() {
         const withFrame = useFrame
           ? { ...c, imageCalibration: { ...prevCal, plotLeftPx: Math.round(frame.left), plotRightPx: Math.round(frame.right), plotTopPx: Math.round(frame.top), plotBottomPx: Math.round(frame.bottom), plotBoundaryStatus: "DETECTED" as const } }
           : c;
-        return WorkbenchOrchestrator.applyAutoAxisCalibration(withFrame, { knots: result.knots, tickCount: result.tickCount, maxError: result.maxError, unit: result.unit, mode: result.mode });
+        const calibratedSpec = WorkbenchOrchestrator.applyAutoAxisCalibration(withFrame, { knots: result.knots, tickCount: result.tickCount, maxError: result.maxError, unit: result.unit, mode: result.mode });
+        // 第 3 站：校正完成後，若這份光譜的「自動標峰」開著，立刻自動標峰（校正失敗時 autoMarkIfEnabled 不動它）
+        return WorkbenchOrchestrator.autoMarkIfEnabled(calibratedSpec);
       };
       const applied = applyTo(cur);
       if (applied.calibrationFailed) {
@@ -1262,7 +1268,7 @@ export default function App() {
       setCalibrationMessage({ type: "ERROR", text: `確認校正失敗，未套用：${calibrated.digitizationErrorMessage ?? "校正點有誤。"}` });
       return;
     }
-    updateSpectrumForModality(mod, calibrated);
+    updateSpectrumForModality(mod, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
     setAutoCal((prev) => ({ ...prev, [mod]: { ...e, status: "USER_OWNED", message: "已確認。" } }));
     setCalibrationMessage({
       type: "SUCCESS",
@@ -1357,20 +1363,45 @@ export default function App() {
     void bulkPlace(id, target.slot, target.reason, true);
   };
 
-  // 第 1 頁：重新執行自動讀譜（保留所有人工新增/修改/刪除之訊號優先權）
+  // 第 1 頁：重新自動標峰（保留所有人工新增/修改/刪除之訊號優先權；刪除過的峰不會回來）
   const handleReRunAutoPeakDetection = (mod: ExtendedModality) => {
     const spec = getSpectrumForModality(mod);
     if (!spec) return;
-    const updated = SpectrumParser.reRunAutoPeakDetection(spec);
-    updateSpectrumForModality(mod, updated);
-    const irImageUncalibrated = mod === "IR" && Boolean(spec.digitizedFromImage || spec.sourceType === "IMAGE_EXPERIMENTAL") && !SpectrumParser.isUserCalibratedSource(spec.imageCalibration?.source);
-    if (irImageUncalibrated) {
-      setUploadStatusMsg("IR 圖片尚未完成座標校正，無法自動尋峰；請先到第 2 頁校正，再按「自動尋峰」。");
+    const isImg = Boolean(spec.digitizedFromImage || spec.sourceType === "IMAGE_EXPERIMENTAL");
+    const src = spec.imageCalibration?.source;
+    // 圖片 IR／¹H 要有校正（使用者的，或座標軸自動辨識的）才能標峰
+    const needsCalibration = isImg && (mod === "IR" || mod === "1H_NMR") && !(SpectrumParser.isUserCalibratedSource(src) || src === "AUTO_AXIS_OCR");
+    if (needsCalibration) {
+      setUploadStatusMsg(`${mod === "IR" ? "IR" : "¹H"} 圖片尚未完成座標校正，無法自動標峰；請先到第 2 頁校正（或等自動校正完成），再按「重新自動標峰」。`);
       return;
     }
+    const updated = WorkbenchOrchestrator.autoMarkPeaks(spec);
+    updateSpectrumForModality(mod, updated);
     setUploadStatusMsg(
-      `已對 ${mod} 重新執行自動讀譜（共 ${updated.peaks.length} 筆訊號，已完整保留人工新增與編輯紀錄）。`
+      `已對 ${mod} 重新自動標峰（共 ${updated.peaks.length} 筆訊號；手動標記與你編輯過的標記都保留，刪除過的不會補回）。`
     );
+  };
+
+  // 第 3 站：每份光譜自己的「自動標峰」開關。關：不再產生自動標記，也移除沒編輯過的自動標記（編輯過的算手動，留著）。開：立刻自動標峰
+  const handleToggleAutoPeaks = (mod: ExtendedModality, enabled: boolean) => {
+    const spec = getSpectrumForModality(mod);
+    if (!spec) return;
+    if (!enabled) {
+      updateSpectrumForModality(mod, SpectrumParser.setAutoPeaksEnabled(spec, false));
+      setSelectedPeakId(null);
+      return;
+    }
+    const on = SpectrumParser.setAutoPeaksEnabled(spec, true);
+    const isImg = Boolean(on.digitizedFromImage || on.sourceType === "IMAGE_EXPERIMENTAL");
+    // 數值檔：直接重新標峰；圖片：要有校正才標（IR、¹H），其他圖片只打開開關
+    updateSpectrumForModality(mod, isImg ? WorkbenchOrchestrator.autoMarkIfEnabled(on) : WorkbenchOrchestrator.autoMarkPeaks(on));
+  };
+
+  // 第 3 站：「確認全部自動標記」：自動標記標成已確認（仍是自動標記、顏色不變），資料檢查不再算它未確認
+  const handleConfirmAutoPeaks = (mod: ExtendedModality) => {
+    const spec = getSpectrumForModality(mod);
+    if (!spec) return;
+    updateSpectrumForModality(mod, SpectrumParser.confirmAutoPeaks(spec));
   };
 
   // 第 1 頁：直接點擊原始圖片標記訊號（僅記錄原始像素座標與訊號方向，若尚未校正則 isCalibrated=false）
@@ -1460,10 +1491,7 @@ export default function App() {
     const spec = currentSpectrum;
     if (!spec) return;
 
-    const snapMode =
-      focusedModality === "IR"
-        ? "ABSORPTION_VALLEY"
-        : "PEAK_TOP";
+    const snapMode = snapModeFor(spec);
 
     const snapped = SpectrumParser.snapToLocalNumericExtremum(
       spec,
@@ -1513,10 +1541,7 @@ export default function App() {
   ) => {
     const spec = currentSpectrum;
     if (!spec) return;
-    const snapMode =
-      focusedModality === "IR"
-        ? "ABSORPTION_VALLEY"
-        : "PEAK_TOP";
+    const snapMode = snapModeFor(spec);
     const snapped = SpectrumParser.snapToLocalNumericExtremum(
       spec,
       physicalX,
@@ -1629,9 +1654,11 @@ export default function App() {
     const spec = spectra[mod];
     if (!spec) return;
     const updated = WorkbenchOrchestrator.applyNmrSolventTagging(spec, solvent);
+    // 第 3 站：¹H 圖片的積分不算溶劑殘留峰，換溶劑要重算自動標記（自動標峰關著時 autoMarkIfEnabled 不動）
+    const remarked = mod === "1H_NMR" ? WorkbenchOrchestrator.autoMarkIfEnabled(updated) : updated;
     setSpectra((prev) => ({
       ...prev,
-      [mod]: updated,
+      [mod]: { ...remarked, dataVersion: (remarked.dataVersion ?? 0) + 1 },
     }));
   };
 
@@ -1659,7 +1686,7 @@ export default function App() {
         });
         return;
       }
-      updateSpectrumForModality(focusedModality, calibrated);
+      updateSpectrumForModality(focusedModality, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
       const segs = (calibrated.imageCalibration?.piecewiseKnots?.length ?? 2) - 1;
       setCalibrationMessage({
         type: "SUCCESS",
@@ -1698,7 +1725,7 @@ export default function App() {
           pointC: calibPointC,
         }
       );
-      updateSpectrumForModality(focusedModality, calibrated);
+      updateSpectrumForModality(focusedModality, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
       if (calibrated.calibrationFailed) {
         const reals = [calibPointA.realX, calibPointB.realX, calibPointC.realX];
         setCalibrationMessage({
@@ -1723,7 +1750,7 @@ export default function App() {
         pointA: calibPointA,
         pointB: calibPointB,
       });
-      updateSpectrumForModality(focusedModality, calibrated);
+      updateSpectrumForModality(focusedModality, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
       const directionDesc =
         calibrated.imageCalibration?.xAxisDirection === "DESCENDING"
           ? "由左至右遞減 (高值→低值)"
@@ -2275,18 +2302,18 @@ export default function App() {
                                 儀器頻率：
                               </span>
                               <select
-                                value={
-                                  currentSpectrum.spectrometerFrequencyMHz || 400
-                                }
+                                value={currentSpectrum.spectrometerFrequencyMHz ?? ""}
                                 onChange={(e) => {
-                                  const freq = Number(e.target.value) || 400;
-                                  updateSpectrumForModality(focusedModality, {
-                                    ...currentSpectrum,
-                                    spectrometerFrequencyMHz: freq,
-                                  });
+                                  const freq = Number(e.target.value) || undefined;
+                                  const withFreq = { ...currentSpectrum, spectrometerFrequencyMHz: freq };
+                                  // 第 3 站：頻率決定 ¹H 圖片的分組、多重性與積分，換頻率要重算自動標記
+                                  updateSpectrumForModality(focusedModality, focusedModality === "1H_NMR" ? WorkbenchOrchestrator.autoMarkIfEnabled(withFreq) : withFreq);
                                 }}
                                 className="rounded border border-cyan-500/40 bg-slate-950 px-1.5 py-1 font-mono text-xs text-cyan-200"
                               >
+                                {!currentSpectrum.spectrometerFrequencyMHz && (
+                                  <option value="" data-testid="nmr-frequency-unset">未填</option>
+                                )}
                                 {[...new Set([300, 400, 500, 600, 800, ...(currentSpectrum.spectrometerFrequencyMHz ? [currentSpectrum.spectrometerFrequencyMHz] : [])])].sort((a, b) => a - b).map((mhz) => (
                                   <option key={mhz} value={mhz}>
                                     {mhz} MHz
@@ -2357,9 +2384,34 @@ export default function App() {
                               handleReRunAutoPeakDetection(focusedModality)
                             }
                             className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/60"
-                            title="重新執行自動讀譜尋峰（保留人工新增與編輯訊號）"
+                            title="重新自動標峰（保留手動標記與你編輯過的標記；刪除過的不會補回）"
+                            aria-label="自動尋峰"
+                            data-testid="auto-peaks-rerun"
                           >
-                            自動尋峰
+                            重新自動標峰
+                          </button>
+                          <label
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                            title="關閉：不再產生自動標記，並移除沒編輯過的自動標記（編輯過的算手動，會保留）"
+                          >
+                            <input
+                              type="checkbox"
+                              data-testid="auto-peaks-switch"
+                              checked={currentSpectrum.autoPeaksEnabled !== false}
+                              onChange={(e) => handleToggleAutoPeaks(focusedModality, e.target.checked)}
+                              className="rounded border-slate-600 text-cyan-500"
+                            />
+                            <span>自動標峰</span>
+                          </label>
+                          <button
+                            type="button"
+                            data-testid="auto-peaks-confirm-all"
+                            disabled={!currentSpectrum.peaks.some(isUnconfirmedAutoPeak)}
+                            onClick={() => handleConfirmAutoPeaks(focusedModality)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                            title="把所有自動標記標成已確認（仍是自動標記，顏色不變；資料檢查不再算它們未確認）"
+                          >
+                            確認全部自動標記
                           </button>
                           {selectedPeakId && (
                             <button

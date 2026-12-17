@@ -2,6 +2,9 @@ import {analyzeSpectrumImage, calibrateAnalysis, detectPlotFrame, detectAxisTick
 import {getTesseractOcr, tesseractAssetBase} from '../../../src/engines/imageAuto/tesseractOcr';
 import {physicalFromPixel} from '../../../src/engines/scientificEngines/axisCalibration';
 import {drawSynthetic, type SynthSpec} from '../../helpers/synthSpectrumImage';
+import {SpectrumParser} from '../../../src/engines/spectrumParser';
+import {WorkbenchOrchestrator} from '../../../src/engines/workbenchOrchestrator';
+import {peakOrigin} from '../../../src/engines/peakOrigin';
 
 /** Browser entry of the stop-2 integration harness: draws a synthetic spectrum, runs the real pipeline with the real tesseract.js, and reports the result against the drawn truth. */
 async function runCase(spec: SynthSpec, fileName: string, slotModality?: AutoModality) {
@@ -46,4 +49,36 @@ function debugFrame(spec: SynthSpec) {
   const ticks = detectAxisTicks(image, frame, {}, ink);
   return {frame, truth: truth.frame, background: ink.background, ticks: ticks.map(t => ({x: t.x, len: t.length, side: t.side})), trueTicks: truth.ticks.map(t => t.pixelX)};
 }
-(window as any).SpecAuto = {runCase, drawSynthetic, debugFrame};
+
+/**
+ * Stop 3: the whole picture path as the app runs it, minus React: upload (trace) → axis reading (real OCR) → automatic calibration → automatic marking.
+ * Returns the marks with their positions so the test can compare them with the bands that were drawn.
+ */
+async function markCase(spec: SynthSpec, fileName: string, frequencyMHz?: number) {
+  const {canvas, truth} = drawSynthetic(spec);
+  const blob: Blob = await new Promise(r => canvas.toBlob(b => r(b!), 'image/png'));
+  const file = new File([blob], fileName, {type: 'image/png'});
+  const mod = spec.modality as 'IR' | '1H_NMR';
+  let spectrum = await SpectrumParser.parseUploadedFile(file, mod, undefined, {disableAutoPeakDetection: false});
+  const uploadPeaks = spectrum.peaks.length;
+  if (frequencyMHz) spectrum = {...spectrum, spectrometerFrequencyMHz: frequencyMHz};
+  const d = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+  const engine = await getTesseractOcr(tesseractAssetBase());
+  const analysis = await analyzeSpectrumImage({width: d.width, height: d.height, data: d.data}, {fileName, ocr: engine.ocr});
+  const res = calibrateAnalysis(analysis, mod);
+  if (!res.ok) return {id: spec.id, calibrated: false, reason: res.reason, uploadPeaks, peaks: [] as {x: number; origin: string}[]};
+  const dims = spectrum.imageDimensions || {width: d.width, height: d.height};
+  const prevCal = spectrum.imageCalibration || SpectrumParser.buildImageCalibration(spectrum.modality, dims);
+  const withFrame = analysis.frame.status === 'DETECTED'
+    ? {...spectrum, imageCalibration: {...prevCal, plotLeftPx: Math.round(analysis.frame.left), plotRightPx: Math.round(analysis.frame.right), plotTopPx: Math.round(analysis.frame.top), plotBottomPx: Math.round(analysis.frame.bottom), plotBoundaryStatus: 'DETECTED' as const}}
+    : spectrum;
+  const cal = WorkbenchOrchestrator.applyAutoAxisCalibration(withFrame, {knots: res.knots, tickCount: res.tickCount, maxError: res.maxError, unit: res.unit, mode: res.mode});
+  const marked = WorkbenchOrchestrator.autoMarkIfEnabled(cal);
+  return {
+    id: spec.id, calibrated: true, source: marked.imageCalibration?.source, uploadPeaks, calibrationFailed: Boolean(marked.calibrationFailed),
+    peaks: marked.peaks.map(p => ({x: p.x, y: p.y, origin: peakOrigin(p), multiplicity: p.multiplicity ?? null, integration: p.integration ?? null, j: p.jValues ?? []})),
+    traced: Boolean(marked.irPixelCurve?.length || marked.nmrPixelCurve?.length),
+    truthTicks: truth.ticks.length,
+  };
+}
+(window as any).SpecAuto = {runCase, drawSynthetic, debugFrame, markCase};
