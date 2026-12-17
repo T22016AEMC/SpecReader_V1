@@ -30,6 +30,9 @@
   --sr-brand-blue: #7dd3fc;
   /* spectrum plot (SpectrumViewer SVG); the dark values are the colours that were hard-coded in v1.2.1 */
   --sr-plot-grid: #1e293b;
+  /* v1.4.4 stop 4: background of the plot area of the numeric chart (transparent = as before; the paper theme paints it with the card colour) and of the RDKit molecule picture (white = as before) */
+  --sr-plot-bg: transparent;
+  --sr-structure-bg: #ffffff;
   --sr-plot-tick-y: #64748b;
   --sr-plot-tick-x: #94a3b8;
   --sr-plot-axis: #475569;
@@ -175,6 +178,8 @@ body {
   --sr-brand-navy: #0b4a6f;
   --sr-brand-blue: #2E4A6E;
   --sr-plot-grid: #CFC5B0;
+  --sr-plot-bg: #FAF7F0;
+  --sr-structure-bg: transparent;
   --sr-plot-tick-y: #6B6357;
   --sr-plot-tick-x: #4F483E;
   --sr-plot-axis: #8C8169;

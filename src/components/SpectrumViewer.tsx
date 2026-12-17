@@ -2,7 +2,7 @@ import { peakOriginColor } from "../engines/peakOrigin";
 import {createPortal} from 'react-dom';
 import {initialIRSettings,IRCalibrationPanel,IRBaselineHandles} from './IRCalibrationTools';
 import {type IRManualSettings} from '../engines/scientificEngines/irManualBaseline';
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import {
   Crosshair,
   Eye,
@@ -97,6 +97,9 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
   const settings=irDraftSettings??initialIRSettings(originalSpectrum);
   const canEditIR=originalSpectrum.modality==='IR'&&!!onIRSettingsChange&&!!onIRDraftChange;
   const [showOverlay, setShowOverlay] = useState<boolean>(true);
+  // v1.4.4 stop 4: the legend sits behind a「圖例」button (its content stays in the page, only hidden)
+  const [legendOpen, setLegendOpen] = useState<boolean>(false);
+  const legendId = useId();
   const [showPeakLabels, setShowPeakLabels] = useState<boolean>(true);
   const [showCalibrationGuides, setShowCalibrationGuides] =
     useState<boolean>(true);
@@ -999,6 +1002,15 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
               }
             }}
           >
+            {/* 繪圖區底色（v1.4.4 第 4 站：紙色主題用卡片色；其他主題透明，和以前一樣） */}
+            <rect
+              data-testid="plot-area-bg"
+              x={padLeft}
+              y={padTop}
+              width={svgWidth - padLeft - padRight}
+              height={svgHeight - padTop - padBottom}
+              fill="var(--sr-plot-bg)"
+            />
             {/* 網格線 */}
             {[0, 25, 50, 75, 100].map((yTick) => {
               const py = mapY(yTick);
@@ -1262,8 +1274,21 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
         </div>
       )}
 
-      {/* 底部圖例與溶劑峰提示 */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      {/* 底部圖例與溶劑峰提示：收在「圖例」按鈕後面（v1.4.4 第 4 站），內容都還在頁面裡，只是預設隱藏 */}
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <button
+          type="button"
+          data-testid="viewer-legend-toggle"
+          aria-expanded={legendOpen}
+          aria-controls={legendId}
+          onClick={() => setLegendOpen((v) => !v)}
+          className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+        >
+          圖例
+          <span aria-hidden="true">{legendOpen ? "▴" : "▾"}</span>
+        </button>
+      </div>
+      <div id={legendId} data-testid="viewer-legend" hidden={!legendOpen} className="mt-1.5 space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-xs text-slate-400">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
@@ -1292,11 +1317,11 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
             NOISE 雜訊峰
           </span>
         </div>
-        <span className="font-mono text-xs text-slate-400">
+        <p className="font-mono text-xs text-slate-400">
           {isImageSpectrum
             ? "點擊原圖直接標記或拖曳訊號位置；校正前僅顯示原始像素 px，校正後自動轉換為物理座標"
             : "點擊真實數值曲線可直接標記峰頂/谷底，或拖曳已標記點調整位置"}
-        </span>
+        </p>
       </div>
     </div>
   );

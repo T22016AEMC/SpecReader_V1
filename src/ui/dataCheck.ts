@@ -13,8 +13,10 @@ export type DataCheckSpectrum = CalibrationInput & Partial<Pick<ExperimentalSpec
   'nmrSolvent' | 'spectrometerFrequencyMHz' | 'irManualSettings' | 'irAnalysisSnapshot' | 'peaks'>>;
 
 /** Notes about the automatic marks (v1.4.4 stop 3). They are only lines of the detail list and of the bar: they are not one-line chips and never change the worst level. */
-export type AutoNoteId = 'auto-peaks' | 'nmr-auto-estimate' | 'nmr-frequency-needed';
-export const AUTO_NOTE_IDS: readonly AutoNoteId[] = ['auto-peaks', 'nmr-auto-estimate', 'nmr-frequency-needed'];
+export type AutoNoteId = 'auto-peaks' | 'nmr-auto-estimate' | 'nmr-frequency-needed' | 'auto-peaks-excess';
+export const AUTO_NOTE_IDS: readonly AutoNoteId[] = ['auto-peaks', 'nmr-auto-estimate', 'nmr-frequency-needed', 'auto-peaks-excess'];
+/** More automatic marks than this on one ¹H picture is shown as an amber hint (v1.4.4 stop 4): probably noise. Only a hint: nothing is removed, blocked or re-thresholded. */
+export const AUTO_PEAK_EXCESS_LIMIT = 20;
 const isAutoNote = (id: string): boolean => (AUTO_NOTE_IDS as readonly string[]).includes(id);
 
 export interface DataCheckItem {
@@ -126,6 +128,13 @@ export function buildDataCheck(spectra: Partial<Record<DataCheckModalityKey, Dat
     items.push({id: 'nmr-auto-estimate', label: '¹H 自動估計', level: 'info', text: '¹H 積分與多重性為自動估計，請檢查', detail: ''});
     if (!(typeof h1.spectrometerFrequencyMHz === 'number' && h1.spectrometerFrequencyMHz > 0)) {
       items.push({id: 'nmr-frequency-needed', label: '¹H 頻率', level: 'info', text: '請填儀器頻率以判斷多重性', detail: '沒有頻率時不合併譜線，也不給多重性與積分。'});
+    }
+  }
+  if (h1) {
+    // automatic marks of this one picture (confirmed or not; marks the user classified as solvent or noise are not counted)
+    const autoCount = (h1.peaks ?? []).filter(p => isAutoPeak(p) && p.userClassification !== 'SOLVENT' && p.userClassification !== 'NOISE').length;
+    if (autoCount > AUTO_PEAK_EXCESS_LIMIT) {
+      items.push({id: 'auto-peaks-excess', label: '自動標峰', level: 'warn', text: '自動標峰數量異常，可能是雜訊，請檢查或關閉自動標峰', detail: `¹H 目前有 ${autoCount} 個自動標記（超過 ${AUTO_PEAK_EXCESS_LIMIT} 個）；只是提示，沒有刪除任何標記。`});
     }
   }
   const unprovided = MODALITY_ORDER.filter(k => !spectra[k]);

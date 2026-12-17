@@ -53,8 +53,8 @@ test('IR picture: calibrated by the axis reading, marked automatically, manual m
   expect(n).toBeGreaterThanOrEqual(5);
   await expect(page.getByTestId('peak-origin').first()).toHaveText('自動');
   await expect(page.getByTestId('auto-peaks-switch')).toBeChecked();
-  // the button is called 重新自動標峰; its accessible name stays 自動尋峰 so the older test that clicks it by that name keeps working
-  await expect(page.getByTestId('auto-peaks-rerun')).toHaveText('重新自動標峰');
+  // stop 4 (decision 1 of document 89): ir-original-baseline finds this button by the exact name 自動尋峰, so the visible text and the accessible name are both 自動尋峰; the title says what it does
+  await expect(page.getByTestId('auto-peaks-rerun')).toHaveText('自動尋峰');
   await expect(page.getByRole('button', {name: '自動尋峰', exact: true})).toBeVisible();
   // a mark of my own: a click on the picture; it is labelled 手動 and keeps the user colour
   const autoCount = await page.getByTestId('peak-origin').filter({hasText: '自動'}).count();

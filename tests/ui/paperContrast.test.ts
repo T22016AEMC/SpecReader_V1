@@ -111,3 +111,30 @@ describe('paper theme: --sr-* values (spectrum plot and brand), text >= 4.5 on p
     expect([v('--sr-calib-a'), v('--sr-calib-b'), v('--sr-calib-c'), v('--sr-calib-d'), v('--sr-calib-e')]).toEqual(['#2E4A6E', '#8C3F1A', '#355E32', '#7A4E00', '#5B3E73']);
   });
 });
+
+// v1.4.4 station 4: colour combinations that the new layout puts on screen and the tests above do not cover yet.
+describe('paper theme (station 4): plot area, molecule picture', () => {
+  test('the plot area of the spectrum viewer is painted with the card colour', () => {
+    expect(v('--sr-plot-bg')).toBe('#FAF7F0');
+    expect(v('--sr-plot-bg')).toBe(v(BASES.card));
+  });
+  test('the RDKit molecule picture is transparent in the paper theme (no white box), white in the others', () => {
+    const paper = /:root\[data-theme="paper"\]\s*\{[^}]*--sr-structure-bg:\s*([^;]+);/.exec(indexCss);
+    expect(paper?.[1].trim()).toBe('transparent');
+    expect(/:root\s*\{[^}]*--sr-structure-bg:\s*#ffffff;/i.test(indexCss)).toBe(true);
+  });
+  // plot text (axis numbers, curve, labels) is drawn on the plot area = card colour; the rows above test every one of them on the card
+  test.each(['--sr-plot-tick-y', '--sr-plot-tick-x', '--sr-plot-unit', '--sr-plot-label', '--sr-plot-curve'])('%s on the plot area', (name) => expect(contrast(v(name), v('--sr-plot-bg'))).toBeGreaterThanOrEqual(4.5));
+});
+
+describe('paper theme (station 4): neutral text on the coloured tints of the calibration bar, status line and explanation block', () => {
+  // slate-400 (muted) is not put on a coloured tint by the new layout; on the rose tints it would be 4.43:1, so it is deliberately not part of this list
+  const NEUTRAL = {'slate-100': '--color-slate-100', 'slate-200': '--color-slate-200', 'slate-300': '--color-slate-300'} as const;
+  const TINTS = Object.values(GROUPS).map((hues) => hues[0]);
+  const rows = Object.entries(NEUTRAL).flatMap(([nn, nv]) => TINTS.flatMap((hue) => [[nn, hue, 950, nv] as const, [nn, hue, 900, nv] as const]));
+  test.each(rows)('%s text on the %s-%i tint', (_n, hue, shade, nv) => expect(contrast(v(nv), v(`--color-${hue}-${shade}`))).toBeGreaterThanOrEqual(4.5));
+  // the data check bar is green or blue when nothing is wrong, and the amber 「自動標峰數量異常」 hint is written on it
+  test.each([['emerald'], ['cyan']])('amber hint text on the %s data-check bar tint', (hue) => {
+    for (const shade of [950, 900]) expect(contrast(v('--color-amber-300'), v(`--color-${hue}-${shade}`))).toBeGreaterThanOrEqual(4.5);
+  });
+});

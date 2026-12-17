@@ -12,6 +12,9 @@ export function AutoCalibrationPanel(p: {
   canConfirm: boolean;
   onConfirm: () => void;
   onRerun: () => void;
+  /** v1.4.4 stop 4: set while the manual forms are folded away (auto calibration succeeded); the button below opens them. */
+  manualCollapsed?: boolean;
+  onManual?: () => void;
 }) {
   const e = p.entry;
   if (!e) return null;
@@ -36,6 +39,9 @@ export function AutoCalibrationPanel(p: {
         )}
         {e.status === 'APPLIED' && p.canConfirm && (
           <button type="button" data-testid="auto-calibration-confirm" onClick={p.onConfirm} className="rounded bg-emerald-600 px-3 py-0.5 font-bold text-white hover:bg-emerald-500">確認校正</button>
+        )}
+        {e.status === 'APPLIED' && p.manualCollapsed && p.onManual && (
+          <button type="button" data-testid="auto-calibration-manual" onClick={p.onManual} className="rounded border border-slate-600 px-2 py-0.5 font-semibold text-slate-200 hover:bg-slate-800">改用手動校正</button>
         )}
       </div>
       {e.status === 'APPLIED' && (
