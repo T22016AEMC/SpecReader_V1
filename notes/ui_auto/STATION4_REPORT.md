@@ -181,3 +181,10 @@
 | paperContrast | 308 個全過 |
 | `legendColors` | 5 個全過 |
 過程備註：第一次全套 vitest 在跑到一半時被中斷，沒有結果，重跑一次才有上表數字。E2E 也有一次因為我誤開兩個重疊的執行而作廢（連接埠被佔用、`test-results` 被互相清掉），已停掉那兩個行程後重跑，上表是乾淨的單次執行。
+
+### 10.5 上線結果
+- 合併 origin/main 進 ui-auto：origin/main 只多一個合併提交（77978b2，PR #15），無衝突；合併提交 `2cf12d0`。合併後 tsc 無錯誤、check-testids missing 0、build 成功、E2E 44／44（5.2 分）。
+- push `ui-auto`，PR #16（ui-auto → main），以 merge commit 合併：`0bbd10a`。
+- Render 在合併後約 1.5 分鐘完成部署；`/api/health` 回傳 `{"status":"ok","version":"1.4.4","revision":"0bbd10a2…"}`（`prod-health.json`）。
+- 正式站 7 步流程（合成圖）：拖入兩張圖 → 自動校正與自動標記出現 → 確認 IR 校正 → 確認 ¹H 校正 → 直接前往第 3 頁 → 開始分析 → 預測結構分頁；全部通過、沒有頁面錯誤（約 19 秒）。截圖與紀錄在本資料夾 `prod-v1.4.4-*.png`、`prod-health.json`、`prod-legend-colors.json`；後者量到正式站圖例圓點的實際顏色 rgb(46,74,110)＝自動（藍）、rgb(140,63,26)＝手動（赭），與峰表「自動」標籤的顏色 rgb(46,74,110) 相同。
+- `releases\SpecReader_v1.4.4.zip`：由 `origin/main`（`0bbd10a`）的已追蹤檔案封裝，不含 `notes/`、`node_modules`、`dist`（與既有 v1.3.1 壓縮檔同樣的範圍）；內含的 `package.json` 為 1.4.4。
