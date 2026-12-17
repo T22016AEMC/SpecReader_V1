@@ -1,4 +1,5 @@
-import { peakOriginColor } from "../engines/peakOrigin";
+import { peakOriginColor, PEAK_COLOR } from "../engines/peakOrigin";
+import { PeakLegendItems } from "../ui/layoutParts";
 import {createPortal} from 'react-dom';
 import {initialIRSettings,IRCalibrationPanel,IRBaselineHandles} from './IRCalibrationTools';
 import {type IRManualSettings} from '../engines/scientificEngines/irManualBaseline';
@@ -830,14 +831,14 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                       : isImageCalibrated;
 
                   const dotColor = isSelected
-                    ? "var(--sr-error)"
+                    ? PEAK_COLOR.selected
                     : isSolvent
-                      ? "var(--sr-peak-solvent)"
+                      ? PEAK_COLOR.solvent
                       : isNoise
-                        ? "var(--sr-peak-noise)"
+                        ? PEAK_COLOR.noise
                         : isPeakCalibrated
                           ? peakOriginColor(pk)
-                          : "var(--sr-warn)";
+                          : PEAK_COLOR.uncalibrated;
 
                   const badgeText = isPeakCalibrated
                     ? `${
@@ -1156,11 +1157,11 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                       y2={py}
                       stroke={
                         isSelected
-                          ? "var(--sr-error)"
+                          ? PEAK_COLOR.selected
                           : isNoise
-                            ? "var(--sr-peak-noise)"
+                            ? PEAK_COLOR.noise
                             : spectrum.isSimulated
-                              ? "var(--sr-warn)"
+                              ? PEAK_COLOR.uncalibrated
                               : peakOriginColor(pk)
                       }
                       strokeWidth={isSelected ? 3.2 : 2.1}
@@ -1187,11 +1188,11 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
                 pk.classificationTag === "NOISE";
 
               const dotColor = isSelected
-                ? "var(--sr-error)"
+                ? PEAK_COLOR.selected
                 : isSolvent
-                  ? "var(--sr-peak-solvent)"
+                  ? PEAK_COLOR.solvent
                   : isNoise
-                    ? "var(--sr-peak-noise)"
+                    ? PEAK_COLOR.noise
                     : peakOriginColor(pk);
 
               return (
@@ -1289,34 +1290,14 @@ export const SpectrumViewer: React.FC<SpectrumViewerProps> = ({
         </button>
       </div>
       <div id={legendId} data-testid="viewer-legend" hidden={!legendOpen} className="mt-1.5 space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-xs text-slate-400">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            已校正 / 數值標記訊號 (Calibrated / Numeric)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-            原始像素標記 (尚未校正 Uncalibrated px)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-            目前選取訊號 (可拖曳移動或於面板編輯)
-          </span>
+        <PeakLegendItems>
           {overlaySpectrum && showOverlay && (
             <span className="inline-flex items-center gap-1.5 text-amber-300">
               <span className="h-0.5 w-4 border-b-2 border-dashed border-amber-400" />
               理論預測疊圖 (Predicted Overlay)
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-purple-400" />
-            SOLVENT 溶劑峰 (不納入未知物推論)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-            NOISE 雜訊峰
-          </span>
-        </div>
+        </PeakLegendItems>
         <p className="font-mono text-xs text-slate-400">
           {isImageSpectrum
             ? "點擊原圖直接標記或拖曳訊號位置；校正前僅顯示原始像素 px，校正後自動轉換為物理座標"

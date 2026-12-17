@@ -1,5 +1,6 @@
 import React, {useId, useState} from 'react';
 import {BTN_SECONDARY} from './styles';
+import {PEAK_COLOR} from '../engines/peakOrigin';
 
 /**
  * Small layout pieces of the 1.4.4 stop-4 page layout. Presentation only: nothing here reads or changes an analysis.
@@ -159,5 +160,32 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
         {resetButton}
       </div>
     </section>
+  );
+}
+
+/**
+ * The dots of the viewer's legend. The colours are the same variables the marks use (PEAK_COLOR, which `peakOriginColor` also reads), so a legend dot can never differ from the mark it explains:
+ * automatic = blue, manual = ochre (the 1.4.4 stop-3 colours). `children` are extra legend items (the prediction overlay line).
+ */
+export const PEAK_LEGEND_ITEMS = [
+  {id: 'auto', color: PEAK_COLOR.auto, text: '自動標記（程式找的峰，已校正）'},
+  {id: 'user', color: PEAK_COLOR.user, text: '手動標記（你標的，或自動標記經你修改）'},
+  {id: 'uncalibrated', color: PEAK_COLOR.uncalibrated, text: '原始像素標記 (尚未校正 Uncalibrated px)'},
+  {id: 'selected', color: PEAK_COLOR.selected, text: '目前選取訊號 (可拖曳移動或於面板編輯)'},
+  {id: 'solvent', color: PEAK_COLOR.solvent, text: 'SOLVENT 溶劑峰 (不納入未知物推論)'},
+  {id: 'noise', color: PEAK_COLOR.noise, text: 'NOISE 雜訊峰'},
+] as const;
+
+export function PeakLegendItems({children}: {children?: React.ReactNode}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="viewer-legend-items">
+      {PEAK_LEGEND_ITEMS.map(item => (
+        <span key={item.id} className="inline-flex items-center gap-1.5">
+          <span data-testid={`legend-dot-${item.id}`} className="h-2.5 w-2.5 rounded-full" style={{backgroundColor: item.color}} />
+          {item.text}
+        </span>
+      ))}
+      {children}
+    </div>
   );
 }

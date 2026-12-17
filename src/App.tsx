@@ -2144,9 +2144,7 @@ export default function App() {
                 <div data-testid="page1-top" className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                   <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
                     <ExplainBlock testId="page1-explain">
-                      <p>點圖上的峰頂或谷底標記。圖片此階段只記像素位置，不需先校正；AI 自動尋峰不會寫入正式證據。</p>
-                      <p>程式自動標的峰（藍色、標籤「自動」）和你自己標的峰（赭色、標籤「手動」）都列在右側峰表；自動標記請你檢查，不對的可以刪除，刪掉的不會被補回。</p>
-                      <p>圖片的標記只記原圖上的像素位置，要到「座標校正」才換成真實的 ppm 或 cm⁻¹；自動校正成功時，不必切到第 2 頁，在檢視器上方的「座標校正」列確認即可。</p>
+                      <p>點圖上的峰頂或谷底標記。程式自動標的峰（藍色、標籤「自動」）和你自己標的峰（赭色、標籤「手動」）都列在右側峰表。自動標記和手動標記一樣會用在分析裡（包含自動估計的 ¹H 積分與多重性），不需要先確認，所以請逐一檢查，不對的可以刪除，刪掉的不會被補回。不會用在分析的有：你刪除的峰、你標成溶劑或雜訊的峰、關掉該圖譜「自動標峰」之後的自動標記，以及圖片上還是像素位置（尚未換成真實的 ppm 或 cm⁻¹）的標記。自動校正成功時，不必切到第 2 頁，在檢視器上方的「座標校正」列確認即可；IR 的自動校正在你確認以前，「缺少某吸收帶」這類以缺峰為依據的扣分不會啟用。</p>
                     </ExplainBlock>
                     <StatusLine message={statusDismissed ? null : uploadStatusMsg} onDismiss={() => setStatusDismissed(true)} testId="page1-status" />
                   </div>

@@ -25,4 +25,14 @@ export const isAutoPeak = (p: OriginFields): boolean => peakOrigin(p) === 'AUTO'
 export const isUnconfirmedAutoPeak = (p: OriginFields): boolean => isAutoPeak(p) && !p.autoConfirmed;
 
 /** Colour of a peak by where it came from: automatic (confirmed or not) → the automatic colour; manual or edited → the user colour. */
-export const peakOriginColor = (p: SpectralPeak): string => (peakOrigin(p) === 'AUTO' ? 'var(--sr-peak-auto)' : 'var(--sr-peak-user)');
+/** The one place that names the colour variables of the marks: the viewer's dots and lines, the peak table's labels and the legend all read these. */
+export const PEAK_COLOR = {
+  auto: 'var(--sr-peak-auto)',
+  user: 'var(--sr-peak-user)',
+  solvent: 'var(--sr-peak-solvent)',
+  noise: 'var(--sr-peak-noise)',
+  selected: 'var(--sr-error)',
+  uncalibrated: 'var(--sr-warn)',
+} as const;
+
+export const peakOriginColor = (p: SpectralPeak): string => (peakOrigin(p) === 'AUTO' ? PEAK_COLOR.auto : PEAK_COLOR.user);

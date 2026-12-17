@@ -137,3 +137,47 @@
 7. **自動校正的槽標籤很長**（「自動校正（讀到 8 個刻度，最大誤差 0.1 cm⁻¹），請確認」）：在 280 px 左欄會折成兩行。這串字被既有測試釘住，所以我沒有縮短，只讓它換行。
 8. **標題列在 < 640 px 的處理**（規格沒提到）：390 px 寬時原本模式列被切掉一半，現在移到第二行（可橫向捲動）。只用 `max-sm:` 樣式，≥ 640 px 完全沒變。
 9. 本機 `notes/ui_auto/station3/` 的 3 張截圖會被第 3 站 E2E 每次重寫；我跑完 E2E 都用 `git checkout` 還原，沒有隨本站提交。
+
+## 10. 規劃者決定與上線前收尾（版本 1.4.4）
+
+規劃者對第 9 節的回覆：
+1. **第 9.1**：同意 `tests/e2e/auto-marks-station3.spec.ts:57` 的斷言改為「自動尋峰」。**因規格 5a（可見文字與無障礙名稱一致）而更新，經規劃者同意**；只限這一行，其他斷言沒有改。
+2. **第 9.4**：「全部確認」校正按鈕本版不做，列入 CHANGELOG「已知限制／待辦」。
+3. **第 9.7**：槽標籤長字串換行，接受，不改。
+
+### 10.1 修 A：圖例圓點顏色
+- 原本圖例用寫死的 Tailwind 顏色（綠／琥珀／紅／紫／灰），與第 3 站的峰標記（自動藍、手動赭）不一致。
+- 新增 `PEAK_COLOR`（`src/engines/peakOrigin.ts`），內容就是第 3 站已有的 CSS 變數（`--sr-peak-auto`、`--sr-peak-user`、`--sr-peak-solvent`、`--sr-peak-noise`、`--sr-error`、`--sr-warn`），沒有新增任何色碼。`peakOriginColor`（畫在檢視器和峰表標籤上的顏色）、檢視器內畫點／畫線的顏色、圖例圓點，現在全部讀這一張表。
+- 圖例改成兩條：「自動標記」（藍）、「手動標記」（赭），取代原本的「已校正／數值標記訊號」（綠）；其餘四條（像素標記、選取、溶劑、雜訊）改用與圖上相同的變數。圖例做成 `PeakLegendItems`（`src/ui/layoutParts.tsx`）。
+- 測試：`tests/ui/legendColors.test.ts`（5 個）：圖例的自動／手動顏色等於 `peakOriginColor` 對自動／手動峰給的顏色；圖例每個圓點都是 `PEAK_COLOR` 的變數、沒有色碼或 Tailwind 顏色類別；檢視器原始碼沒有自己的色碼並使用 `PeakLegendItems`；變數值就是第 3 站的藍／赭。
+
+### 10.2 修 B：第 1 頁說明與「AI 自動尋峰」的實際行為（查證）
+舊句「AI 自動尋峰不會寫入正式證據」**與目前行為不符**。查證：
+
+1. **自動標記是普通的峰，進分析時沒有任何「來源」或「是否確認」的篩選。** `src/engines/spectrumParser.ts:3711` 註解寫明「The marks are ordinary peaks … the analysis never reads [autoConfirmed]」；峰物件在 `spectrumParser.ts:3788-3799`（¹H 圖）與 `workbenchOrchestrator.ts:850-880`（`autoMarkIfEnabled`／`autoMarkPeaks`）寫入 `spectrum.peaks`。
+2. **分析端只排除下列峰**：座標仍是像素（`spectralEvidenceExtractor.ts:196`；`evidenceLedger.ts:33-35` 的 `analyte()`：`pixelX !== undefined && isCalibrated !== true`）；標成溶劑／雜訊／雜質／水／TMS／偽訊號（`evidenceLedger.ts:33-35`、`spectralEvidenceExtractor.ts:195-200`）；預測峰。**來源是自動或手動不影響**；`autoConfirmed` 只用在資料檢查的計數（`ui/dataCheck.ts:123`），也不影響。
+3. **不會寫入的情況**：
+   - 該圖譜的「自動標峰」開關關掉：`workbenchOrchestrator.ts:850`（`autoMarkIfEnabled` 第一行 `if (spectrum.autoPeaksEnabled === false) return spectrum`）；`spectrumParser.ts:3818-3843`（`setAutoPeaksEnabled`，關閉時只留手動標記）；數值 IR 另在 `irSignalProcessing.ts:204-205`（`autoOff`、`deletedIds`、`deletedXs`）把自動偵測的峰加回來之前就擋掉。
+   - 使用者刪掉的峰：不補回（`irSignalProcessing.ts:204-205`、`spectrumParser.ts:3751` 起的 `applyNmrImageAutoMarks`）。
+   - 還沒校正：IR／¹H 圖要有使用者校正或自動校正（`AUTO_AXIS_OCR`）才會產生自動標記（`workbenchOrchestrator.ts:850-858`、`spectrumParser.ts:3733-3744`（¹H））；其他仍是像素的標記不進分析（上面第 2 點）。
+4. **「自動校正尚未確認」的影響**：自動校正（`AUTO_AXIS_OCR`）的標記仍會換成物理座標並進分析（`irSignalProcessing.ts:191` 起的 `converted` 分支）；但 `irCalibrationTrusted`（`irSignalProcessing.ts:161-163`）只承認使用者校正，所以「缺少羰基帶」扣分（`carbonylClasses.ts:95`）與依賴它的規則在使用者確認以前不會啟用。另外「負向證據」規則的資料閘（`negativeEvidence.ts:42`）在有未確認自動峰時關閉（該子旗標預設關閉，見該檔註解）。
+5. **自動估計的 ¹H 積分與多重性也進分析**（`evidenceLedger.ts:54` 讀 `p.integration`、`p.multiplicity`）；資料檢查會寫「分析使用 N 個峰，其中 M 個是自動偵測、未確認」。
+
+新說明文字（第 1 頁「說明」，整合成一段）：
+
+> 點圖上的峰頂或谷底標記。程式自動標的峰（藍色、標籤「自動」）和你自己標的峰（赭色、標籤「手動」）都列在右側峰表。自動標記和手動標記一樣會用在分析裡（包含自動估計的 ¹H 積分與多重性），不需要先確認，所以請逐一檢查，不對的可以刪除，刪掉的不會被補回。不會用在分析的有：你刪除的峰、你標成溶劑或雜訊的峰、關掉該圖譜「自動標峰」之後的自動標記，以及圖片上還是像素位置（尚未換成真實的 ppm 或 cm⁻¹）的標記。自動校正成功時，不必切到第 2 頁，在檢視器上方的「座標校正」列確認即可；IR 的自動校正在你確認以前，「缺少某吸收帶」這類以缺峰為依據的扣分不會啟用。
+
+### 10.3 確認 C：`warnCount` 的影響範圍（沒有影響判定，可上線）
+`warnCount` 只有這幾處讀取：`ui/dataCheck.ts` 的計算本身、`App.tsx:1998-2005`（步驟列第 3 頁的 ⚠ 與提示文字）、`App.tsx:2104`（「輸入與校正」分頁的 ⚠ 徽章，`ui/ResultView.tsx:37-39`）、`ui/DataCheckBar.tsx:23`（`data-warn-count` 屬性）。沒有任何通過／失敗判定、評分、排名或「結果完整」的判斷讀它；結論卡（`ui/conclusion.ts:37`）讀的是 `items` 內校正類項目的 `level`，不是 `warnCount`，而且 `auto-peaks-excess` 不在校正類項目之列。匯出的診斷摘要（`ui/diagnosticSummary.ts:141`）只印每項的文字，不印 `warnCount`。分析引擎的輸入（`buildIntegratedBundle` 等）完全不接收 dataCheck。
+
+### 10.4 上線前驗證（最後一次程式改動之後）
+| 項目 | 結果 |
+|---|---|
+| `tsc --noEmit` | 無錯誤（約 66 秒） |
+| `check-testids` | baseline 65、現在 149、**missing 0** |
+| `npm run build` | 成功（約 35 秒） |
+| E2E（`npx playwright test`，正式建置版） | **44／44 通過**，8.3 分（527 秒） |
+| 全套 vitest（`--maxWorkers=2`，未調 `testTimeout`） | 150 檔通過、1 檔略過（`v142Nmrshiftdb2Full`，原本就略過）；**2610 通過、0 失敗、1 略過**；2865 秒（約 47.8 分）；**沒有任何逾時** |
+| paperContrast | 308 個全過 |
+| `legendColors` | 5 個全過 |
+過程備註：第一次全套 vitest 在跑到一半時被中斷，沒有結果，重跑一次才有上表數字。E2E 也有一次因為我誤開兩個重疊的執行而作廢（連接埠被佔用、`test-results` 被互相清掉），已停掉那兩個行程後重跑，上表是乾淨的單次執行。
