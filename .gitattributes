@@ -1,2 +1,3 @@
 third_party/ambit-hnmr/hnmr-knowledgebase.txt -text
 tests/fixtures/v140/nmrshiftdb2/nmrshiftdb2datalicense.txt -text
+third_party/tessdata_fast/eng.traineddata binary

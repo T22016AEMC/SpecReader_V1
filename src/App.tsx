@@ -1,3 +1,5 @@
+import { snapModeFor } from "./ui/irDirection";
+import { isUnconfirmedAutoPeak } from "./engines/peakOrigin";
 import {ReasoningPanel,CandidateReasoningDetails,progressLine} from './components/ReasoningPanel';
 import {AnalysisBar,ResultPanels,ResultTabBar,type ResultTabId} from './ui/ResultView';
 import {DataCheckBar,type IrVersionInfo} from './ui/DataCheckBar';
@@ -22,7 +24,7 @@ import {buildCompositionPanel, candidateSourceTag, zeroCandidateModel} from './e
 import {carbonylBandStatusOfIr} from './engines/scientificEngines/carbonylClasses';
 import type {IRManualSettings} from './engines/scientificEngines/irManualBaseline';
 import type {ExtendedSpectrumModality} from './types/spectrum';
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -56,6 +58,11 @@ import { StructureRenderer2D } from "./components/StructureRenderer2D";
 import { StructureSpectrumValidationPage } from "./components/StructureSpectrumValidationPage";
 import { SpectrumParser } from "./engines/spectrumParser";
 import {calibrationStatus,calibrationCardText,calibrationReminder} from './ui/calibrationStatus';
+import {BulkUploadZone,type BulkItem} from './components/BulkUploadZone';
+import {AutoCalibrationPanel} from './components/AutoCalibrationPanel';
+import {EvidenceCenter, ExplainBlock, StatusLine} from './ui/layoutParts';
+import {analyzePicture,calibratedModalityOf,prefillFrom,spectrumSourceKey,type AutoCalEntry,type AutoCalPrefill} from './ui/autoCalibration';
+import {calibrateAnalysis,classifyModality,axisSummary,parseFileNameHints,MODALITY_LABEL as AUTO_MODALITY_LABEL,type ImageAnalysis,type Rect as AutoRect} from './engines/imageAuto';
 import {PiecewiseCalibrationControls,type CalibPixelPoint,type ExtraKey} from './components/PiecewiseCalibrationControls';
 import {CalibrationCheckTable} from './components/CalibrationCheckTable';
 import {buildCalibrationCheck,threePointFailureMessage,type PanelPoint} from './engines/scientificEngines/axisCalibrationPanel';
@@ -67,6 +74,7 @@ import {
 } from "./engines/workbenchOrchestrator";
 import { TheoreticalModelRegistry } from "./models/theoreticalModelRegistry";
 import { SiteFooter } from "./ui/Nmrshiftdb2Notice";
+import { BTN_GHOST, BTN_SECONDARY, CARD, INPUT } from "./ui/styles";
 import {
   ExperimentalSpectrumData,
   ImageSpectrumCalibration,
@@ -316,6 +324,25 @@ export default function App() {
   const [showAllPreviewRows, setShowAllPreviewRows] = useState(false);
   const PREVIEW_ROWS_COLLAPSED = 4;
   const [uploadStatusMsg, setUploadStatusMsg] = useState<string | null>(null);
+  // v1.4.4 第 4 站：第 2 頁在自動校正成功時把手動表單收起來；按「改用手動校正」才展開（每個位置各記一次）
+  const [manualCalOpen, setManualCalOpen] = useState<Partial<Record<ExtendedModality, boolean>>>({});
+  // 第 1 頁狀態訊息：只顯示最新一則，使用者可關閉（有新訊息會再出現）
+  const [statusDismissed, setStatusDismissed] = useState(false);
+  useEffect(() => { setStatusDismissed(false); }, [uploadStatusMsg]);
+  // 第 1 頁：峰表在小螢幕（< 1024 px）預設收合，只顯示筆數；≥ 1024 px 一律展開（CSS 控制）
+  const [peakPanelOpen, setPeakPanelOpen] = useState(false);
+  // v1.4.4 第 2 站：圖片自動校正（每個位置一筆）與批次上傳清單
+  const [autoCal, setAutoCal] = useState<Partial<Record<ExtendedModality, AutoCalEntry>>>({});
+  const autoRunSeq = useRef(0);
+  const autoLatestRun = useRef<Partial<Record<ExtendedModality, number>>>({});
+  const autoPrefillDone = useRef<Partial<Record<ExtendedModality, number>>>({});
+  const spectraRef = useRef<Partial<Record<SpectrumModality, ExperimentalSpectrumData>>>({});
+  const [bulkItems, setBulkItems] = useState<BulkItem[]>([]);
+  const bulkSeq = useRef(0);
+  const bulkPending = useRef(new Map<number, {file: File; analysis?: ImageAnalysis}>());
+  // 批次中剛放入、畫面狀態還沒更新的位置（時間戳記：2 秒後視為已過期，避免使用者移除檔案後誤判）
+  const bulkClaimed = useRef(new Map<ExtendedModality, number>());
+  const bulkReplaceTarget = useRef(new Map<number, { slot: ExtendedModality; reason: string }>());
   // 標記清單各列「明細」的展開狀態放在這裡，離開第 1 頁再回來時不會自動收起
   const [openObsIds, setOpenObsIds] = useState<ReadonlySet<string>>(() => new Set());
   const handleToggleObsDetail = (id: string, open: boolean) =>
@@ -383,6 +410,7 @@ export default function App() {
     }
   };
 
+  spectraRef.current = spectra;
   const currentSpectrum = getSpectrumForModality(focusedModality);
 
   // 根據當前聚焦模態同步預設訊號方向
@@ -437,6 +465,12 @@ export default function App() {
         setCalibPointB({ pixelX: 780, pixelY: 80, realX: 300, realY: 100 });
         setCalibPointC({ pixelX: 450, pixelY: 200, realX: 175, realY: 50 });
       }
+    }
+    // v1.4.4 第 2 站：自動校正失敗時讀到的可信刻度要保留在 A–E 輸入框（重新點同一個光譜按鈕也不被預設值蓋掉）
+    const autoEntry = autoCal[mod];
+    if (autoEntry?.prefill && autoEntry.status !== "RUNNING") {
+      autoPrefillDone.current[mod] = autoEntry.runId;
+      applyAutoPrefill(mod, autoEntry.prefill);
     }
   };
 
@@ -1029,7 +1063,8 @@ export default function App() {
   // 第 1 頁：上傳光譜檔案（整合自動讀譜與手動覆核能力，保留原始數據）
   const handleFileUpload = async (
     mod: ExtendedModality,
-    file: File | undefined
+    file: File | undefined,
+    extra?: { analysis?: ImageAnalysis }
   ) => {
     if (!file) return;
     const meta =
@@ -1064,12 +1099,33 @@ export default function App() {
       );
 
       if(mod==='IR')setIrBaselineDraft(undefined);
-      updateSpectrumForModality(mod, parsed);
+      // v1.4.4 第 2 站：檔名裡的溶劑與頻率只預填（新檔案尚未設定時才填，之後仍可自行改）
+      let uploaded = parsed;
+      if (mod === "1H_NMR" || mod === "13C_NMR") {
+        const hints = parseFileNameHints(file.name);
+        if (hints.solvent && (!uploaded.nmrSolvent || uploaded.nmrSolvent === "Unknown")) {
+          uploaded = WorkbenchOrchestrator.applyNmrSolventTagging(uploaded, hints.solvent);
+        }
+        if (hints.frequencyMHz && !uploaded.spectrometerFrequencyMHz) {
+          uploaded = { ...uploaded, spectrometerFrequencyMHz: hints.frequencyMHz };
+        }
+      }
+      // v1.4.4 第 3 站：總開關關閉時，這份光譜的「自動標峰」一開始就是關的（之後可在光譜旁自行打開）
+      if (!autoDetectOnUpload) uploaded = { ...uploaded, autoPeaksEnabled: false };
+      updateSpectrumForModality(mod, uploaded);
       handleSelectModality(mod);
       setCalibrationMessage(null);
+      setAutoCal((prev) => {
+        if (!prev[mod]) return prev;
+        const next = { ...prev };
+        delete next[mod];
+        return next;
+      });
 
       const isImg =
         parsed.sourceType === "IMAGE_EXPERIMENTAL" || parsed.digitizedFromImage;
+      // 圖片（IR／¹H／¹³C）上傳後在背景自動辨識座標軸；失敗或不確定都不影響原本的手動校正流程
+      if (isImg && calibratedModalityOf(mod)) void runAutoCalibration(mod, uploaded, { analysis: extra?.analysis });
 
       setUploadStatusMsg(
         isImg
@@ -1087,20 +1143,336 @@ export default function App() {
     }
   };
 
-  // 第 1 頁：重新執行自動讀譜（保留所有人工新增/修改/刪除之訊號優先權）
+
+  // ==========================================================================
+  // v1.4.4 第 2 站：圖片自動校正（背景執行；來源 AUTO_AXIS_OCR，不算使用者校正）
+  // ==========================================================================
+  const runAutoCalibration = async (
+    mod: ExtendedModality,
+    spec: ExperimentalSpectrumData,
+    opts: { frame?: AutoRect; analysis?: ImageAnalysis; force?: boolean } = {}
+  ) => {
+    const calMod = calibratedModalityOf(mod);
+    const url = spec.originalImageUrl;
+    if (!calMod || !url) return;
+    const key = spectrumSourceKey(spec);
+    const runId = ++autoRunSeq.current;
+    autoLatestRun.current[mod] = runId;
+    const frameFromUser = Boolean(opts.frame);
+    setAutoCal((prev) => ({ ...prev, [mod]: { sourceKey: key, runId, status: "RUNNING", calModality: calMod, frameFromUser, frame: opts.frame } }));
+    const stillCurrent = () => {
+      const cur = spectraRef.current[mod as SpectrumModality];
+      return autoLatestRun.current[mod] === runId && cur !== undefined && spectrumSourceKey(cur) === key;
+    };
+    // 剛上傳時畫面狀態可能還沒更新：最多等 2 秒讓這張圖出現在目前的光譜裡
+    const waitForSpectrum = async () => {
+      for (let i = 0; i < 40 && autoLatestRun.current[mod] === runId; i++) {
+        if (stillCurrent()) return true;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return stillCurrent();
+    };
+    try {
+      const t0 = performance.now();
+      const analysis = opts.analysis && !opts.frame ? opts.analysis : (await analyzePicture(url, spec.fileName, opts.frame)).analysis;
+      const result = calibrateAnalysis(analysis, calMod);
+      const totalMs = performance.now() - t0;
+      if (!(await waitForSpectrum())) return;
+      const frame: AutoRect = { left: analysis.frame.left, right: analysis.frame.right, top: analysis.frame.top, bottom: analysis.frame.bottom };
+      const base = { sourceKey: key, runId, calModality: calMod, analysis, frame, frameFromUser, totalMs };
+      const cur = spectraRef.current[mod as SpectrumModality]!;
+      if (!result.ok) {
+        const hadAuto = cur.imageCalibration?.source === "AUTO_AXIS_OCR";
+        setAutoCal((prev) => ({
+          ...prev,
+          [mod]: { ...base, status: "FAILED", result, prefill: prefillFrom(result, frame.bottom, new Set(analysis.tickReadings.filter((t) => t.aligned).map((t) => t.pixelX))), message: hadAuto ? `${result.reason}　先前的自動校正仍保留，請確認或自行校正。` : result.reason },
+        }));
+        return;
+      }
+      if (SpectrumParser.isUserCalibratedSource(cur.imageCalibration?.source) && !opts.force) {
+        setAutoCal((prev) => ({ ...prev, [mod]: { ...base, status: "USER_OWNED", result, message: "已由你校正，沒有覆蓋。" } }));
+        return;
+      }
+      const applyTo = (c: ExperimentalSpectrumData): ExperimentalSpectrumData => {
+        const dims = c.imageDimensions || { width: 800, height: 450 };
+        const prevCal = c.imageCalibration || SpectrumParser.buildImageCalibration(c.modality, dims);
+        // 框線：偵測到（或使用者拖過）才採用，否則保留原本的框
+        const useFrame = frameFromUser || analysis.frame.status === "DETECTED";
+        const withFrame = useFrame
+          ? { ...c, imageCalibration: { ...prevCal, plotLeftPx: Math.round(frame.left), plotRightPx: Math.round(frame.right), plotTopPx: Math.round(frame.top), plotBottomPx: Math.round(frame.bottom), plotBoundaryStatus: "DETECTED" as const } }
+          : c;
+        const calibratedSpec = WorkbenchOrchestrator.applyAutoAxisCalibration(withFrame, { knots: result.knots, tickCount: result.tickCount, maxError: result.maxError, unit: result.unit, mode: result.mode });
+        // 第 3 站：校正完成後，若這份光譜的「自動標峰」開著，立刻自動標峰（校正失敗時 autoMarkIfEnabled 不動它）
+        return WorkbenchOrchestrator.autoMarkIfEnabled(calibratedSpec);
+      };
+      const applied = applyTo(cur);
+      if (applied.calibrationFailed) {
+        setAutoCal((prev) => ({ ...prev, [mod]: { ...base, status: "ERROR", result, message: applied.digitizationErrorMessage ?? "自動校正沒有套用。" } }));
+        return;
+      }
+      const bump = (a: ExperimentalSpectrumData): ExperimentalSpectrumData => ({ ...a, dataVersion: (a.dataVersion ?? 0) + 1, irProcessingApplied: false, originalModality: mod });
+      setSpectra((prev) => {
+        const c = prev[mod as SpectrumModality];
+        if (!c || spectrumSourceKey(c) !== key || autoLatestRun.current[mod] !== runId) return prev;
+        if (SpectrumParser.isUserCalibratedSource(c.imageCalibration?.source) && !opts.force) return prev;
+        return { ...prev, [mod]: bump(c === cur ? applied : applyTo(c)) };
+      });
+      setAutoCal((prev) => ({ ...prev, [mod]: { ...base, status: "APPLIED", result } }));
+    } catch (err: any) {
+      if (!stillCurrent()) return;
+      setAutoCal((prev) => ({
+        ...prev,
+        [mod]: { sourceKey: key, runId, status: "ERROR", calModality: calMod, frameFromUser, message: `無法自動讀取座標軸：${err?.message || "文字辨識元件沒有載入"}。可以照原本方式手動校正。` },
+      }));
+    }
+  };
+
+  // 失敗時把讀到的可信刻度填進 A–E 輸入框（只填入，不套用）
+  const applyAutoPrefill = (mod: ExtendedModality, pf: AutoCalPrefill) => {
+    const pt = (i: number): CalibPixelPoint => ({ pixelX: Number(pf.points[i].pixelX.toFixed(1)), pixelY: Math.round(pf.pixelY), realX: pf.points[i].value, realY: 50 });
+    const n = pf.points.length;
+    setCalibPointA({ ...pt(0), realY: 0 });
+    setCalibPointB({ ...pt(n - 1), realY: 100 });
+    if (mod === "IR" && n >= 3) {
+      const mids = pf.points.slice(1, -1);
+      if (mids[0]) setCalibPointC(pt(1));
+      if (mids[1]) setCalibPointD(pt(2));
+      if (mids[2]) setCalibPointE(pt(3));
+      setPiecewiseIncluded({ C: mids.length >= 1, D: mids.length >= 2, E: mids.length >= 3 });
+      setPiecewisePresetOn(false);
+      setShowAdvancedCalibration(false);
+      setShowPiecewiseCalibration(true);
+      setCalibrationMode("PIECEWISE");
+    } else {
+      setShowPiecewiseCalibration(false);
+      setCalibrationMode("TWO_POINT");
+    }
+    setNextCalibTarget("A");
+  };
+  useEffect(() => {
+    const e = autoCal[focusedModality];
+    if (!e || !e.prefill || e.status === "RUNNING") return;
+    if (autoPrefillDone.current[focusedModality] === e.runId) return;
+    autoPrefillDone.current[focusedModality] = e.runId;
+    applyAutoPrefill(focusedModality, e.prefill);
+  }, [autoCal, focusedModality]);
+
+  // 第 2 頁「確認校正」：用同一組基準點走使用者自己的校正路徑（來源變成使用者校正）
+  const handleConfirmAutoCalibration = (mod: ExtendedModality) => {
+    const e = autoCal[mod];
+    const spec = getSpectrumForModality(mod);
+    if (!e || !e.result || !e.result.ok || !spec) return;
+    const r = e.result;
+    const bottom = Math.round(e.frame?.bottom ?? spec.imageCalibration?.plotBottomPx ?? 0);
+    const top = Math.round(e.frame?.top ?? spec.imageCalibration?.plotTopPx ?? 0);
+    const calibrated =
+      r.modality === "IR"
+        ? WorkbenchOrchestrator.applyPiecewiseCalibration(spec, { points: r.knots.map((k) => ({ pixelX: k.pixelX, realX: k.physicalX })), presetId: null })
+        : WorkbenchOrchestrator.applyTwoPointCalibration(spec, {
+            pointA: { pixelX: r.knots[0].pixelX, pixelY: bottom, realX: r.knots[0].physicalX, realY: 0 },
+            pointB: { pixelX: r.knots[r.knots.length - 1].pixelX, pixelY: top, realX: r.knots[r.knots.length - 1].physicalX, realY: 100 },
+          });
+    if (calibrated.calibrationFailed) {
+      setCalibrationMessage({ type: "ERROR", text: `確認校正失敗，未套用：${calibrated.digitizationErrorMessage ?? "校正點有誤。"}` });
+      return;
+    }
+    updateSpectrumForModality(mod, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
+    setAutoCal((prev) => ({ ...prev, [mod]: { ...e, status: "USER_OWNED", message: "已確認。" } }));
+    setCalibrationMessage({
+      type: "SUCCESS",
+      text: `已確認自動校正 (${mod})：改為你的${r.modality === "IR" ? "分段線性" : "兩點"}校正，已轉換 ${calibrated.peaks.length} 個訊號標記為實際物理座標 (${spec.xUnit})。`,
+    });
+  };
+
+  // 第 2 頁：自動校正成功（等你確認）而且你還沒按「改用手動校正」→ 手動表單收合
+  const manualCalCollapsed =
+    !!currentSpectrum &&
+    calibratedModalityOf(focusedModality) !== null &&
+    autoCal[focusedModality]?.status === "APPLIED" &&
+    calibrationStatus(currentSpectrum).kind === "AUTO" &&
+    !manualCalOpen[focusedModality];
+  // 第 1 頁檢視器上方的「座標校正」列（v1.4.4 第 4 站）：目前狀態＋「確認校正」「改用手動校正（前往第 2 頁）」。
+  // 只是把第 2 頁已有的動作放到第 1 頁：確認校正走同一個 handleConfirmAutoCalibration；改用手動校正＝到第 2 頁並展開手動表單。
+  const renderCalibrationBar = () => {
+    if (!currentSpectrum) return null;
+    const st = calibrationStatus(currentSpectrum);
+    if (st.kind === "NUMERIC" || st.kind === "MANUAL") {
+      return (
+        <div data-testid="calibration-bar" data-state="FILE" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-sky-500/40 bg-sky-950/20 px-3 py-1.5 text-xs">
+          <b className="shrink-0 text-slate-100">座標校正</b>
+          <span className="text-sky-300" title={st.detail}>座標來自檔案，不需圖片校正</span>
+        </div>
+      );
+    }
+    const entry = autoCal[focusedModality];
+    const canConfirm = st.kind === "AUTO" && entry?.status === "APPLIED";
+    const state = st.kind === "AUTO" ? "AUTO" : st.kind === "USER" ? "DONE" : "NONE";
+    const stateText = st.kind === "AUTO" ? "自動校正待確認" : st.kind === "USER" ? `已校正（${st.method ?? "兩點"}）` : "未校正";
+    const tone = st.kind === "USER" ? "border-emerald-500/30 bg-emerald-950/30" : "border-amber-500/40 bg-amber-950/30";
+    const textTone = st.kind === "USER" ? "text-emerald-300" : "text-amber-300";
+    return (
+      <div data-testid="calibration-bar" data-state={state} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-1.5 text-xs ${tone}`}>
+        <b className="shrink-0 text-slate-100">座標校正</b>
+        <span data-testid="calibration-bar-state" className={`font-semibold ${textTone}`} title={st.detail}>
+          {st.kind === "USER" ? "✓ " : "⚠ "}
+          {stateText}
+        </span>
+        {st.kind === "AUTO" && st.auto && (
+          <span className="text-slate-300">讀到 {st.auto.tickCount} 個刻度，最大誤差 {Number(st.auto.maxError.toFixed(st.auto.unit === "ppm" ? 3 : 1))} {st.auto.unit}</span>
+        )}
+        <span className="ml-auto flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="calibration-bar-confirm"
+            disabled={!canConfirm}
+            onClick={() => handleConfirmAutoCalibration(focusedModality)}
+            title={canConfirm ? "對照圖上刻度沒問題就確認，變成你自己的校正" : "沒有待確認的自動校正"}
+            className="rounded bg-emerald-600 px-3 py-0.5 font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            確認校正
+          </button>
+          <button
+            type="button"
+            data-testid="calibration-bar-manual"
+            onClick={() => {
+              setManualCalOpen((prev) => ({ ...prev, [focusedModality]: true }));
+              setModeAPage("PAGE_2_CALIBRATION");
+            }}
+            className="rounded border border-slate-600 px-2 py-0.5 font-semibold text-slate-200 hover:bg-slate-800"
+          >
+            改用手動校正（前往第 2 頁）
+          </button>
+        </span>
+      </div>
+    );
+  };
+
+  // 第 2 頁：拖曳圖上框線四角 → 既有的 updatePlotBoundaries；IR／¹H／¹³C 重新自動校正
+  const handleChangePlotBounds = (bounds: { plotLeftPx: number; plotRightPx: number; plotTopPx: number; plotBottomPx: number }) => {
+    const mod = focusedModality;
+    const spec = getSpectrumForModality(mod);
+    if (!spec) return;
+    const updated = WorkbenchOrchestrator.updatePlotBoundaries(spec, bounds);
+    updateSpectrumForModality(mod, updated);
+    const cal = updated.imageCalibration;
+    if (cal && calibratedModalityOf(mod)) {
+      void runAutoCalibration(mod, updated, { frame: { left: cal.plotLeftPx, right: cal.plotRightPx, top: cal.plotTopPx, bottom: cal.plotBottomPx } });
+    }
+  };
+
+  // ==========================================================================
+  // v1.4.4 第 2 站：批次上傳（依檔名＋圖上座標軸文字分到六個位置；不確定時讓使用者選）
+  // ==========================================================================
+  const BULK_SLOT_OF = { IR: "IR", "1H_NMR": "1H_NMR", "13C_NMR": "13C_NMR", MS: "MS" } as const;
+  const patchBulkItem = (id: number, patch: Partial<BulkItem>) =>
+    setBulkItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  const slotLabelOf = (m: ExtendedModality) => ALL_EXTENDED_MODALITIES.find((x) => x.id === m)?.shortLabel ?? m;
+  const bulkPlace = async (id: number, slot: ExtendedModality, reason: string, replaceOk: boolean) => {
+    const pending = bulkPending.current.get(id);
+    if (!pending) return;
+    const existing = slot === "MS/MS" || slot === "ToF-SIMS" ? undefined : spectraRef.current[slot];
+    const claimedAt = bulkClaimed.current.get(slot);
+    const justClaimed = claimedAt !== undefined && Date.now() - claimedAt < 2000;
+    if ((existing || justClaimed) && !replaceOk) {
+      patchBulkItem(id, { state: "REPLACE", slotLabel: slotLabelOf(slot), message: `這個位置已有${existing ? `「${existing.fileName}」` : "剛放入的檔案"}，要取代嗎？` });
+      bulkPending.current.set(id, { ...pending });
+      bulkReplaceTarget.current.set(id, { slot, reason });
+      return;
+    }
+    bulkClaimed.current.set(slot, Date.now());
+    bulkPending.current.delete(id);
+    bulkReplaceTarget.current.delete(id);
+    patchBulkItem(id, { state: "READING", slotLabel: slotLabelOf(slot), message: "載入中…" });
+    await handleFileUpload(slot, pending.file, { analysis: pending.analysis });
+    patchBulkItem(id, { state: "DONE", slotLabel: slotLabelOf(slot), message: `已放入 ${slotLabelOf(slot)}（${reason}）` });
+  };
+  const handleBulkFiles = async (files: File[]) => {
+    const created = files.map((f) => ({ id: ++bulkSeq.current, file: f }));
+    setBulkItems((prev) => [...prev, ...created.map((c) => ({ id: c.id, fileName: c.file.name, state: "READING" as const, message: "判斷光譜種類中…" }))]);
+    for (const { id, file } of created) {
+      try {
+        const isImage = /\.(png|jpe?g|webp)$/i.test(file.name);
+        let analysis: ImageAnalysis | undefined;
+        let verdict = classifyModality(file.name, null);
+        if (isImage) {
+          try {
+            const url = await new Promise<string>((resolve, reject) => {
+              const rd = new FileReader();
+              rd.onload = () => resolve(String(rd.result));
+              rd.onerror = () => reject(rd.error);
+              rd.readAsDataURL(file);
+            });
+            analysis = (await analyzePicture(url, file.name)).analysis;
+            verdict = analysis.classification;
+          } catch {
+            // 文字辨識元件載入失敗：只用檔名判斷，仍可手動指定
+          }
+        }
+        bulkPending.current.set(id, { file, analysis });
+        if (verdict.modality === "UNCERTAIN") {
+          patchBulkItem(id, { state: "PICK", message: `無法確定是哪一種光譜（${verdict.reason}）請選：` });
+          continue;
+        }
+        await bulkPlace(id, BULK_SLOT_OF[verdict.modality], verdict.reason, false);
+      } catch (err: any) {
+        patchBulkItem(id, { state: "ERROR", message: `載入失敗：${err?.message || "未知錯誤"}` });
+      }
+    }
+  };
+  const handleBulkPick = (id: number, slotId: string) => {
+    void bulkPlace(id, slotId as ExtendedModality, "由你指定", false);
+  };
+  const handleBulkReplace = (id: number, replace: boolean) => {
+    const target = bulkReplaceTarget.current.get(id);
+    if (!target) return;
+    if (!replace) {
+      bulkPending.current.delete(id);
+      bulkReplaceTarget.current.delete(id);
+      patchBulkItem(id, { state: "SKIPPED", message: `保留 ${slotLabelOf(target.slot)} 原有檔案，這個檔案沒有放入。` });
+      return;
+    }
+    void bulkPlace(id, target.slot, target.reason, true);
+  };
+
+  // 第 1 頁：重新自動標峰（保留所有人工新增/修改/刪除之訊號優先權；刪除過的峰不會回來）
   const handleReRunAutoPeakDetection = (mod: ExtendedModality) => {
     const spec = getSpectrumForModality(mod);
     if (!spec) return;
-    const updated = SpectrumParser.reRunAutoPeakDetection(spec);
-    updateSpectrumForModality(mod, updated);
-    const irImageUncalibrated = mod === "IR" && Boolean(spec.digitizedFromImage || spec.sourceType === "IMAGE_EXPERIMENTAL") && !SpectrumParser.isUserCalibratedSource(spec.imageCalibration?.source);
-    if (irImageUncalibrated) {
-      setUploadStatusMsg("IR 圖片尚未完成座標校正，無法自動尋峰；請先到第 2 頁校正，再按「自動尋峰」。");
+    const isImg = Boolean(spec.digitizedFromImage || spec.sourceType === "IMAGE_EXPERIMENTAL");
+    const src = spec.imageCalibration?.source;
+    // 圖片 IR／¹H 要有校正（使用者的，或座標軸自動辨識的）才能標峰
+    const needsCalibration = isImg && (mod === "IR" || mod === "1H_NMR") && !(SpectrumParser.isUserCalibratedSource(src) || src === "AUTO_AXIS_OCR");
+    if (needsCalibration) {
+      setUploadStatusMsg(`${mod === "IR" ? "IR" : "¹H"} 圖片尚未完成座標校正，無法自動標峰；請先到第 2 頁校正（或等自動校正完成），再按「自動尋峰」。`);
       return;
     }
+    const updated = WorkbenchOrchestrator.autoMarkPeaks(spec);
+    updateSpectrumForModality(mod, updated);
     setUploadStatusMsg(
-      `已對 ${mod} 重新執行自動讀譜（共 ${updated.peaks.length} 筆訊號，已完整保留人工新增與編輯紀錄）。`
+      `已對 ${mod} 重新自動標峰（共 ${updated.peaks.length} 筆訊號；手動標記與你編輯過的標記都保留，刪除過的不會補回）。`
     );
+  };
+
+  // 第 3 站：每份光譜自己的「自動標峰」開關。關：不再產生自動標記，也移除沒編輯過的自動標記（編輯過的算手動，留著）。開：立刻自動標峰
+  const handleToggleAutoPeaks = (mod: ExtendedModality, enabled: boolean) => {
+    const spec = getSpectrumForModality(mod);
+    if (!spec) return;
+    if (!enabled) {
+      updateSpectrumForModality(mod, SpectrumParser.setAutoPeaksEnabled(spec, false));
+      setSelectedPeakId(null);
+      return;
+    }
+    const on = SpectrumParser.setAutoPeaksEnabled(spec, true);
+    const isImg = Boolean(on.digitizedFromImage || on.sourceType === "IMAGE_EXPERIMENTAL");
+    // 數值檔：直接重新標峰；圖片：要有校正才標（IR、¹H），其他圖片只打開開關
+    updateSpectrumForModality(mod, isImg ? WorkbenchOrchestrator.autoMarkIfEnabled(on) : WorkbenchOrchestrator.autoMarkPeaks(on));
+  };
+
+  // 第 3 站：「確認全部自動標記」：自動標記標成已確認（仍是自動標記、顏色不變），資料檢查不再算它未確認
+  const handleConfirmAutoPeaks = (mod: ExtendedModality) => {
+    const spec = getSpectrumForModality(mod);
+    if (!spec) return;
+    updateSpectrumForModality(mod, SpectrumParser.confirmAutoPeaks(spec));
   };
 
   // 第 1 頁：直接點擊原始圖片標記訊號（僅記錄原始像素座標與訊號方向，若尚未校正則 isCalibrated=false）
@@ -1190,10 +1562,7 @@ export default function App() {
     const spec = currentSpectrum;
     if (!spec) return;
 
-    const snapMode =
-      focusedModality === "IR"
-        ? "ABSORPTION_VALLEY"
-        : "PEAK_TOP";
+    const snapMode = snapModeFor(spec);
 
     const snapped = SpectrumParser.snapToLocalNumericExtremum(
       spec,
@@ -1243,10 +1612,7 @@ export default function App() {
   ) => {
     const spec = currentSpectrum;
     if (!spec) return;
-    const snapMode =
-      focusedModality === "IR"
-        ? "ABSORPTION_VALLEY"
-        : "PEAK_TOP";
+    const snapMode = snapModeFor(spec);
     const snapped = SpectrumParser.snapToLocalNumericExtremum(
       spec,
       physicalX,
@@ -1359,9 +1725,11 @@ export default function App() {
     const spec = spectra[mod];
     if (!spec) return;
     const updated = WorkbenchOrchestrator.applyNmrSolventTagging(spec, solvent);
+    // 第 3 站：¹H 圖片的積分不算溶劑殘留峰，換溶劑要重算自動標記（自動標峰關著時 autoMarkIfEnabled 不動）
+    const remarked = mod === "1H_NMR" ? WorkbenchOrchestrator.autoMarkIfEnabled(updated) : updated;
     setSpectra((prev) => ({
       ...prev,
-      [mod]: updated,
+      [mod]: { ...remarked, dataVersion: (remarked.dataVersion ?? 0) + 1 },
     }));
   };
 
@@ -1389,7 +1757,7 @@ export default function App() {
         });
         return;
       }
-      updateSpectrumForModality(focusedModality, calibrated);
+      updateSpectrumForModality(focusedModality, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
       const segs = (calibrated.imageCalibration?.piecewiseKnots?.length ?? 2) - 1;
       setCalibrationMessage({
         type: "SUCCESS",
@@ -1428,7 +1796,7 @@ export default function App() {
           pointC: calibPointC,
         }
       );
-      updateSpectrumForModality(focusedModality, calibrated);
+      updateSpectrumForModality(focusedModality, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
       if (calibrated.calibrationFailed) {
         const reals = [calibPointA.realX, calibPointB.realX, calibPointC.realX];
         setCalibrationMessage({
@@ -1453,7 +1821,7 @@ export default function App() {
         pointA: calibPointA,
         pointB: calibPointB,
       });
-      updateSpectrumForModality(focusedModality, calibrated);
+      updateSpectrumForModality(focusedModality, WorkbenchOrchestrator.autoMarkIfEnabled(calibrated));
       const directionDesc =
         calibrated.imageCalibration?.xAxisDirection === "DESCENDING"
           ? "由左至右遞減 (高值→低值)"
@@ -1472,7 +1840,7 @@ export default function App() {
       {/* 標題列與步驟列固定在上方；<main> 是唯一的捲動區                        */}
       {/* ===================================================================== */}
       <header className="relative z-30 shrink-0 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-4">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-4 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-1.5">
           {/* Logo 圖示與名稱（字標用 HTML 文字，不放整張字標圖） */}
           <div className="flex min-w-0 shrink-0 items-center gap-3">
             <img
@@ -1489,7 +1857,7 @@ export default function App() {
                 </span>
                 <span
                   title="DETERMINISTIC DUAL-MODE WORKBENCH"
-                  className="rounded bg-slate-800 px-1.5 py-px font-mono text-[10px] font-semibold text-slate-400"
+                  className="rounded bg-slate-800 px-1.5 py-px font-mono text-xs font-semibold text-slate-400"
                 >
                   v{typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : ""}
                 </span>
@@ -1503,7 +1871,7 @@ export default function App() {
           {/* 模式切換：Mode A／B 為主，其餘為次；可見文字縮短，可存取名稱保留完整字串 */}
           <nav
             aria-label="工作模式"
-            className="mx-auto flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-800/60 p-1"
+            className="mx-auto flex min-w-0 items-center gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-800/60 p-1 max-sm:order-last max-sm:mx-0 max-sm:w-full"
           >
             <button
               type="button"
@@ -1582,7 +1950,7 @@ export default function App() {
           </nav>
 
           {/* 右側：匯出報告 */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto">
             <button
               type="button"
               onClick={() => setIsExportModalOpen(true)}
@@ -1598,8 +1966,8 @@ export default function App() {
         {/* =================================================================== */}
         {primaryMode === "MODE_A" && (
           <div className="border-t border-slate-800/80 bg-slate-900/80">
-            <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-1.5">
-              <nav aria-label="Mode A 三頁流程" className="flex min-w-0 items-center gap-2">
+            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5">
+              <nav aria-label="Mode A 三頁流程" className="flex min-w-0 items-center gap-2 max-sm:gap-1">
                 {(
                   [
                     {
@@ -1650,10 +2018,11 @@ export default function App() {
                         >
                           <Icon className="h-3.5 w-3.5" />
                         </span>
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-                          {pg.step}
+                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-cyan-400">
+                          {/* 寬度 < 640 px：只看得到「1／2／3」，「第」「頁」留在頁面裡（螢幕報讀與測試仍讀得到完整的「第 N 頁」） */}
+                          <span className="max-sm:sr-only">第 </span>{idx + 1}<span className="max-sm:sr-only"> 頁</span>
                         </span>
-                        <span className="text-xs font-bold text-slate-100">
+                        <span className={`text-xs font-bold text-slate-100 ${isCurrent ? "" : "max-sm:sr-only"}`}>
                           {pg.title}
                         </span>
                         {warnHere && (
@@ -1671,7 +2040,7 @@ export default function App() {
               </nav>
 
               {/* 右側：統計膠囊與三個步驟按鈕同一行 */}
-              <div className="flex shrink-0 items-center gap-2 font-mono text-[11px]">
+              <div className="flex shrink-0 items-center gap-2 font-mono text-xs">
                 <span className="whitespace-nowrap rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300">
                   已標記訊號：
                   <strong className="ml-1 text-cyan-300">
@@ -1750,111 +2119,44 @@ export default function App() {
         {/* =================================================================== */}
         {primaryMode === "MODE_A" && (
           <div className="space-y-3">
-            {/* 頂部輸入證據列（緊湊單行）：分子式、其他化學證據備註、有效輸入摘要；每一頁都在 */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2">
-              <span
-                title="分子式與各類光譜處於同一層級，可單獨輸入分子式、單一光譜或任意組合；不強迫所有模態皆完成才可分析。"
-                className="text-xs font-bold text-slate-100"
-              >
-                Mode A 輸入證據中心
-              </span>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  value={molecularFormulaInput}
-                  onChange={(e) => setMolecularFormulaInput(e.target.value)}
-                  aria-label="分子式（選填）"
-                  placeholder="分子式（選填，按開始分析後使用）"
-                  title="已知或實驗測定的分子式（一級輸入證據）；按開始分析後才會使用"
-                  className="w-60 rounded-lg border border-cyan-500/40 bg-slate-950 px-2.5 py-1 font-mono text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
-                />
-                {molecularFormulaInput && (
-                  <button
-                    type="button"
-                    onClick={() => setMolecularFormulaInput("")}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-400 hover:text-slate-200"
-                  >
-                    清除
-                  </button>
-                )}
-              </div>
-              <input
-                type="text"
-                value={chemicalNotesInput}
-                onChange={(e) => setChemicalNotesInput(e.target.value)}
-                aria-label="其他化學證據備註（選填）"
-                placeholder="其他化學證據備註（選填）：FeCl3 呈色、D2O 交換、元素分析…"
-                title="化學試劑反應或樣品來源備註，會連同光譜與分子式一併納入判讀紀錄"
-                className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            {/* 第 2、3 頁：輸入證據中心縮成一行摘要（點「編輯」展開輸入框；輸入框一直在頁面裡）。第 1 頁的證據中心在左欄。 */}
+            {modeAPage !== "PAGE_1_SIGNAL_MARKING" && (
+              <EvidenceCenter
+                variant="summary"
+                formula={molecularFormulaInput}
+                onFormula={setMolecularFormulaInput}
+                notes={chemicalNotesInput}
+                onNotes={setChemicalNotesInput}
+                hasFormula={activeEvidenceSummary.hasFormula}
+                modalities={activeEvidenceSummary.modalitiesWithData}
+                onReset={handleResetToEmptyUnknownSample}
+                resetActive={activePresetId === ""}
               />
-              <span className="font-mono text-[11px] text-slate-300">
-                <span className="text-cyan-300">
-                  {activeEvidenceSummary.hasFormula
-                    ? `✓ 分子式 ${molecularFormulaInput.trim()}`
-                    : "○ 分子式未提供"}
-                </span>
-                <span className="mx-1.5 text-slate-600">·</span>
-                <span className="text-emerald-300">
-                  光譜：
-                  {activeEvidenceSummary.modalitiesWithData.length > 0
-                    ? activeEvidenceSummary.modalitiesWithData.join("、")
-                    : "尚無"}
-                </span>
-              </span>
-              <div className="ml-auto flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleResetToEmptyUnknownSample}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                    activePresetId === ""
-                      ? "border-emerald-500 bg-emerald-950/60 text-emerald-200"
-                      : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200"
-                  }`}
-                >
-                  重置空白未知物
-                </button>
-                {modeAPage === "PAGE_1_SIGNAL_MARKING" && (
-                  <button
-                    type="button"
-                    onClick={() => setModeAPage("PAGE_3_INTERPRETATION")}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600/90 px-2.5 py-1 text-xs font-semibold text-white hover:bg-cyan-500"
-                  >
-                    直接前往第 3 頁檢視判讀結果
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {uploadStatusMsg && modeAPage === "PAGE_1_SIGNAL_MARKING" && (
-              <div
-                title={uploadStatusMsg}
-                className="truncate rounded-lg border border-cyan-500/40 bg-cyan-950/30 px-3 py-1 text-[11px] text-cyan-200"
-              >
-                {uploadStatusMsg}
-              </div>
             )}
 
             {/* =============================================================== */}
             {/* 第 1 頁：訊號標記 (Signal Marking)                              */}
+            {/* 寬度 ≥ 1280 px 三欄：左（上傳清單＋證據中心）／中（檢視器）／右（峰表）；< 1024 px 上下堆疊 */}
             {/* =============================================================== */}
             {modeAPage === "PAGE_1_SIGNAL_MARKING" && (
               <div className="space-y-3">
-                {/* 一句說明＋自動尋峰勾選＋下一步（步驟列已有「第 1 頁 訊號標記」，這裡不再放第二個標題） */}
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <p className="text-xs text-slate-300">
-                    點圖上的峰頂或谷底標記。圖片此階段只記像素位置，不需先校正；AI 自動尋峰不會寫入正式證據。
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
-                      <input
-                        type="checkbox"
-                        checked={autoDetectOnUpload}
-                        onChange={(e) => setAutoDetectOnUpload(e.target.checked)}
-                        className="rounded border-slate-600 text-cyan-500"
-                      />
-                      <span>上傳時啟用自動讀譜尋峰</span>
-                    </label>
+                {/* 頁面右上：說明（可展開）、最新一則狀態訊息、兩顆前往按鈕（步驟列已有「第 1 頁 訊號標記」，這裡不再放第二個標題） */}
+                <div data-testid="page1-top" className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
+                    <ExplainBlock testId="page1-explain">
+                      <p>點圖上的峰頂或谷底標記。程式自動標的峰（藍色、標籤「自動」）和你自己標的峰（赭色、標籤「手動」）都列在右側峰表。自動標記和手動標記一樣會用在分析裡（包含自動估計的 ¹H 積分與多重性），不需要先確認，所以請逐一檢查，不對的可以刪除，刪掉的不會被補回。不會用在分析的有：你刪除的峰、你標成溶劑或雜訊的峰、關掉該圖譜「自動標峰」之後的自動標記，以及圖片上還是像素位置（尚未換成真實的 ppm 或 cm⁻¹）的標記。自動校正成功時，不必切到第 2 頁，在檢視器上方的「座標校正」列確認即可；IR 的自動校正在你確認以前，「缺少某吸收帶」這類以缺峰為依據的扣分不會啟用。</p>
+                    </ExplainBlock>
+                    <StatusLine message={statusDismissed ? null : uploadStatusMsg} onDismiss={() => setStatusDismissed(true)} testId="page1-status" />
+                  </div>
+                  <div data-testid="page1-nav" className="flex max-w-full flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModeAPage("PAGE_3_INTERPRETATION")}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600/90 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-cyan-500"
+                    >
+                      直接前往第 3 頁檢視判讀結果
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => setModeAPage("PAGE_2_CALIBRATION")}
@@ -1866,9 +2168,32 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 六個光譜標籤 (IR, 1H, 13C, MS, MS/MS, ToF-SIMS)：已載入顯示檔名／標記數／校正狀態，未載入只留「＋加入」。
-                    六個 input[type=file] 的 DOM 順序固定（E2E 依序號操作），而且網頁一載入就存在。 */}
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="光譜檔案">
+                <div data-testid="page1-layout" className="grid grid-cols-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_380px]">
+                  {/* ===== 左欄：總上傳區、六個圖譜槽（直式清單）、輸入證據中心 ===== */}
+                  <div data-testid="page1-left" className="min-w-0 space-y-2.5">
+                    {/* 批次上傳區（v1.4.4 第 2 站）：頁面上沒有它自己的 input[type=file]，點擊時才臨時建立，六個位置的 input 順序不變。已有檔案後縮成一行。 */}
+                    <BulkUploadZone
+                      items={bulkItems}
+                      slots={ALL_EXTENDED_MODALITIES.map((m) => ({ id: m.id, shortLabel: m.shortLabel }))}
+                      onFiles={(files) => void handleBulkFiles(files)}
+                      onPick={handleBulkPick}
+                      onReplace={handleBulkReplace}
+                      onClear={() => { setBulkItems([]); bulkPending.current.clear(); bulkReplaceTarget.current.clear(); }}
+                      compact={ALL_EXTENDED_MODALITIES.some((m) => getSpectrumForModality(m.id)) || bulkItems.length > 0}
+                    />
+                    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={autoDetectOnUpload}
+                        onChange={(e) => setAutoDetectOnUpload(e.target.checked)}
+                        className="rounded border-slate-600 text-cyan-500"
+                      />
+                      <span>上傳時啟用自動讀譜尋峰</span>
+                    </label>
+
+                    {/* 六個光譜標籤 (IR, 1H, 13C, MS, MS/MS, ToF-SIMS)：直式清單，每列＝圖譜種類、檔名、校正狀態、標記數、更換／移除。
+                        六個 input[type=file] 的 DOM 順序固定（E2E 依序號操作），而且網頁一載入就存在。 */}
+                    <div className="space-y-1" role="group" aria-label="光譜檔案">
                   {ALL_EXTENDED_MODALITIES.map((card) => {
                     const spec = getSpectrumForModality(card.id);
                     const isFocused = focusedModality === card.id;
@@ -1878,9 +2203,10 @@ export default function App() {
                     return (
                       <div
                         key={card.id}
+                        data-testid={`slot-row-${card.id}`}
                         className={`flex items-center gap-1.5 rounded-lg border py-1 pl-1 pr-1.5 text-xs transition ${
                           isFocused
-                            ? "border-cyan-500 bg-slate-900 shadow-sm"
+                            ? "border-cyan-500 bg-slate-900"
                             : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
                         }`}
                       >
@@ -1889,26 +2215,27 @@ export default function App() {
                           onClick={() => handleSelectModality(card.id)}
                           aria-pressed={isFocused}
                           title={`${card.title}（${card.axisDesc}）`}
-                          className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left"
+                          className="grid min-w-0 flex-1 grid-cols-[3.6rem_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 rounded-md px-1.5 py-0.5 text-left"
                         >
                           <span className="font-mono text-xs font-bold text-cyan-300">
                             {card.shortLabel}
                           </span>
+                          {spec && calText && cal ? (
+                            <span
+                              className="min-w-0 truncate font-mono text-xs text-slate-300"
+                              title={spec.fileName}
+                            >
+                              {spec.fileName}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">尚未載入</span>
+                          )}
                           {spec && calText && cal && (
-                            <>
-                              <span
-                                className="max-w-[105px] truncate font-mono text-[11px] text-slate-300"
-                                title={spec.fileName}
-                              >
-                                {spec.fileName}
-                              </span>
-                              <span className="whitespace-nowrap rounded border border-emerald-500/30 bg-emerald-950/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                                {spec.peaks.length} 標記
-                              </span>
+                            <span className="col-span-2 flex flex-wrap items-center gap-1">
                               <span
                                 data-calibration-kind={cal.kind}
                                 title={cal.detail}
-                                className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${
                                   calText.tone === "ok"
                                     ? "border-emerald-500/30 bg-emerald-950/40 text-emerald-300"
                                     : calText.tone === "info"
@@ -1919,12 +2246,15 @@ export default function App() {
                                 {calText.tone === "warn" ? "⚠ " : calText.tone === "ok" ? "✓ " : ""}
                                 {calText.text}
                               </span>
-                            </>
+                              <span className="whitespace-nowrap rounded border border-emerald-500/30 bg-emerald-950/50 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+                                {spec.peaks.length} 標記
+                              </span>
+                            </span>
                           )}
                         </button>
                         <label
                           title={spec ? "更換此光譜檔案" : `加入 ${card.shortLabel} 圖片或數值檔`}
-                          className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
                         >
                           <span aria-hidden={spec ? true : undefined}>{spec ? "↻" : "＋加入"}</span>
                           {spec && <span className="sr-only">{`更換 ${card.shortLabel} 光譜檔案`}</span>}
@@ -1941,7 +2271,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => updateSpectrumForModality(card.id, undefined)}
-                            className="rounded border border-rose-500/30 bg-rose-950/40 px-1.5 py-0.5 text-[11px] text-rose-300 hover:bg-rose-900/50"
+                            className="shrink-0 rounded border border-rose-500/30 bg-rose-950/40 px-1.5 py-0.5 text-xs text-rose-300 hover:bg-rose-900/50"
                             title="移除此光譜"
                             aria-label={`移除 ${card.shortLabel} 光譜`}
                           >
@@ -1951,13 +2281,26 @@ export default function App() {
                       </div>
                     );
                   })}
-                </div>
+                    </div>
 
-                {/* 第 1 頁主要工作區：左側原圖/真實曲線點選標記檢視器 + 右側標記新增/移動/編輯/刪除清單 */}
-                {currentSpectrum ? (
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    {/* 左側：純粹的訊號標記檢視器 (不塞入校正工具或化學判讀) */}
-                    <div className="lg:col-span-7 space-y-2">
+                    <EvidenceCenter
+                      variant="card"
+                      formula={molecularFormulaInput}
+                      onFormula={setMolecularFormulaInput}
+                      notes={chemicalNotesInput}
+                      onNotes={setChemicalNotesInput}
+                      hasFormula={activeEvidenceSummary.hasFormula}
+                      modalities={activeEvidenceSummary.modalitiesWithData}
+                      onReset={handleResetToEmptyUnknownSample}
+                      resetActive={activePresetId === ""}
+                    />
+                  </div>
+
+                  {/* ===== 中欄：座標校正列＋圖譜檢視器 ===== */}
+                  <div data-testid="page1-center" className={`min-w-0 space-y-2 ${currentSpectrum ? "" : "xl:col-span-2"}`}>
+                    {currentSpectrum ? (
+                      <>
+                        {renderCalibrationBar()}
                       {/* 標記方向與溶劑設定控制列 */}
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1968,7 +2311,7 @@ export default function App() {
                           focusedModality === "13C_NMR") && (
                           <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-1">
-                              <span className="text-[11px] text-violet-300">
+                              <span className="text-xs text-violet-300">
                                 氘代溶劑：
                               </span>
                               <select
@@ -1979,7 +2322,7 @@ export default function App() {
                                     e.target.value as NMRSolvent
                                   )
                                 }
-                                className="max-w-[170px] rounded border border-violet-500/40 bg-violet-950/50 px-2 py-1 font-mono text-[11px] text-violet-200"
+                                className="max-w-[170px] rounded border border-violet-500/40 bg-violet-950/50 px-2 py-1 font-mono text-xs text-violet-200"
                               >
                                 {Object.entries(NMR_SOLVENT_REFERENCE_SHIFTS).map(
                                   ([k, v]) => (
@@ -1991,23 +2334,23 @@ export default function App() {
                               </select>
                             </div>
                             <div className="flex items-center gap-1">
-                              <span className="text-[11px] text-cyan-300">
+                              <span className="text-xs text-cyan-300">
                                 儀器頻率：
                               </span>
                               <select
-                                value={
-                                  currentSpectrum.spectrometerFrequencyMHz || 400
-                                }
+                                value={currentSpectrum.spectrometerFrequencyMHz ?? ""}
                                 onChange={(e) => {
-                                  const freq = Number(e.target.value) || 400;
-                                  updateSpectrumForModality(focusedModality, {
-                                    ...currentSpectrum,
-                                    spectrometerFrequencyMHz: freq,
-                                  });
+                                  const freq = Number(e.target.value) || undefined;
+                                  const withFreq = { ...currentSpectrum, spectrometerFrequencyMHz: freq };
+                                  // 第 3 站：頻率決定 ¹H 圖片的分組、多重性與積分，換頻率要重算自動標記
+                                  updateSpectrumForModality(focusedModality, focusedModality === "1H_NMR" ? WorkbenchOrchestrator.autoMarkIfEnabled(withFreq) : withFreq);
                                 }}
-                                className="rounded border border-cyan-500/40 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-cyan-200"
+                                className="rounded border border-cyan-500/40 bg-slate-950 px-1.5 py-1 font-mono text-xs text-cyan-200"
                               >
-                                {[300, 400, 500, 600, 800].map((mhz) => (
+                                {!currentSpectrum.spectrometerFrequencyMHz && (
+                                  <option value="" data-testid="nmr-frequency-unset">未填</option>
+                                )}
+                                {[...new Set([300, 400, 500, 600, 800, ...(currentSpectrum.spectrometerFrequencyMHz ? [currentSpectrum.spectrometerFrequencyMHz] : [])])].sort((a, b) => a - b).map((mhz) => (
                                   <option key={mhz} value={mhz}>
                                     {mhz} MHz
                                   </option>
@@ -2016,7 +2359,7 @@ export default function App() {
                             </div>
                             {focusedModality === "13C_NMR" && (
                               <div className="flex items-center gap-1">
-                                <span className="text-[11px] text-amber-300">
+                                <span className="text-xs text-amber-300">
                                   實驗型態：
                                 </span>
                                 <select
@@ -2030,7 +2373,7 @@ export default function App() {
                                       c13ExperimentMode: e.target.value as any,
                                     });
                                   }}
-                                  className="rounded border border-amber-500/40 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-amber-200"
+                                  className="rounded border border-amber-500/40 bg-slate-950 px-1.5 py-1 font-mono text-xs text-amber-200"
                                 >
                                   <option value="1D_PROTON_DECOUPLED">
                                     1D ¹³C{`{¹H}`} 去耦
@@ -2059,27 +2402,99 @@ export default function App() {
                         hideModeSwitchButtons
                         height={420}
                       />
+                      </>
+                    ) : (
+                  <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/50 p-6 text-center">
+                    <Crosshair className="mx-auto h-8 w-8 text-cyan-400" />
+                    <h3 className="mt-2 text-sm font-bold text-slate-100">
+                      尚未載入 {focusedModalityMeta.title} 檔案
+                    </h3>
+                    <p className="mx-auto mt-1 max-w-xl text-xs text-slate-400">
+                      請按左側清單的「＋加入」上傳 PNG/JPG/WEBP 原始光譜圖片或 CSV/TXT/JCAMP-DX/XLSX 數值檔案，或點下方按鈕建立手動訊號表。若只有分子式，也可直接在左側輸入分子式並前往第 3 頁判讀。
+                    </p>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleInitEmptyModalitySpectrum(focusedModality)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        建立 {focusedModalityMeta.shortLabel} 手動訊號工作表
+                      </button>
+                      {activeEvidenceSummary.hasFormula && (
+                        <button
+                          type="button"
+                          onClick={() => setModeAPage("PAGE_3_INTERPRETATION")}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-950/60 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/60"
+                        >
+                          已輸入分子式 ({molecularFormulaInput}) → 直接進入第 3 頁判讀
+                        </button>
+                      )}
                     </div>
+                  </div>
 
-                    {/* 右側：已標記訊號清單（支援新增、移動微調、編輯、刪除、選取） */}
-                    <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                    )}
+                  </div>
+
+                  {/* ===== 右欄：峰表（< 1024 px 預設收合，只顯示筆數） ===== */}
+                  {currentSpectrum && (
+                    <div data-testid="page1-right" className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/80 p-3 lg:col-span-2 xl:col-span-1">
+                      <div className="flex items-center justify-between gap-2">
                         <h3
                           className="text-sm font-bold text-slate-100"
-                          title="可直接在左圖點擊新增或拖曳移動標記，或於下方微調位置、積分與備註。"
+                          title="可直接在圖上點擊新增或拖曳移動標記，或於下方微調位置、積分與備註。"
                         >
                           已標記訊號清單 ({focusedModalityMeta.shortLabel}：{currentSpectrum.peaks.length} 筆)
                         </h3>
-                        <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid="peak-panel-toggle"
+                          aria-expanded={peakPanelOpen}
+                          aria-controls="peak-panel-body"
+                          onClick={() => setPeakPanelOpen((v) => !v)}
+                          className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 lg:hidden"
+                        >
+                          {peakPanelOpen ? "收合" : "展開"}
+                        </button>
+                      </div>
+                      <div id="peak-panel-body" data-testid="peak-panel-body" className={`mt-2 ${peakPanelOpen ? "" : "max-lg:hidden"}`}>
+                      <div className="border-b border-slate-800 pb-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() =>
                               handleReRunAutoPeakDetection(focusedModality)
                             }
-                            className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-900/60"
-                            title="重新執行自動讀譜尋峰（保留人工新增與編輯訊號）"
+                            className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/60"
+                            title="重新產生自動標記（保留手動標記與你編輯過的標記；刪除過的不會補回）"
+                            data-testid="auto-peaks-rerun"
                           >
                             自動尋峰
+                          </button>
+                          <label
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                            title="關閉：不再產生自動標記，並移除沒編輯過的自動標記（編輯過的算手動，會保留）"
+                          >
+                            <input
+                              type="checkbox"
+                              data-testid="auto-peaks-switch"
+                              checked={currentSpectrum.autoPeaksEnabled !== false}
+                              onChange={(e) => handleToggleAutoPeaks(focusedModality, e.target.checked)}
+                              className="rounded border-slate-600 text-cyan-500"
+                            />
+                            <span>自動標峰</span>
+                          </label>
+                          <button
+                            type="button"
+                            data-testid="auto-peaks-confirm-all"
+                            disabled={!currentSpectrum.peaks.some(isUnconfirmedAutoPeak)}
+                            onClick={() => handleConfirmAutoPeaks(focusedModality)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                            title="把所有自動標記標成已確認（仍是自動標記，顏色不變；資料檢查不再算它們未確認）"
+                          >
+                            確認全部自動標記
                           </button>
                           {selectedPeakId && (
                             <button
@@ -2087,7 +2502,7 @@ export default function App() {
                               onClick={() =>
                                 handleDeletePeak(focusedModality, selectedPeakId)
                               }
-                              className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-900/60"
+                              className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/60"
                             >
                               <Trash2 className="h-3 w-3" />
                               刪除選取
@@ -2097,7 +2512,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleClearAllPeaks(focusedModality)}
-                              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-rose-300 hover:bg-slate-800"
+                              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-rose-300 hover:bg-slate-800"
                             >
                               清空全部標記
                             </button>
@@ -2108,11 +2523,11 @@ export default function App() {
                         {/* 手動輸入座標或像素新增標記表單 */}
                         <form
                           onSubmit={handleAddManualPeak}
-                          className="mt-2 grid grid-cols-2 items-end gap-2 rounded-lg border border-slate-800 bg-slate-950/90 p-2 text-xs sm:grid-cols-[1fr_1fr_1.3fr_auto]"
+                          className="mt-2 grid grid-cols-2 items-end gap-2 rounded-lg border border-slate-800 bg-slate-950/90 p-2 text-xs"
                         >
 
                           <div>
-                            <label className="text-[10px] text-slate-400">
+                            <label className="text-xs text-slate-400">
                               {currentSpectrum.sourceType ===
                                 "IMAGE_EXPERIMENTAL" &&
                               !SpectrumParser.isSpectrumCalibrated(
@@ -2139,7 +2554,7 @@ export default function App() {
                             />
                           </div>
                           <div>
-                            <label className="text-[10px] text-slate-400">
+                            <label className="text-xs text-slate-400">
                               {currentSpectrum.sourceType ===
                                 "IMAGE_EXPERIMENTAL" &&
                               !SpectrumParser.isSpectrumCalibrated(
@@ -2156,8 +2571,8 @@ export default function App() {
                               className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs text-slate-100"
                             />
                           </div>
-                          <div>
-                            <label className="text-[10px] text-slate-400">
+                          <div className="col-span-2">
+                            <label className="text-xs text-slate-400">
                               標籤 / 備註
                             </label>
                             <input
@@ -2170,7 +2585,7 @@ export default function App() {
                               className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
                             />
                           </div>
-                          <div className="flex items-end">
+                          <div className="col-span-2 flex items-end">
                             <button
                               type="submit"
                               className="inline-flex w-full items-center justify-center gap-1 rounded bg-cyan-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-cyan-500"
@@ -2201,40 +2616,10 @@ export default function App() {
                             />
                           )}
                         </div>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/50 p-6 text-center">
-                    <Crosshair className="mx-auto h-8 w-8 text-cyan-400" />
-                    <h3 className="mt-2 text-sm font-bold text-slate-100">
-                      尚未載入 {focusedModalityMeta.title} 檔案
-                    </h3>
-                    <p className="mx-auto mt-1 max-w-xl text-xs text-slate-400">
-                      請按上方標籤的「＋加入」上傳 PNG/JPG/WEBP 原始光譜圖片或 CSV/TXT/JCAMP-DX/XLSX 數值檔案，或點下方按鈕建立手動訊號表。若只有分子式，也可直接在上方輸入分子式並前往第 3 頁判讀。
-                    </p>
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleInitEmptyModalitySpectrum(focusedModality)
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-cyan-500"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        建立 {focusedModalityMeta.shortLabel} 手動訊號工作表
-                      </button>
-                      {activeEvidenceSummary.hasFormula && (
-                        <button
-                          type="button"
-                          onClick={() => setModeAPage("PAGE_3_INTERPRETATION")}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-950/60 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/60"
-                        >
-                          已輸入分子式 ({molecularFormulaInput}) → 直接進入第 3 頁判讀
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             )}
 
@@ -2245,14 +2630,15 @@ export default function App() {
               <div className="space-y-5">
                 {/* 一句說明＋前後頁（步驟列已有「第 2 頁 座標校正」，不再放第二個標題）。提醒只是提示，不阻止前往第 3 頁。 */}
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <p className="text-xs text-slate-300">
-                    在原圖上點兩個已知刻度並輸入真實數值，就能把標記的像素位置換成真實座標。返回第 1 頁修改標記不會遺失標記。
-                  </p>
+                  <ExplainBlock testId="page2-explain">
+                    <p>在原圖上點兩個已知刻度並輸入真實數值，就能把標記的像素位置換成真實座標。返回第 1 頁修改標記不會遺失標記。</p>
+                    <p>圖片自動校正成功時，這一頁只顯示自動校正的結果，對照圖上刻度沒問題就按「確認校正」；不放心或想自己校正，按「改用手動校正」才會展開手動表單（兩點、三點、分段）。</p>
+                  </ExplainBlock>
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setModeAPage("PAGE_1_SIGNAL_MARKING")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                      className={BTN_SECONDARY}
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>返回第 1 頁修改訊號標記</span>
@@ -2260,7 +2646,7 @@ export default function App() {
                     {calibrationReminderInfo && (
                       <span
                         data-calibration-reminder=""
-                        className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-[11px] font-medium text-amber-200"
+                        className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-medium text-amber-200"
                       >
                         ⚠ {calibrationReminderInfo.text}
                       </span>
@@ -2303,7 +2689,7 @@ export default function App() {
                           <span
                             data-calibration-kind={st.kind}
                             title={st.detail}
-                            className={`rounded px-1.5 py-0.5 text-[10px] ${
+                            className={`rounded px-1.5 py-0.5 text-xs ${
                               st.level === "ok"
                                 ? "bg-emerald-950 text-emerald-300"
                                 : st.level === "info"
@@ -2386,6 +2772,7 @@ export default function App() {
                       <div className="lg:col-span-7 space-y-3">
                         <SpectrumViewer
                           spectrum={currentSpectrum}
+                          onChangePlotBounds={handleChangePlotBounds}
                           irPanelHost={irPanelHost}
                         irDraftSettings={irBaselineDraft}
                         onIRDraftChange={setIrBaselineDraft}
@@ -2407,11 +2794,11 @@ export default function App() {
                           calibrationPreviewPoints={
                             piecewiseActive
                               ? [
-                                  { label: "Pt A", pixelX: calibPointA.pixelX, pixelY: calibPointA.pixelY, physicalX: calibPointA.realX, color: "#22d3ee" },
-                                  { label: "Pt B", pixelX: calibPointB.pixelX, pixelY: calibPointB.pixelY, physicalX: calibPointB.realX, color: "#f59e0b" },
-                                  ...(piecewiseIncluded.C ? [{ label: "Pt C", pixelX: calibPointC.pixelX, pixelY: calibPointC.pixelY, physicalX: calibPointC.realX, color: "#c084fc" }] : []),
-                                  ...(piecewiseIncluded.D ? [{ label: "Pt D", pixelX: calibPointD.pixelX, pixelY: calibPointD.pixelY, physicalX: calibPointD.realX, color: "#34d399" }] : []),
-                                  ...(piecewiseIncluded.E ? [{ label: "Pt E", pixelX: calibPointE.pixelX, pixelY: calibPointE.pixelY, physicalX: calibPointE.realX, color: "#f472b6" }] : []),
+                                  { label: "Pt A", pixelX: calibPointA.pixelX, pixelY: calibPointA.pixelY, physicalX: calibPointA.realX, color: "var(--sr-calib-a)" },
+                                  { label: "Pt B", pixelX: calibPointB.pixelX, pixelY: calibPointB.pixelY, physicalX: calibPointB.realX, color: "var(--sr-calib-b)" },
+                                  ...(piecewiseIncluded.C ? [{ label: "Pt C", pixelX: calibPointC.pixelX, pixelY: calibPointC.pixelY, physicalX: calibPointC.realX, color: "var(--sr-calib-c)" }] : []),
+                                  ...(piecewiseIncluded.D ? [{ label: "Pt D", pixelX: calibPointD.pixelX, pixelY: calibPointD.pixelY, physicalX: calibPointD.realX, color: "var(--sr-calib-d)" }] : []),
+                                  ...(piecewiseIncluded.E ? [{ label: "Pt E", pixelX: calibPointE.pixelX, pixelY: calibPointE.pixelY, physicalX: calibPointE.realX, color: "var(--sr-calib-e)" }] : []),
                                 ]
                               : calibrationMode === "THREE_POINT" &&
                             showAdvancedCalibration
@@ -2421,21 +2808,21 @@ export default function App() {
                                     pixelX: calibPointA.pixelX,
                                     pixelY: calibPointA.pixelY,
                                     physicalX: calibPointA.realX,
-                                    color: "#22d3ee",
+                                    color: "var(--sr-calib-a)",
                                   },
                                   {
                                     label: "Pt B",
                                     pixelX: calibPointB.pixelX,
                                     pixelY: calibPointB.pixelY,
                                     physicalX: calibPointB.realX,
-                                    color: "#f59e0b",
+                                    color: "var(--sr-calib-b)",
                                   },
                                   {
                                     label: "Pt C",
                                     pixelX: calibPointC.pixelX,
                                     pixelY: calibPointC.pixelY,
                                     physicalX: calibPointC.realX,
-                                    color: "#c084fc",
+                                    color: "var(--sr-calib-c)",
                                   },
                                 ]
                               : [
@@ -2444,14 +2831,14 @@ export default function App() {
                                     pixelX: calibPointA.pixelX,
                                     pixelY: calibPointA.pixelY,
                                     physicalX: calibPointA.realX,
-                                    color: "#22d3ee",
+                                    color: "var(--sr-calib-a)",
                                   },
                                   {
                                     label: "Pt B",
                                     pixelX: calibPointB.pixelX,
                                     pixelY: calibPointB.pixelY,
                                     physicalX: calibPointB.realX,
-                                    color: "#f59e0b",
+                                    color: "var(--sr-calib-b)",
                                   },
                                 ]
                           }
@@ -2526,16 +2913,34 @@ export default function App() {
 
                       {/* 右側：座標校正（兩點為預設；IR 建議分段）+ 標記即時轉換預覽表 */}
                       <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-3">
+                        {calibratedModalityOf(focusedModality) && (
+                          <AutoCalibrationPanel
+                            entry={autoCal[focusedModality]}
+                            modalityLabel={focusedModalityMeta.shortLabel}
+                            statusLabel={calibrationStatus(currentSpectrum).kind === "AUTO" ? calibrationStatus(currentSpectrum).label : null}
+                            canConfirm={calibrationStatus(currentSpectrum).kind === "AUTO"}
+                            onConfirm={() => handleConfirmAutoCalibration(focusedModality)}
+                            manualCollapsed={manualCalCollapsed}
+                            onManual={() => setManualCalOpen((prev) => ({ ...prev, [focusedModality]: true }))}
+                            onRerun={() => {
+                              const c = currentSpectrum.imageCalibration;
+                              const keepFrame = autoCal[focusedModality]?.frameFromUser && c;
+                              void runAutoCalibration(focusedModality, currentSpectrum, { force: true, frame: keepFrame ? { left: c.plotLeftPx, right: c.plotRightPx, top: c.plotTopPx, bottom: c.plotBottomPx } : undefined });
+                            }}
+                          />
+                        )}
+                        {/* 手動校正表單（兩點、三點、分段）：自動校正成功時預設收合（元素都還在頁面裡），按「改用手動校正」才展開；自動校正失敗或沒有時照舊展開 */}
+                        <div data-testid="manual-calibration" data-collapsed={manualCalCollapsed ? "true" : "false"} hidden={manualCalCollapsed} className="space-y-3">
                         <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
                           <div>
                             <h3 className="text-sm font-bold text-slate-100">
                               座標校正 ({focusedModalityMeta.shortLabel})
                             </h3>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-xs text-slate-400">
                               告訴程式圖上的刻度對應哪個真實數值，只影響峰的位置。
                             </p>
                           </div>
-                          <span className="shrink-0 rounded bg-cyan-950 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                          <span className="shrink-0 rounded bg-cyan-950 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300">
                             {piecewiseActive
                               ? "目前：分段校正"
                               : showAdvancedCalibration
@@ -2569,14 +2974,14 @@ export default function App() {
                                 : "border-cyan-500/40 bg-cyan-950/20 hover:bg-cyan-950/40"
                             }`}
                           >
-                            <span className="mt-0.5 shrink-0 rounded bg-cyan-500 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                            <span className="mt-0.5 shrink-0 rounded bg-cyan-500 px-1.5 py-0.5 text-xs font-extrabold text-slate-950">
                               IR 建議
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-xs font-bold text-slate-100">
                                 分段（五點）校正
                               </span>
-                              <span className="block text-[11px] text-slate-400">
+                              <span className="block text-xs text-slate-400">
                                 IR 圖的刻度常在中途換比例，不是等距。可用 A–E 最多五個已知刻度，每一段各自換算。
                                 {showPiecewiseCalibration ? "（目前使用分段校正）" : "（目前是預設的兩點校正）"}
                               </span>
@@ -2599,9 +3004,9 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setNextCalibTarget("A")}
-                              className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                              className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                 nextCalibTarget === "A"
-                                  ? "bg-cyan-600 text-white"
+                                  ? "sr-calib-chip-a"
                                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                               }`}
                             >
@@ -2612,7 +3017,7 @@ export default function App() {
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[10px] text-slate-400">
+                              <label className="text-xs text-slate-400">
                                 原圖像素 Pixel X / Y
                               </label>
                               <div className="mt-0.5 flex gap-1">
@@ -2626,7 +3031,7 @@ export default function App() {
                                       pixelX: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                                 <input
                                   type="number"
@@ -2638,12 +3043,12 @@ export default function App() {
                                       pixelY: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="text-[10px] font-semibold text-cyan-300">
+                              <label className="text-xs font-semibold text-cyan-300">
                                 實際物理刻度值 ({currentSpectrum.xUnit})
                               </label>
                               <input
@@ -2670,9 +3075,9 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setNextCalibTarget("B")}
-                              className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                              className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                 nextCalibTarget === "B"
-                                  ? "bg-amber-600 text-white"
+                                  ? "sr-calib-chip-b"
                                   : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                               }`}
                             >
@@ -2683,7 +3088,7 @@ export default function App() {
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[10px] text-slate-400">
+                              <label className="text-xs text-slate-400">
                                 原圖像素 Pixel X / Y
                               </label>
                               <div className="mt-0.5 flex gap-1">
@@ -2697,7 +3102,7 @@ export default function App() {
                                       pixelX: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                                 <input
                                   type="number"
@@ -2709,12 +3114,12 @@ export default function App() {
                                       pixelY: Number(e.target.value),
                                     }))
                                   }
-                                  className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                  className={INPUT}
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="text-[10px] font-semibold text-amber-300">
+                              <label className="text-xs font-semibold text-amber-300">
                                 實際物理刻度值 ({currentSpectrum.xUnit})
                               </label>
                               <input
@@ -2751,7 +3156,7 @@ export default function App() {
                                   setNextCalibTarget("A");
                                 }
                               }}
-                              className="flex w-full items-center justify-between text-left text-[11px] font-semibold text-slate-400 hover:text-slate-200"
+                              className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-400 hover:text-slate-200"
                             >
                               <span>
                                 進階選項：三點最小平方法校正 (3-Point OLS) 與軸向診斷
@@ -2772,9 +3177,9 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => setNextCalibTarget("C")}
-                                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                    className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
                                       nextCalibTarget === "C"
-                                        ? "bg-purple-600 text-white"
+                                        ? "sr-calib-chip-c"
                                         : "bg-slate-800 text-slate-300"
                                     }`}
                                   >
@@ -2785,7 +3190,7 @@ export default function App() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
                                   <div>
-                                    <label className="text-[10px] text-slate-400">
+                                    <label className="text-xs text-slate-400">
                                       Pixel X / Y
                                     </label>
                                     <div className="mt-0.5 flex gap-1">
@@ -2799,7 +3204,7 @@ export default function App() {
                                             pixelX: Number(e.target.value),
                                           }))
                                         }
-                                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                        className={INPUT}
                                       />
                                       <input
                                         type="number"
@@ -2811,12 +3216,12 @@ export default function App() {
                                             pixelY: Number(e.target.value),
                                           }))
                                         }
-                                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-xs"
+                                        className={INPUT}
                                       />
                                     </div>
                                   </div>
                                   <div>
-                                    <label className="text-[10px] text-purple-300">
+                                    <label className="text-xs text-purple-300">
                                       實際刻度值 ({currentSpectrum.xUnit})
                                     </label>
                                     <input
@@ -2870,7 +3275,7 @@ export default function App() {
                           {panelCalibrationMode === "TWO_POINT" && (
                             <p
                               data-testid="two-point-linearity-hint"
-                              className="rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-200"
+                              className="rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs text-amber-200"
                             >
                               {AXIS_CALIBRATION_CONFIG.ui.twoPointHintText}
                             </p>
@@ -2880,7 +3285,7 @@ export default function App() {
                             focusedModality === "IR" && (
                               <div
                                 data-testid="linearity-warning"
-                                className="flex items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-200"
+                                className="flex items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-1.5 text-xs text-amber-200"
                               >
                                 <span>{calibrationCheck.warning}</span>
                                 <button
@@ -2891,7 +3296,7 @@ export default function App() {
                                     setCalibrationMode("PIECEWISE");
                                     setPiecewiseIncluded((prev) => ({ ...prev, C: true }));
                                   }}
-                                  className="shrink-0 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-semibold text-white"
+                                  className="shrink-0 rounded bg-amber-600 px-2 py-0.5 text-xs font-semibold text-white"
                                 >
                                   {AXIS_CALIBRATION_CONFIG.ui.switchToPiecewiseButtonText}
                                 </button>
@@ -2912,6 +3317,7 @@ export default function App() {
                               : `套用兩點線性座標校正並轉換 ${currentSpectrum.peaks.length} 個標記訊號`}
                           </button>
                         </div>
+                        </div>
 
                         {/* IR 基線（只管強度）：與上面的「座標校正」是兩件事，但共用左側同一張圖；面板由 SpectrumViewer 渲染到這裡 */}
                         <div ref={setIrPanelHost} />
@@ -2922,7 +3328,7 @@ export default function App() {
                             <span className="text-xs font-bold text-slate-200">
                               標記訊號座標轉換即時預覽 ({currentSpectrum.peaks.length} 筆)
                             </span>
-                            <span className="font-mono text-[10px] text-cyan-300">
+                            <span className="font-mono text-xs text-cyan-300">
                               {liveCalibrationPreview
                                 ? liveCalibrationPreview.xAxisDirection ===
                                   "DESCENDING"
@@ -2942,13 +3348,13 @@ export default function App() {
 
                           <div className="mt-2">
                             {currentSpectrum.peaks.length === 0 ? (
-                              <div className="py-3 text-center text-[11px] text-slate-500">
+                              <div className="py-3 text-center text-xs text-slate-500">
                                 第 1 頁尚未標記任何訊號。可點擊上方「返回第 1 頁修改訊號標記」新增標記。
                               </div>
                             ) : (
-                              <table className="w-full border-collapse text-left font-mono text-[11px]">
+                              <table className="w-full border-collapse text-left font-mono text-xs">
                                 <thead>
-                                  <tr className="border-b border-slate-800 text-[10px] text-slate-400">
+                                  <tr className="border-b border-slate-800 text-xs text-slate-400">
                                     <th className="py-1 pr-2">原始像素 (px, py)</th>
                                     <th className="px-2 py-1 text-cyan-300">
                                       即時預覽 ({currentSpectrum.xUnit})
@@ -3004,7 +3410,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => setShowAllPreviewRows((v) => !v)}
                                 aria-expanded={showAllPreviewRows}
-                                className="mt-1.5 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
+                                className={`${BTN_GHOST} mt-1.5`}
                               >
                                 {showAllPreviewRows
                                   ? "收合預覽列"
@@ -3123,13 +3529,13 @@ export default function App() {
         {/* 歷史紀錄 (HISTORY)                                                  */}
         {/* =================================================================== */}
         {primaryMode === "HISTORY" && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5">
+          <div className={`${CARD} p-5`}>
             <h2 className="text-base font-bold text-slate-100">
               工作台結構判讀歷史紀錄 (Session Elucidation History)
             </h2>
             {historyRecords.length === 0 ? (
               <div className="mt-4 rounded-lg border border-dashed border-slate-800 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
-                目前尚無歷史紀錄。上傳光譜或載入測試專案後將自動記錄於此。
+                目前不會自動記錄分析紀錄。重新整理或關閉頁面後，本次輸入的光譜與分析結果不會保留。
               </div>
             ) : (
               <div className="mt-4 overflow-x-auto">
@@ -3179,7 +3585,7 @@ export default function App() {
         {/* =================================================================== */}
         {primaryMode === "SETTINGS" && (
           <div className="space-y-5">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5">
+            <div className={`${CARD} p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-slate-100">
@@ -3203,11 +3609,11 @@ export default function App() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-cyan-300">{m.name}</span>
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-300">
                           {m.modelType}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-400">
+                      <p className="mt-1 text-xs text-slate-400">
                         {m.approximationLevel}
                       </p>
                     </div>

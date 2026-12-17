@@ -1,0 +1,555 @@
+[
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-break-1450x640-sans13",
+  "spec": {
+   "id": "IR-break-1450x640-sans13",
+   "modality": "IR",
+   "width": 1450,
+   "height": 640,
+   "font": "sans",
+   "fontPx": 13,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2
+  },
+  "fileName": "sample_IR.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-break-800x400-sans11",
+  "spec": {
+   "id": "IR-break-800x400-sans11",
+   "modality": "IR",
+   "width": 800,
+   "height": 400,
+   "font": "sans",
+   "fontPx": 11,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2
+  },
+  "fileName": "spectrum.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-even-1450x640-serif12",
+  "spec": {
+   "id": "IR-even-1450x640-serif12",
+   "modality": "IR",
+   "width": 1450,
+   "height": 640,
+   "font": "serif",
+   "fontPx": 12,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)"
+  },
+  "fileName": "PMMA_IR.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-even-800x400-sans10",
+  "spec": {
+   "id": "IR-even-800x400-sans10",
+   "modality": "IR",
+   "width": 800,
+   "height": 400,
+   "font": "sans",
+   "fontPx": 10,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "cm-1"
+  },
+  "fileName": "FTIR_film.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-break-1450x640-serif14",
+  "spec": {
+   "id": "IR-break-1450x640-serif14",
+   "modality": "IR",
+   "width": 1450,
+   "height": 640,
+   "font": "serif",
+   "fontPx": 14,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2
+  },
+  "fileName": "scan_0042.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-break-1100x520-sans10",
+  "spec": {
+   "id": "IR-break-1100x520-sans10",
+   "modality": "IR",
+   "width": 1100,
+   "height": 520,
+   "font": "sans",
+   "fontPx": 10,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2
+  },
+  "fileName": "unknown.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "IR",
+  "id": "IR-break-1450x640-serif10",
+  "spec": {
+   "id": "IR-break-1450x640-serif10",
+   "modality": "IR",
+   "width": 1450,
+   "height": 640,
+   "font": "serif",
+   "fontPx": 10,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2
+  },
+  "fileName": "ATR_sample.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "1H_NMR",
+  "id": "H1-0-12-1200x600-sans12",
+  "spec": {
+   "id": "H1-0-12-1200x600-sans12",
+   "modality": "1H_NMR",
+   "width": 1200,
+   "height": 600,
+   "font": "sans",
+   "fontPx": 12,
+   "hi": 12,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "Chemical Shift (ppm)"
+  },
+  "fileName": "xxx_1HNMR_DMSO.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "1H_NMR",
+  "id": "H1-0-10-1000x500-serif12",
+  "spec": {
+   "id": "H1-0-10-1000x500-serif12",
+   "modality": "1H_NMR",
+   "width": 1000,
+   "height": 500,
+   "font": "serif",
+   "fontPx": 12,
+   "hi": 10,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "δ (ppm)"
+  },
+  "fileName": "sample.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "1H_NMR",
+  "id": "H1-m1-14-1200x560-sans11",
+  "spec": {
+   "id": "H1-m1-14-1200x560-sans11",
+   "modality": "1H_NMR",
+   "width": 1200,
+   "height": 560,
+   "font": "sans",
+   "fontPx": 11,
+   "hi": 14,
+   "lo": -1,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm"
+  },
+  "fileName": "proton.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "1H_NMR",
+  "id": "H1-0-12-800x420-sans10",
+  "spec": {
+   "id": "H1-0-12-800x420-sans10",
+   "modality": "1H_NMR",
+   "width": 800,
+   "height": 420,
+   "font": "sans",
+   "fontPx": 10,
+   "hi": 12,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm"
+  },
+  "fileName": "x_1H.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "1H_NMR",
+  "id": "H1-0-10-1400x600-serif14",
+  "spec": {
+   "id": "H1-0-10-1400x600-serif14",
+   "modality": "1H_NMR",
+   "width": 1400,
+   "height": 600,
+   "font": "serif",
+   "fontPx": 14,
+   "hi": 10,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "Chemical Shift (ppm)"
+  },
+  "fileName": "nmr_03.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "13C_NMR",
+  "id": "C13-0-220-1200x560-sans12",
+  "spec": {
+   "id": "C13-0-220-1200x560-sans12",
+   "modality": "13C_NMR",
+   "width": 1200,
+   "height": 560,
+   "font": "sans",
+   "fontPx": 12,
+   "hi": 220,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "Chemical Shift (ppm)"
+  },
+  "fileName": "xxx_13CNMR_CDCl3.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "13C_NMR",
+  "id": "C13-0-220-1000x500-serif12",
+  "spec": {
+   "id": "C13-0-220-1000x500-serif12",
+   "modality": "13C_NMR",
+   "width": 1000,
+   "height": 500,
+   "font": "serif",
+   "fontPx": 12,
+   "hi": 220,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "δ (ppm)"
+  },
+  "fileName": "carbon_scan.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "13C_NMR",
+  "id": "C13-0-220-800x420-sans10",
+  "spec": {
+   "id": "C13-0-220-800x420-sans10",
+   "modality": "13C_NMR",
+   "width": 800,
+   "height": 420,
+   "font": "sans",
+   "fontPx": 10,
+   "hi": 220,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm"
+  },
+  "fileName": "sample_13C.png"
+ },
+ {
+  "kind": "clean",
+  "expected": "13C_NMR",
+  "id": "C13-0-200-1400x600-sans14",
+  "spec": {
+   "id": "C13-0-200-1400x600-sans14",
+   "modality": "13C_NMR",
+   "width": 1400,
+   "height": 600,
+   "font": "sans",
+   "fontPx": 14,
+   "hi": 200,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "Chemical Shift (ppm)"
+  },
+  "fileName": "cnmr.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "IR",
+  "id": "IR-break-360x220-sans9",
+  "spec": {
+   "id": "IR-break-360x220-sans9",
+   "modality": "IR",
+   "width": 360,
+   "height": 220,
+   "font": "sans",
+   "fontPx": 9,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "cm-1",
+   "breakRatio": 2
+  },
+  "fileName": "lowres_IR.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "IR",
+  "id": "IR-break-1450x640-noise25",
+  "spec": {
+   "id": "IR-break-1450x640-noise25",
+   "modality": "IR",
+   "width": 1450,
+   "height": 640,
+   "font": "sans",
+   "fontPx": 13,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2,
+   "noiseSigma": 25
+  },
+  "fileName": "noisy_IR.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "IR",
+  "id": "IR-break-1450x640-blur1.2",
+  "spec": {
+   "id": "IR-break-1450x640-blur1.2",
+   "modality": "IR",
+   "width": 1450,
+   "height": 640,
+   "font": "sans",
+   "fontPx": 13,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2,
+   "blurPx": 1.2
+  },
+  "fileName": "blur_IR.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "1H_NMR",
+  "id": "H1-0-12-360x220-sans9",
+  "spec": {
+   "id": "H1-0-12-360x220-sans9",
+   "modality": "1H_NMR",
+   "width": 360,
+   "height": 220,
+   "font": "sans",
+   "fontPx": 9,
+   "hi": 12,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm"
+  },
+  "fileName": "lowres_1H.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "1H_NMR",
+  "id": "H1-0-12-1200x600-noise25",
+  "spec": {
+   "id": "H1-0-12-1200x600-noise25",
+   "modality": "1H_NMR",
+   "width": 1200,
+   "height": 600,
+   "font": "sans",
+   "fontPx": 12,
+   "hi": 12,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "Chemical Shift (ppm)",
+   "noiseSigma": 25
+  },
+  "fileName": "noisy_1HNMR.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "13C_NMR",
+  "id": "C13-0-220-1200x560-blur1.2",
+  "spec": {
+   "id": "C13-0-220-1200x560-blur1.2",
+   "modality": "13C_NMR",
+   "width": 1200,
+   "height": 560,
+   "font": "sans",
+   "fontPx": 12,
+   "hi": 220,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "Chemical Shift (ppm)",
+   "blurPx": 1.2
+  },
+  "fileName": "blur_13CNMR.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "13C_NMR",
+  "id": "C13-0-220-360x220-sans9",
+  "spec": {
+   "id": "C13-0-220-360x220-sans9",
+   "modality": "13C_NMR",
+   "width": 360,
+   "height": 220,
+   "font": "sans",
+   "fontPx": 9,
+   "hi": 220,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm"
+  },
+  "fileName": "lowres_13C.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "IR",
+  "id": "IR-break-800x400-noise40-blur0.8",
+  "spec": {
+   "id": "IR-break-800x400-noise40-blur0.8",
+   "modality": "IR",
+   "width": 800,
+   "height": 400,
+   "font": "sans",
+   "fontPx": 11,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "Wavenumber (cm-1)",
+   "breakRatio": 2,
+   "noiseSigma": 40,
+   "blurPx": 0.8
+  },
+  "fileName": "scan_a.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "1H_NMR",
+  "id": "H1-0-10-1000x500-blur2",
+  "spec": {
+   "id": "H1-0-10-1000x500-blur2",
+   "modality": "1H_NMR",
+   "width": 1000,
+   "height": 500,
+   "font": "serif",
+   "fontPx": 12,
+   "hi": 10,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "δ (ppm)",
+   "blurPx": 2
+  },
+  "fileName": "scan_b.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "13C_NMR",
+  "id": "C13-0-220-360x220-noise30",
+  "spec": {
+   "id": "C13-0-220-360x220-noise30",
+   "modality": "13C_NMR",
+   "width": 360,
+   "height": 220,
+   "font": "sans",
+   "fontPx": 9,
+   "hi": 220,
+   "lo": 0,
+   "labelStep": 20,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm",
+   "noiseSigma": 30
+  },
+  "fileName": "sample_13C_lowres.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "IR",
+  "id": "IR-break-360x220-blur1",
+  "spec": {
+   "id": "IR-break-360x220-blur1",
+   "modality": "IR",
+   "width": 360,
+   "height": 220,
+   "font": "sans",
+   "fontPx": 9,
+   "hi": 4000,
+   "lo": 400,
+   "labelStep": 500,
+   "frameStyle": "box",
+   "unitLabel": "cm-1",
+   "breakRatio": 2,
+   "blurPx": 1
+  },
+  "fileName": "low_IR_blur.png"
+ },
+ {
+  "kind": "degraded",
+  "expected": "1H_NMR",
+  "id": "H1-0-12-360x220-noise25-blur0.8",
+  "spec": {
+   "id": "H1-0-12-360x220-noise25-blur0.8",
+   "modality": "1H_NMR",
+   "width": 360,
+   "height": 220,
+   "font": "sans",
+   "fontPx": 9,
+   "hi": 12,
+   "lo": 0,
+   "labelStep": 1,
+   "frameStyle": "axisOnly",
+   "unitLabel": "ppm",
+   "noiseSigma": 25,
+   "blurPx": 0.8
+  },
+  "fileName": "low_1H_noisy.png"
+ }
+]

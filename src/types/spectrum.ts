@@ -434,6 +434,10 @@ export interface SpectralPeak {
   manualPeak?: boolean;
   manualEdited?: boolean;
   userModified?: boolean;
+  /** v1.4.4 stop 3: the user pressed 「確認全部自動標記」 for this automatic mark. It stays an automatic mark (same colour, label 自動); only the data check stops counting it as unconfirmed. Read by the UI only, never by the analysis. */
+  autoConfirmed?: boolean;
+  /** v1.4.4 stop 3 (¹H image auto marks, detail only): the raw integral ratio before rounding to an integer, the number of resolved lines and the line spacings in Hz. Never read by the analysis. */
+  autoEstimate?: { integrationRaw?: number | null; lineCount?: number; spacingsHz?: number[]; note?: string };
   pixelX?: number;
   pixelY?: number;
   isCalibrated?: boolean;
@@ -689,6 +693,8 @@ export interface ImageSpectrumCalibration {
     | "USER_CALIBRATED"
     | "USER_CORRECTED"
     | "USER_3PT_CALIBRATED"
+    /** 第 2 站：由座標軸刻度 OCR 自動建立；未經使用者確認，不算使用者校正（不可信）。 */
+    | "AUTO_AXIS_OCR"
     | "DEFAULT_FALLBACK"
     | "PLOT_BOUNDARY_UNCERTAIN";
   calibrationMode?: "TWO_POINT" | "THREE_POINT" | string;
@@ -722,6 +728,8 @@ export interface ImageSpectrumCalibration {
   piecewiseKnots?: { pixelX: number; physicalX: number; inferred?: boolean }[];
   /** Optional preset used to infer extra knots (e.g. "IR_SCALE_BREAK_2000"). */
   piecewisePresetId?: string | null;
+  /** 來源為 AUTO_AXIS_OCR 時的說明：讀到幾個刻度、最大檢查誤差、單位。 */
+  autoCalibration?: { tickCount: number; maxError: number; unit: string; mode: "PIECEWISE" | "LINEAR" };
 }
 
 export interface EmptyWorkspaceState {
@@ -897,6 +905,12 @@ export interface ExperimentalSpectrumData {
   autoSuggestedPeaks?: SpectralPeak[];
   userEditedPeaks?: SpectralPeak[];
   deletedPeakIds?: string[];
+  /** v1.4.4 stop 3: where (x, in the spectrum's own unit) each deleted peak was. A numeric file is searched by more than one routine and they number the peaks differently, so an id alone cannot say "this is the peak that was deleted". */
+  deletedPeakXs?: number[];
+  /** v1.4.4 stop 3: the per-spectrum 「自動標峰」 switch. undefined = on (the default). Off = no automatic marks are made or kept (marks the user touched stay). */
+  autoPeaksEnabled?: boolean;
+  /** v1.4.4 stop 3: the traced ¹H curve of an image (pixel coordinates, one point per column, peaks UP in the picture = smaller y), kept so the automatic marks can be re-made after a calibration. */
+  nmrPixelCurve?: { x: number; y: number }[];
   /** v1.3.2: an image IR gets automatically detected peaks (ids `ir-auto-px<pixel>`) only after the user asked for them (the "自動尋峰" button); until then calibration leaves the peak list to the user's own marks. */
   irAutoPeaksRequested?: boolean;
   confirmedPeaks?: SpectralPeak[];

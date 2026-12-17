@@ -170,7 +170,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
               <span className="font-semibold text-cyan-300">
                 核心原則：Deterministic Engine &gt; Rule Evidence &gt; AI Augmentation
               </span>
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-400">
                 下方報告由確定性科學引擎生成；您可選配呼叫伺服器端 Gemini 撰寫異構物排他討論。
               </p>
             </div>

@@ -59,3 +59,8 @@ v121Planning 27／27、v121bPlanning 12／12、v123Nitrogen 13／13、v143Select
 - **已知限制**：CDCl3 下 4–6 ppm 的尖銳酚 OH 不算「已列出」，維持 v1.4.2 的行為（寫在 `V12_CONFIG.useV143Select` 註解與 RELEASE_NOTES.md）。
 - **發布前驗證**（使用者指示不跑全套，只跑相關檔）：全套（139 檔、單一工作程序）跑到 6 個檔、0 失敗時依指示停止（見 CHECKPOINT.md）；改跑「會走到 planFormulaSearch／分子式篩選」的 52 個檔（靜態搜尋：直接 import planFormulaSearch／useV143Select／generateForCompositions／executeSixStepAnalysis，或 import 走完整流程的 helper；排除已通過的 6 檔）：**52 檔 870 測試全過**，4 個工作程序並行，1033 s。建置通過（dist 2026-11-18 23:26）；E2E **39／39**（4.7 分）。
 - **單一工作程序的原因**：第一輪我用專案的 `test` 腳本（`vitest run --maxWorkers=1`）跑全套，沒有覆蓋它；這個設定是專案原有的（RDKit WASM 記憶體與耗時型測試的穩定性），不是機器只有一個核心（16 個邏輯處理器）。這次改 4 個並行，沒有出現因並行造成的失敗。
+
+# 上線紀錄（2026-11-18）
+- PR #15 合併（merge commit 77978b2）；Render 約 2 分鐘內回報 `version 1.4.3`、`revision 77978b2…`；tag v1.4.3（annotated，指向 77978b2）、GitHub Release v1.4.3（Latest，內容＝notes/v1.4.3/RELEASE_NOTES.md）。注意：遠端有同名分支 v1.4.3，推 tag 要寫 `refs/tags/v1.4.3`。
+- **線上 BPA-A**：用 CSV 輸入數字（¹H 9.19 1H s、6.99 2H d、6.66 2H d、1.55 3H s；溶劑 DMSO-d6；IR 22 個峰以相對強度 99−%T 輸入，**3369 沒有標寬**，因為 CSV 匯入沒有形態欄）。結果：分子式與搜尋頁「共 12 個分子式被搜尋」，**C15H16O2 在搜尋名單內**（列為被搜尋，2 個候選，第二輪＋「未完整：時間預算」）。線上跑的是產品時鐘，不是步數預算，所以候選數與本機量測不保證一致；沒有查雙酚 A 的名次。
+- 全套測試上線前沒有跑完（依指示）：上線後另行通知再跑。

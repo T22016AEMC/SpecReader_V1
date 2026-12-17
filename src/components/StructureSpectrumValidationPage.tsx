@@ -14,6 +14,7 @@ import { ExperimentalSpectrumData, ExtendedSpectrumModality } from "../types/spe
 import { SpectrumViewer } from "./SpectrumViewer";
 import { StructureRenderer2D } from "./StructureRenderer2D";
 import { Nmrshiftdb2Notice } from "../ui/Nmrshiftdb2Notice";
+import { CARD, CHIP } from "../ui/styles";
 
 interface StructureSpectrumValidationPageProps {
   bidirectionalReport: BidirectionalValidationReport | null;
@@ -96,7 +97,7 @@ export const StructureSpectrumValidationPage: React.FC<
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded bg-amber-500 px-2 py-0.5 font-mono text-[11px] font-extrabold text-slate-950">
+            <span className="rounded bg-amber-500 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-950">
               MODE B 獨立預測模式
             </span>
             <h2 className="text-sm font-bold text-amber-200">
@@ -141,7 +142,7 @@ export const StructureSpectrumValidationPage: React.FC<
                 <div className="font-mono text-xl font-bold text-cyan-300">
                   {overallConsistencyScore}%
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-xs text-slate-400">
                   雙向疊圖綜合吻合度
                 </div>
               </div>
@@ -217,7 +218,7 @@ export const StructureSpectrumValidationPage: React.FC<
 
           {/* 快速切換結構與同分異構物對照 */}
           <div className="mt-3">
-            <div className="mb-1.5 text-[11px] font-medium text-slate-400">
+            <div className="mb-1.5 text-xs font-medium text-slate-400">
               範例分子結構（點擊將填入結構並執行 Mode B 預測）：
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -231,7 +232,7 @@ export const StructureSpectrumValidationPage: React.FC<
                       onChangeStructureInput(q.smiles);
                       onExecutePrediction?.(q.smiles);
                     }}
-                    className={`rounded border px-2 py-1 text-[11px] transition ${
+                    className={`rounded border px-2 py-1 text-xs transition ${
                       isCurrent
                         ? "border-amber-500 bg-amber-950/60 font-semibold text-amber-200"
                         : "border-slate-800 bg-slate-950/80 text-slate-300 hover:border-slate-700"
@@ -248,26 +249,26 @@ export const StructureSpectrumValidationPage: React.FC<
           {structure ? (
             <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-3 sm:grid-cols-4">
               <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-                <div className="text-[10px] text-slate-400">正規化分子式</div>
+                <div className="text-xs text-slate-400">正規化分子式</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-cyan-300">
                   {structure.molecularFormula}
                 </div>
               </div>
               <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-                <div className="text-[10px] text-slate-400">精確質量 / 標稱質量</div>
+                <div className="text-xs text-slate-400">精確質量 / 標稱質量</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-slate-200">
                   {Number(structure.exactMass || 0).toFixed(4)} /{" "}
                   {structure.nominalMass ?? Math.round(structure.exactMass || 0)} Da
                 </div>
               </div>
               <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-                <div className="text-[10px] text-slate-400">不飽和度 (IHD / DBE)</div>
+                <div className="text-xs text-slate-400">不飽和度 (IHD / DBE)</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-amber-300">
                   {structure.unsaturationIndex ?? structure.dbe ?? 0}
                 </div>
               </div>
               <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-                <div className="text-[10px] text-slate-400">資料性質標示</div>
+                <div className="text-xs text-slate-400">資料性質標示</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-amber-300">
                   PREDICTED ({overallVerdict})
                 </div>
@@ -325,7 +326,7 @@ export const StructureSpectrumValidationPage: React.FC<
                       : mod}
                 </span>
                 <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                     rep.status === "SUPPORTED"
                       ? "bg-emerald-950/70 text-emerald-300 border border-emerald-500/30"
                       : rep.status === "COMPATIBLE"
@@ -374,7 +375,7 @@ export const StructureSpectrumValidationPage: React.FC<
       />
 
       {/* 吻合峰 / 缺漏峰 / 額外峰 / 溶劑峰 雙向對齊明細表 */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+      <div className={`${CARD} p-4`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold text-slate-100">
@@ -389,11 +390,11 @@ export const StructureSpectrumValidationPage: React.FC<
               {currentModalityReport.summaryText}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="rounded border border-emerald-500/30 bg-emerald-950/40 px-2 py-0.5 text-emerald-300">
               Compatible: {currentModalityReport.compatibleCount}
             </span>
-            <span className="rounded border border-cyan-500/30 bg-cyan-950/40 px-2 py-0.5 text-cyan-300">
+            <span className={CHIP}>
               Shifted: {currentModalityReport.shiftedCount}
             </span>
             <span className="rounded border border-amber-500/30 bg-amber-950/40 px-2 py-0.5 text-amber-300">
@@ -408,7 +409,7 @@ export const StructureSpectrumValidationPage: React.FC<
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-[11px] text-slate-400">
+              <tr className="border-b border-slate-800 text-xs text-slate-400">
                 <th className="py-2 pr-3">分類狀態</th>
                 <th className="px-3 py-2 font-mono">理論預測位置</th>
                 <th className="px-3 py-2 font-mono">實驗觀測位置</th>
@@ -423,31 +424,31 @@ export const StructureSpectrumValidationPage: React.FC<
                   <td className="py-2 pr-3">
                     {item.category === 'NOT_ASSESSED' && <span className="text-slate-400">未評估可觀測性</span>}
                     {item.category === "COMPATIBLE" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-950/60 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300 border border-emerald-500/30">
                         <CheckCircle2 className="h-3 w-3" />
                         COMPATIBLE
                       </span>
                     )}
                     {item.category === "SHIFTED" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-cyan-950/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-300 border border-cyan-500/30">
+                      <span className="inline-flex items-center gap-1 rounded bg-cyan-950/60 px-2 py-0.5 font-mono text-xs font-semibold text-cyan-300 border border-cyan-500/30">
                         <Layers className="h-3 w-3" />
                         SHIFTED
                       </span>
                     )}
                     {item.category === "MISSING_IN_EXPERIMENTAL" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-950/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300 border border-amber-500/30">
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-950/60 px-2 py-0.5 font-mono text-xs font-semibold text-amber-300 border border-amber-500/30">
                         <AlertCircle className="h-3 w-3" />
                         MISSING PEAK
                       </span>
                     )}
                     {item.category === "EXTRA_IN_EXPERIMENTAL" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-rose-950/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-300 border border-rose-500/30">
+                      <span className="inline-flex items-center gap-1 rounded bg-rose-950/60 px-2 py-0.5 font-mono text-xs font-semibold text-rose-300 border border-rose-500/30">
                         <XCircle className="h-3 w-3" />
                         EXTRA PEAK
                       </span>
                     )}
                     {item.category === "SOLVENT_IGNORED" && (
-                      <span className="inline-flex items-center gap-1 rounded bg-violet-950/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-violet-300 border border-violet-500/30">
+                      <span className="inline-flex items-center gap-1 rounded bg-violet-950/60 px-2 py-0.5 font-mono text-xs font-semibold text-violet-300 border border-violet-500/30">
                         <FlaskConical className="h-3 w-3" />
                         SOLVENT IGNORED
                       </span>

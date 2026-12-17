@@ -1,4 +1,8 @@
 import {V12_CONFIG} from './constraints/v12Config';
+import {peakOrigin} from './peakOrigin';
+import {analyzeNmrCurve} from './imageAuto/nmrSignals';
+import {traceNmrPixels} from './imageAuto/nmrTrace';
+import {detectAxisTicks} from './imageAuto/ticks';
 import {traceIRPixels} from './scientificEngines/irImageTrace';
 import {processIRSeries, resolveIRScale} from "./scientificEngines/irSignalProcessing";
 import {decodeJcamp} from "./scientificEngines/jcampAdapter";
@@ -163,6 +167,8 @@ export class SpectrumParser {
     const cal = spectrum.imageCalibration;
     if (!this.isImageCalibrationValid(cal)) return false;
     if (this.isUserCalibratedSource(cal?.source)) return true;
+    // 第 2 站：自動刻度校正算「已校正」（可顯示物理座標），但不是使用者校正，信任判斷另行處理。
+    if (!spectrum.calibrationFailed && cal?.source === "AUTO_AXIS_OCR") return true;
     if (spectrum.digitizedMetadata?.isTwoPointCalibrated) return true;
     if (
       !spectrum.calibrationFailed &&
@@ -1763,7 +1769,11 @@ export class SpectrumParser {
   static calibrateImageFromPiecewise(
     spectrum: ExperimentalSpectrumData,
     points: { pixelX: number; physicalX: number }[],
-    options: { presetId?: AxisPresetId | null } = {}
+    options: {
+      presetId?: AxisPresetId | null;
+      /** 第 2 站：自動刻度校正用；預設 USER_CORRECTED（既有行為不變）。 */
+      auto?: { tickCount: number; maxError: number; unit: string; mode: "PIECEWISE" | "LINEAR" };
+    } = {}
   ): ExperimentalSpectrumData {
     const dims = spectrum.imageDimensions || { width: 800, height: 450 };
     const prevCal =
@@ -1798,8 +1808,9 @@ export class SpectrumParser {
       xAxisStart,
       xAxisEnd,
       xAxisDirection: xAxisEnd < xAxisStart ? "DESCENDING" : "ASCENDING",
-      confidence: 0.98,
-      source: "USER_CORRECTED",
+      confidence: options.auto ? 0.8 : 0.98,
+      source: options.auto ? "AUTO_AXIS_OCR" : "USER_CORRECTED",
+      ...(options.auto ? { autoCalibration: options.auto } : {}),
       calibrationMode: "PIECEWISE",
       piecewiseKnots: knots.map((k) => ({ pixelX: k.pixelX, physicalX: k.physicalX, ...(k.inferred ? { inferred: true } : {}) })),
       piecewisePresetId: built.presetId,
@@ -1904,7 +1915,10 @@ export class SpectrumParser {
     const baseAnnotations: ImageSignalAnnotation[] =
       spectrum.imageAnnotations && spectrum.imageAnnotations.length > 0
         ? spectrum.imageAnnotations
-        : (spectrum.peaks || []).map((pk) => ({
+        : (spectrum.peaks || [])
+          // v1.4.4 stop 3: an automatic curve-search mark that nobody touched is NOT turned into a user annotation here (it would count as hand-made from then on); the search below makes it again.
+          .filter((pk) => !(pk.id.startsWith("ir-auto-px") && peakOrigin(pk) === "AUTO"))
+          .map((pk) => ({
             id: pk.id,
             pixelX: this.physicalToPixelX(pk.x, prevCal),
             pixelY: this.physicalIntensityToPixelY(pk.y, prevCal),
@@ -2047,10 +2061,12 @@ export class SpectrumParser {
       // pixel, so it is stable across calibrations) does not come back.
       if(spectrum.irAutoPeaksRequested){
         const deleted=new Set(spectrum.deletedPeakIds||[]);
+        // v1.4.4 stop 3: a mark the user moved keeps its id, so the search must not make a second one with that id; a confirmed automatic mark stays confirmed.
         updatedPeaks.push(...traced.peaks.filter(p=>!updatedPeaks.some(q=>Math.abs(p.x-q.x)<3)).map(p=>{
           const c=curveAt.get(p.x);
-          return c?{...p,id:`ir-auto-px${c.px}`,y:c.y,pixelX:c.px,pixelY:c.py,isCalibrated:true}:{...p,isCalibrated:true};
-        }).filter(p=>!deleted.has(p.id)));
+          const made:SpectralPeak=c?{...p,id:`ir-auto-px${c.px}`,y:c.y,pixelX:c.px,pixelY:c.py,isCalibrated:true}:{...p,isCalibrated:true};
+          return existingPeaksById.get(made.id)?.autoConfirmed?{...made,autoConfirmed:true}:made;
+        }).filter(p=>!deleted.has(p.id)&&!annotationIds.has(p.id)));
       }
     }
     // 原始圖片是唯一的圖片視覺來源，絕不將圖片訊號合成為 400/450 點假曲線
@@ -2573,7 +2589,49 @@ export class SpectrumParser {
       // Proceed to high-resolution Canvas curve & peak tracing
     }
 
-    if (!digitizationSucceeded && imgData && width >= 48 && height >= 48) {
+    // v1.4.4 stop 3: a ¹H picture that Gemini did not read is traced by the module's own column tracer (peaks up). The curve is kept; the marks are made from it once the axis is calibrated
+    // (a default axis would give made-up ppm, and multiplicity needs Hz). This replaces the local scan below (at most 18 peaks) for ¹H; Gemini and its fall-back order are unchanged.
+    let nmrCurve: { x: number; y: number }[] | undefined;
+    const nmrUploadIds: string[] = [];
+    if (!digitizationSucceeded && modality === "1H_NMR" && imgData && width >= 48 && height >= 48) {
+      const image = { width, height, data: imgData };
+      const frame = { left: baseCal.plotLeftPx, right: baseCal.plotRightPx, top: baseCal.plotTopPx, bottom: baseCal.plotBottomPx };
+      let tickMarks: { x: number; length: number }[] = [];
+      try {
+        tickMarks = detectAxisTicks(image, { ...frame, found: { bottom: true, left: true, right: true, top: true }, status: "DETECTED" })
+          .filter((t) => t.side === "inside")
+          .map((t) => ({ x: t.x, length: t.length }));
+      } catch {
+        tickMarks = [];
+      }
+      nmrCurve = traceNmrPixels(image, frame, { tickMarks }).curve;
+      // Like the scan it replaces, the first marks of the upload sit on the default axis (one per traced line, at most 18, strongest first) so the picture starts as "detected on a default axis".
+      // Once the axis is calibrated the marks are made again from the same curve (applyNmrImageAutoMarks) under the same ids, so a mark deleted in between stays deleted.
+      const first = analyzeNmrCurve(nmrCurve, { ppmAt: (px) => this.exactPhysicalX(px, baseCal as ImageSpectrumCalibration) });
+      const maxH = Math.max(1e-6, first.detection.maxHeight);
+      const picked = [...first.signals].sort((a, b) => b.heightPx - a.heightPx).slice(0, 18).sort((a, b) => a.centerPx - b.centerPx);
+      if (picked.length) {
+        detectedSignals = picked.map((sg) => {
+          const tallest = sg.lines.reduce((b, l) => (l.height > b.height ? l : b), sg.lines[0]);
+          nmrUploadIds.push(`1H_NMR-auto-px${Math.round(sg.centerPx)}`);
+          return {
+            pixelX: Number(sg.centerPx.toFixed(2)),
+            pixelY: Number(nmrCurve![tallest.index].y.toFixed(2)),
+            physicalX: Number(sg.ppm.toFixed(2)),
+            physicalY: Number(Math.max(1, Math.min(100, (100 * sg.heightPx) / maxH)).toFixed(1)),
+            label: `${Number(sg.ppm.toFixed(2))}`,
+            confidence: 0.75,
+            source: "AI" as const,
+            verifiedByUser: false,
+          };
+        });
+        digitizationSucceeded = true;
+        digitizationMethod = "Canvas";
+      }
+    }
+
+    // ¹H: the local scan below runs only when the line tracer found no line at all (a picture it cannot read as peaks-up lines keeps the behaviour it had)
+    if (!digitizationSucceeded && ((modality as string) !== "1H_NMR" || nmrCurve !== undefined) && imgData && width >= 48 && height >= 48) {
       const cornerCoords = [
         [2, 2],
         [Math.max(0, width - 3), 2],
@@ -2798,7 +2856,7 @@ export class SpectrumParser {
       }
     }
 
-    return this.createImageSpectrum({
+    const created = this.createImageSpectrum({
       modality,
       fileName: file.name,
       originalImageUrl: dataUrl,
@@ -2812,6 +2870,13 @@ export class SpectrumParser {
         (width < 320 || height < 200),
       msParams,
     });
+    if (!nmrCurve) return created;
+    if (!nmrUploadIds.length) return { ...created, nmrPixelCurve: nmrCurve };
+    // the marks of the upload carry the ids the later automatic marks use (1H_NMR-img-ann-<i> → 1H_NMR-auto-px<centre>)
+    const { originalImageUrl: keepUrl, ...rest } = created;
+    let json = JSON.stringify(rest);
+    nmrUploadIds.forEach((id, i) => { json = json.split(`"1H_NMR-img-ann-${i + 1}"`).join(JSON.stringify(id)); });
+    return { ...(JSON.parse(json) as ExperimentalSpectrumData), originalImageUrl: keepUrl, nmrPixelCurve: nmrCurve };
   }
 
   static crossValidateImageAndNumericSpectra(
@@ -3358,6 +3423,12 @@ export class SpectrumParser {
     const deletedIds = Array.from(
       new Set([...(spectrum.deletedPeakIds || []), peakId])
     );
+    // v1.4.4 stop 3: a numeric file is searched by more than one routine and they number the peaks differently, so the position of a deleted peak is kept too (images follow the pixel in the id instead).
+    const gone = (spectrum.peaks || []).find((p) => p.id === peakId);
+    const deletedXs =
+      !isImage && gone && gone.isCalibrated !== false && Number.isFinite(gone.x)
+        ? [...(spectrum.deletedPeakXs || []), gone.x]
+        : spectrum.deletedPeakXs;
     const userPeaks = nextPeaks.filter(
       (p) =>
         p.manualPeak ||
@@ -3386,6 +3457,7 @@ export class SpectrumParser {
       imageSignalAnnotations: nextImgAnns,
       userEditedPeaks: userPeaks,
       deletedPeakIds: deletedIds,
+      ...(deletedXs ? { deletedPeakXs: deletedXs } : {}),
       confirmedPeaks: nextPeaks,
       validation,
     });
@@ -3468,14 +3540,16 @@ export class SpectrumParser {
 
   static reRunAutoPeakDetection(
     spectrum: ExperimentalSpectrumData,
-    prominenceThreshold = 14
+    prominenceThreshold = 14,
+    /** v1.4.4 stop 3: peaks already found by the caller (the search that ran at upload); omitted = the search below, unchanged. */
+    foundPeaks?: SpectralPeak[]
   ): ExperimentalSpectrumData {
     const isImage =
       spectrum.sourceType === "IMAGE_EXPERIMENTAL" || Boolean(spectrum.digitizedFromImage);
     const deletedSet = new Set(spectrum.deletedPeakIds || []);
 
     if (!isImage && spectrum.points && spectrum.points.length > 0) {
-      const rawAutoPeaks = this.detectPeaksFromSeries(
+      const rawAutoPeaks = foundPeaks ?? this.detectPeaksFromSeries(
         spectrum.modality,
         spectrum.points,
         prominenceThreshold
@@ -3500,13 +3574,19 @@ export class SpectrumParser {
           : 0.2;
 
       // 保留人工新增/修改的訊號為最高優先權，且過濾掉已被使用者刪除的自動訊號
-      const filteredAutoPeaks = rawAutoPeaks.filter(
-        (ap) =>
-          !deletedSet.has(ap.id) &&
-          !manualPeaks.some(
-            (mp) => mp.id === ap.id || Math.abs(ap.x - mp.x) <= overlapTol
-          )
-      );
+      // v1.4.4 stop 3: also by position (this routine numbers peaks differently from the one that ran at upload), and a peak the user confirmed stays confirmed.
+      const deletedXs = spectrum.deletedPeakXs || [];
+      const previousById = new Map((spectrum.peaks || []).map((p) => [p.id, p]));
+      const filteredAutoPeaks = rawAutoPeaks
+        .filter(
+          (ap) =>
+            !deletedSet.has(ap.id) &&
+            !deletedXs.some((x) => Math.abs(ap.x - x) <= overlapTol) &&
+            !manualPeaks.some(
+              (mp) => mp.id === ap.id || Math.abs(ap.x - mp.x) <= overlapTol
+            )
+        )
+        .map((ap) => (previousById.get(ap.id)?.autoConfirmed ? { ...ap, autoConfirmed: true } : ap));
 
       const mergedPeaks = [...manualPeaks, ...filteredAutoPeaks].sort((a, b) =>
         spectrum.xDirection === "DESCENDING" ? b.x - a.x : a.x - b.x
@@ -3574,9 +3654,10 @@ export class SpectrumParser {
     }
 
     if (isImage) {
-      // v1.3.2: an image IR is searched on its traced curve with the current calibration (nothing is searched before this is asked for, and not before the user has calibrated the axis:
+      // v1.3.2: an image IR is searched on its traced curve with the current calibration (nothing is searched before this is asked for, and not before the axis is calibrated:
       // peaks of a default axis would carry made-up wavenumbers).
-      if (spectrum.modality === "IR" && spectrum.irPixelCurve?.length && this.isUserCalibratedSource(spectrum.imageCalibration?.source)) {
+      // v1.4.4 stop 3: the one condition that is relaxed: the automatic axis reading (AUTO_AXIS_OCR) counts as calibrated for this search too. isUserCalibratedSource itself is unchanged.
+      if (spectrum.modality === "IR" && spectrum.irPixelCurve?.length && (this.isUserCalibratedSource(spectrum.imageCalibration?.source) || spectrum.imageCalibration?.source === "AUTO_AXIS_OCR")) {
         return this.recomputeImageSignalsWithCalibration(
           { ...spectrum, irAutoPeaksRequested: true },
           spectrum.imageCalibration || this.buildImageCalibration(spectrum.modality, spectrum.imageDimensions || { width: 800, height: 450 }),
@@ -3623,6 +3704,146 @@ export class SpectrumParser {
     }
 
     return SignalCharacterizationEngine.measureSpectrumSignals(spectrum);
+  }
+
+  // ==========================================================================================================
+  // v1.4.4 stop 3: automatic marks (IR curve search, ¹H image lines), their switch and their confirmation.
+  // The marks are ordinary peaks; only the bookkeeping fields (autoPeaksEnabled, autoConfirmed, deletedPeakXs, autoEstimate) are new, and the analysis never reads them.
+  // ==========================================================================================================
+
+  /** Pixel → physical x WITHOUT the 0.01 rounding of pixelToPhysicalX (the line analysis needs a smooth mapping to turn pixels into Hz). */
+  private static exactPhysicalX(pixelX: number, c: ImageSpectrumCalibration): number {
+    if (c.piecewiseKnots && c.piecewiseKnots.length >= 2) return physicalFromPixel(c.piecewiseKnots, pixelX);
+    if (c.slope !== undefined && c.intercept !== undefined && Number.isFinite(c.slope) && Number.isFinite(c.intercept) && Math.abs(c.slope) >= 1e-12) return c.intercept + pixelX * c.slope;
+    if (c.referencePointA && c.referencePointB && Math.abs(c.referencePointB.pixelX - c.referencePointA.pixelX) >= 1e-6 && Math.abs(c.referencePointB.physicalX - c.referencePointA.physicalX) >= 1e-9) {
+      const slope = (c.referencePointB.physicalX - c.referencePointA.physicalX) / (c.referencePointB.pixelX - c.referencePointA.pixelX);
+      return c.referencePointA.physicalX + (pixelX - c.referencePointA.pixelX) * slope;
+    }
+    return c.xAxisStart + ((pixelX - c.plotLeftPx) / Math.max(1e-6, c.plotRightPx - c.plotLeftPx)) * (c.xAxisEnd - c.xAxisStart);
+  }
+
+  /** The peaks a numeric IR file gets at upload (the existing curve search), for the same file now: what the switch / button of stop 3 brings back. */
+  static numericIRUploadPeaks(spectrum: ExperimentalSpectrumData): SpectralPeak[] {
+    const points = spectrum.points || [];
+    const scale = spectrum.irIntensityScale ?? resolveIRScale(spectrum.yUnit);
+    return processIRSeries(points, scale).peaks.map((p) => ({ ...p, y: points.find((r) => r.x === p.x)?.y ?? p.y }));
+  }
+
+  /** True when the ¹H marks of this picture come from the module's own line tracing (not from Gemini): a traced curve exists and the axis is calibrated (by the user or by the axis reading). */
+  static canAutoMarkNmrImage(spectrum: ExperimentalSpectrumData): boolean {
+    const cal = spectrum.imageCalibration;
+    return (
+      spectrum.modality === "1H_NMR" &&
+      Boolean(spectrum.nmrPixelCurve?.length) &&
+      spectrum.digitizationMethod !== "Gemini Vision" &&
+      Boolean(cal) &&
+      !spectrum.calibrationFailed &&
+      (this.isUserCalibratedSource(cal!.source) || cal!.source === "AUTO_AXIS_OCR") &&
+      this.isImageCalibrationValid(cal!)
+    );
+  }
+
+  /**
+   * ¹H picture: (re)make the automatic marks from the traced curve with the CURRENT calibration, frequency and solvent. Marks the user made or touched stay; automatic marks are replaced
+   * (positions, J and integrals follow the calibration); a deleted mark does not come back (its id follows the pixel; a mark whose lines overlap the pixel of a deleted one is left out too).
+   * Without a frequency every line is its own signal and nothing is said about multiplicity or integral.
+   */
+  static applyNmrImageAutoMarks(
+    spectrum: ExperimentalSpectrumData,
+    options: { solventShifts?: number[] } = {}
+  ): ExperimentalSpectrumData {
+    if (!this.canAutoMarkNmrImage(spectrum)) return spectrum;
+    const cal = spectrum.imageCalibration!;
+    const curve = spectrum.nmrPixelCurve!;
+    const dims = spectrum.imageDimensions || { width: 800, height: 450 };
+    const solvent = options.solventShifts ?? [];
+    const result = analyzeNmrCurve(curve, {
+      ppmAt: (px) => this.exactPhysicalX(px, cal),
+      frequencyMHz: spectrum.spectrometerFrequencyMHz,
+      excludeFromIntegration: (ppm) => Math.abs(ppm) <= 0.02 || solvent.some((x) => Math.abs(ppm - x) <= 0.06),
+    });
+    const deletedIds = new Set(spectrum.deletedPeakIds || []);
+    const deletedPx = [...deletedIds].flatMap((id) => {
+      const m = /-auto-px(\d+)$/.exec(id);
+      return m ? [Number(m[1])] : [];
+    });
+    const isManualAnn = (a: ImageSignalAnnotation) => a.source === "USER" || a.verifiedByUser || Boolean(a.userModified) || Boolean(a.manualPeak);
+    const manualAnns = (spectrum.imageAnnotations || []).filter(isManualAnn);
+    const manualPeaks = (spectrum.peaks || []).filter((p) => peakOrigin(p) === "MANUAL");
+    const previous = new Map((spectrum.peaks || []).map((p) => [p.id, p]));
+    const maxH = Math.max(1e-6, result.detection.maxHeight);
+    const autoAnns: ImageSignalAnnotation[] = [];
+    const autoPeaks: SpectralPeak[] = [];
+    for (const sg of result.signals) {
+      if (deletedIds.has(sg.id) || deletedPx.some((d) => d >= sg.firstPx - 2 && d <= sg.lastPx + 2)) continue;
+      // an automatic mark the user edited is a manual one now (same id): the new automatic mark of that signal is left out
+      if (manualPeaks.some((p) => p.id === sg.id || (p.pixelX !== undefined && p.pixelX >= sg.firstPx - 2 && p.pixelX <= sg.lastPx + 2))) continue;
+      if (manualAnns.some((a) => (a.pixelX >= sg.firstPx - 2 && a.pixelX <= sg.lastPx + 2) || Math.abs(a.pixelX - sg.centerPx) <= 4)) continue;
+      const tallest = sg.lines.reduce((b, l) => (l.height > b.height ? l : b), sg.lines[0]);
+      const pixelY = curve[tallest.index].y;
+      const physicalY = Number(Math.max(1, Math.min(100, (100 * sg.heightPx) / maxH)).toFixed(1));
+      autoAnns.push({
+        id: sg.id, pixelX: Number(sg.centerPx.toFixed(2)), pixelY: Number(pixelY.toFixed(2)), physicalY, intensity: physicalY, unit: "ppm", label: "",
+        signalType: sg.multiplicity === "m" ? "MULTIPLET" : "PEAK", confidence: 0.8, source: "AI", verifiedByUser: false,
+        provenance: "AI_DETECTED", role: "ANALYTE", signalRole: "ANALYTE",
+      });
+      const note = !result.hzPerPx ? "請填儀器頻率以判斷多重性" : undefined;
+      autoPeaks.push({
+        ...(previous.get(sg.id) || {}),
+        id: sg.id, x: Number(sg.ppm.toFixed(2)), y: physicalY, width: 0.05, shape: "sharp",
+        integration: sg.integration, integral: sg.integration ?? undefined,
+        multiplicity: sg.multiplicity, jValues: sg.jHz !== null ? [sg.jHz] : [],
+        autoEstimate: { integrationRaw: sg.integrationRaw, lineCount: sg.lines.length, spacingsHz: sg.spacingsHz.map((v) => Number(v.toFixed(1))), ...(note ? { note } : {}) },
+        detectionSource: "AUTO_IMAGE_DETECTION", provenance: "AI_DETECTED", role: "ANALYTE", signalRole: "ANALYTE",
+        manualPeak: false, manualEdited: false, userModified: false,
+      });
+    }
+    return this.recomputeImageSignalsWithCalibration(
+      {
+        ...spectrum,
+        imageAnnotations: [...manualAnns, ...autoAnns],
+        imageSignalAnnotations: [...manualAnns, ...autoAnns],
+        peaks: [...manualPeaks, ...autoPeaks],
+        digitizationFailed: false,
+      },
+      cal,
+      dims
+    );
+  }
+
+  /**
+   * The switch "自動標峰" of one spectrum. Off: no automatic mark is made or kept (marks the user made or touched stay; deletions stay recorded). On: the caller runs `reMakeAutoMarks`.
+   * Turning it off never touches the data, the raw points or the user's own marks.
+   */
+  static setAutoPeaksEnabled(spectrum: ExperimentalSpectrumData, enabled: boolean): ExperimentalSpectrumData {
+    if (enabled) return { ...spectrum, autoPeaksEnabled: true };
+    const isImage = spectrum.sourceType === "IMAGE_EXPERIMENTAL" || Boolean(spectrum.digitizedFromImage);
+    const keptPeaks = (spectrum.peaks || []).filter((p) => peakOrigin(p) === "MANUAL");
+    const keptIds = new Set(keptPeaks.map((p) => p.id));
+    const keepImg = (a: ImageSignalAnnotation) => keptIds.has(a.id) || a.source === "USER" || a.verifiedByUser || Boolean(a.userModified) || Boolean(a.manualPeak);
+    const keepNum = (a: SpectrumSignalAnnotation) => keptIds.has(a.id) || a.source === "USER" || Boolean(a.verifiedByUser) || Boolean(a.userModified);
+    const validation = DataValidator.validateSpectrum(
+      spectrum.modality, spectrum.sourceFormat, spectrum.points || [], keptPeaks, isImage, spectrum.imageDimensions, isImage && keptPeaks.length === 0
+    );
+    return SignalCharacterizationEngine.measureSpectrumSignals({
+      ...spectrum,
+      dataVersion: (spectrum.dataVersion || 1) + 1,
+      autoPeaksEnabled: false,
+      irAutoPeaksRequested: false,
+      irProcessingApplied: false,
+      peaks: keptPeaks,
+      confirmedPeaks: keptPeaks,
+      autoSuggestedPeaks: [],
+      signalAnnotations: (spectrum.signalAnnotations || []).filter(keepNum),
+      imageAnnotations: (spectrum.imageAnnotations || []).filter(keepImg),
+      imageSignalAnnotations: (spectrum.imageSignalAnnotations || spectrum.imageAnnotations || []).filter(keepImg),
+      validation,
+    });
+  }
+
+  /** 「確認全部自動標記」: every automatic mark is marked confirmed. It stays an automatic mark (colour, label); only the data check stops counting it as unconfirmed. Values do not change. */
+  static confirmAutoPeaks(spectrum: ExperimentalSpectrumData): ExperimentalSpectrumData {
+    return { ...spectrum, peaks: (spectrum.peaks || []).map((p) => (peakOrigin(p) === "AUTO" && !p.autoConfirmed ? { ...p, autoConfirmed: true } : p)) };
   }
 
   static applyNumericShiftOffset(

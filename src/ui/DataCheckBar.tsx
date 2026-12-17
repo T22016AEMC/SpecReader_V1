@@ -33,6 +33,12 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
       {check.items.filter(i => (i.id === 'solvent' || i.id === 'frequency') && i.level === 'info').map(i => (
         <span key={i.id} data-testid={`data-check-note-${i.id}`} title={i.text} className="hidden min-w-0 shrink truncate whitespace-nowrap text-cyan-300 min-[1100px]:inline">{i.text}</span>
       ))}
+      {check.items.filter(i => i.id === 'auto-peaks').map(i => (
+        <span key={i.id} data-testid="data-check-note-auto-peaks" title={i.text} className="hidden min-w-0 shrink truncate whitespace-nowrap text-cyan-300 min-[900px]:inline">{i.text}</span>
+      ))}
+      {check.items.filter(i => i.id === 'auto-peaks-excess').map(i => (
+        <span key={i.id} data-testid="data-check-note-auto-peaks-excess" title={`${i.text}　${i.detail}`} className="hidden min-w-0 shrink truncate whitespace-nowrap font-bold text-amber-300 min-[900px]:inline">⚠ {i.text}</span>
+      ))}
       {check.worst === 'warn' && <span className="shrink-0 whitespace-nowrap font-semibold">有 ⚠ 項目，請展開確認</span>}
       {check.worst === 'info' && <span className="hidden shrink-0 whitespace-nowrap opacity-80 min-[1500px]:inline">ℹ＝數值檔或手動輸入，程式無法判斷是否已校準</span>}
       {check.stale && <span className="shrink-0 whitespace-nowrap opacity-80">（針對目前輸入）</span>}
@@ -53,7 +59,7 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
         aria-controls="data-check-detail"
         aria-label={open ? '收合資料檢查明細' : '展開資料檢查明細'}
         onClick={() => setOpen(v => !v)}
-        className="ml-auto shrink-0 rounded border border-current px-2 py-0.5 text-[11px] font-semibold"
+        className="ml-auto shrink-0 rounded border border-current px-2 py-0.5 text-xs font-semibold"
       >
         {open ? '收合' : '展開'}
       </button>
@@ -62,11 +68,11 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
           <ul className="space-y-2">
             {check.items.map(i => (
               <li key={i.id} className="flex gap-2">
-                <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${TONE[i.level].mark}`}>
+                <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-xs font-bold ${TONE[i.level].mark}`}>
                   {i.level === 'ok' ? '✓' : i.level === 'info' ? 'i' : '!'}
                 </span>
                 <span className="min-w-0">
-                  {i.text}
+                  <span data-testid={`data-check-item-${i.id}`}>{i.text}</span>
                   {i.detail && <span className="text-slate-400">　{i.detail}</span>}
                   {i.level === 'warn' && GO_PAGE_2.includes(i.id) && (
                     <button type="button" onClick={onGoCalibration} className="ml-2 font-semibold text-cyan-300 underline">到第 2 頁校正</button>
@@ -77,7 +83,7 @@ export function DataCheckBar({check, irVersion, onGoCalibration}: {check: DataCh
           </ul>
           {check.unprovidedText && <p className="mt-2 text-slate-400">{check.unprovidedText}</p>}
           {check.staleText && <p className="mt-2 text-amber-300">{check.staleText}</p>}
-          <p className="mt-2 text-[11px] text-slate-500">只讀現有資料，不改任何分析。</p>
+          <p className="mt-2 text-xs text-slate-500">只讀現有資料，不改任何分析。</p>
         </div>
       )}
      </div>

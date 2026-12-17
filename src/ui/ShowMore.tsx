@@ -26,7 +26,7 @@ export function LimitedList<T>({items, limit, render, as = 'ul', className, labe
 
 export function ShowMoreButton({all, total, shown, label = '筆', onToggle}: {all: boolean; total: number; shown: number; label?: string; onToggle: () => void}) {
   return (
-    <button type="button" aria-expanded={all} onClick={onToggle} className="mt-1.5 block text-[11px] font-semibold text-cyan-300 hover:text-cyan-200">
+    <button type="button" aria-expanded={all} onClick={onToggle} className="mt-1.5 block text-xs font-semibold text-cyan-300 hover:text-cyan-200">
       {all ? '收合' : `展開全部 ${total} ${label}（目前顯示前 ${shown} ${label}）`}
     </button>
   );

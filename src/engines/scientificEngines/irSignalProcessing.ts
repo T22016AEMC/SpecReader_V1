@@ -176,6 +176,8 @@ export function irCalibrationTrusted(s: ExperimentalSpectrumData, lo: number, hi
   return false;
 }
 
+/** A re-detected band within this distance of a deleted band is the same band (cm⁻¹; the overlap tolerance of the page-1 re-search for IR). */
+export const DELETED_PEAK_TOLERANCE_CM1=6;
 export function prepareIR(s: ExperimentalSpectrumData): ExperimentalSpectrumData {
   if (s.irProcessingApplied) return s;
   const scale=resolveIRScale(s.yUnit,s.irManualSettings?.intensityScale??s.irIntensityScale);
@@ -197,7 +199,11 @@ export function prepareIR(s: ExperimentalSpectrumData): ExperimentalSpectrumData
   // v1.3.2: for an IMAGE IR the analysis input is exactly the peak list on the page (what the user sees, minus what the user deleted). The traced curve only gives each listed peak its height and shape; peaks that the curve
   // would detect by itself are NOT added behind the list (before 1.3.2 they were, so a deleted auto-peak kept being analysed). Numeric IR keeps its detected peaks.
   const manual=isImage?converted:converted.filter(p=>p.detectionSource==='MANUAL'||p.detectionSource==='USER_MARKED'||p.manualPeak||p.manualEdited||p.userModified);
-  const peaks=(processed ? [...(isImage?[]:processed.peaks.filter(p=>!manual.some(m=>Math.abs(m.x-p.x)<Math.max(2,m.width??2)))),...manual.map(p=>{
+  // v1.4.4 stop 3: a numeric file's own detection is added behind the page list, so a peak the user deleted (by id, or by position: the routines number peaks differently) or a spectrum whose per-image auto-mark switch is off
+  // must not be added back. Neither exists in an input that never had a deletion or a switch: then this is the same list as before.
+  const deletedIds=new Set(s.deletedPeakIds??[]),deletedXs=s.deletedPeakXs??[],autoOff=s.autoPeaksEnabled===false;
+  const notDeleted=(p:SpectralPeak)=>!autoOff&&!deletedIds.has(p.id)&&!deletedXs.some(x=>Math.abs(x-p.x)<DELETED_PEAK_TOLERANCE_CM1);
+  const peaks=(processed ? [...(isImage?[]:processed.peaks.filter(p=>!manual.some(m=>Math.abs(m.x-p.x)<Math.max(2,m.width??2))&&notDeleted(p))),...manual.map(p=>{
     const measured=processed.peaks.find(q=>Math.abs(q.x-p.x)<Math.max(3,p.width??3));
     const nearby=processed.points.reduce((best,q)=>Math.abs(q.x-p.x)<Math.abs(best.x-p.x)?q:best,processed.points[0]);
     const morphology=measureIRBandMorphology(s,p);
