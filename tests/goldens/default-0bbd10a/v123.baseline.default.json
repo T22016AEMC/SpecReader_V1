@@ -1,0 +1,5860 @@
+{
+ "note": "v1.4.5 round 3: the same samples as tests/goldens/v123.baseline.json measured with the DEFAULT behaviour of main 0bbd10a (no flag touched). The original file is unchanged and is still the flag-off record its test pins. Not read by any test.",
+ "meta": {
+  "commit": "0bbd10a",
+  "config": {
+   "useV123": true,
+   "useV130": true,
+   "useV131": true,
+   "useV132": true,
+   "useV140H1": true,
+   "useV141IR": true,
+   "useV142IR": true,
+   "useV143Select": true,
+   "deferredSecondPass": true,
+   "v140": {
+    "alkene": true,
+    "oxygen": true,
+    "matching": true,
+    "plausibility": true,
+    "coverage": true,
+    "solvent": true,
+    "calibration2": true,
+    "round3": true,
+    "parseFix": true
+   }
+  }
+ },
+ "samples": [
+  {
+   "id": "P1",
+   "mode": "sparse",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "P1",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "mode": "sparse",
+   "formula": "C7H8O",
+   "hypotheses": 180,
+   "targetHypothesisRank": 1,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 17,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "Cc1ccc(C2OC2c2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(OCOc2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16177,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 6430,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 505458,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 7018213,
+     "candidates": 4,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C22H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 13562,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 254,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 26470,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1288,
+     "candidates": 5,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O",
+     "termination": "STATE_BUDGET",
+     "visited": 111972,
+     "candidates": 3,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C23H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 180,
+   "targetHypothesisRank": 1,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 17,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "Cc1ccc(C2OC2c2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(OCOc2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16177,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 6430,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 505458,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 7018213,
+     "candidates": 4,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C22H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 13562,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 254,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 26470,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1288,
+     "candidates": 5,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O",
+     "termination": "STATE_BUDGET",
+     "visited": 111972,
+     "candidates": 3,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C23H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "mode": "sparse",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "mode": "sparse",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "B1",
+   "mode": "sparse",
+   "formula": "C15H16O2",
+   "hypotheses": 170,
+   "targetHypothesisRank": 130,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 3,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "B1",
+   "mode": "dense",
+   "formula": "C15H16O2",
+   "hypotheses": 170,
+   "targetHypothesisRank": 130,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 3,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "mode": "sparse",
+   "formula": "C15H16O2",
+   "hypotheses": 170,
+   "targetHypothesisRank": 130,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 3,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "mode": "dense",
+   "formula": "C15H16O2",
+   "hypotheses": 170,
+   "targetHypothesisRank": 130,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 19,
+   "targetInCandidates": true,
+   "targetRank": 3,
+   "ranked": 12,
+   "top5": [
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32915,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 176,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 103016,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3450,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 158,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 8,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11458,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 502,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3844169,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    }
+   ]
+  },
+  {
+   "id": "Q1",
+   "mode": "sparse",
+   "formula": "C5H10O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 7,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 1541137,
+   "candidateSet": 57,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 38,
+   "top5": [
+    {
+     "smiles": "CC(=O)OC(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)C(=O)OC(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)C1OC1(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OC(C)(C)C=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3102,
+     "candidates": 4,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 31823,
+     "candidates": 8,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 33555,
+     "candidates": 10,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O3",
+     "termination": "STATE_BUDGET",
+     "visited": 272657,
+     "candidates": 33,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C11H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H30O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "Q1",
+   "mode": "dense",
+   "formula": "C5H10O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 7,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 1541137,
+   "candidateSet": 57,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 38,
+   "top5": [
+    {
+     "smiles": "CC(=O)OC(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)C(=O)OC(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)C1OC1(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OC(C)(C)C=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3102,
+     "candidates": 4,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 31823,
+     "candidates": 8,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 33555,
+     "candidates": 10,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O3",
+     "termination": "STATE_BUDGET",
+     "visited": 272657,
+     "candidates": 33,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C11H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H30O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "Q2",
+   "mode": "sparse",
+   "formula": "C5H10O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 74,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 1905288,
+   "candidateSet": 99,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 42,
+   "top5": [
+    {
+     "smiles": "CCOC(=O)C(C)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CCOC1(O)C(=O)C1C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC(C)C(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC1(C)C(=O)C1O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(OCC)C(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5184,
+     "candidates": 4,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 29312,
+     "candidates": 16,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 171139,
+     "candidates": 15,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O3",
+     "termination": "STATE_BUDGET",
+     "visited": 499653,
+     "candidates": 63,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C10H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "Q2",
+   "mode": "dense",
+   "formula": "C5H10O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 74,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 1905288,
+   "candidateSet": 99,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 42,
+   "top5": [
+    {
+     "smiles": "CCOC(=O)C(C)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CCOC(C)C(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC1(O)C(=O)C1C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(OCC)C(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC1(C)C(=O)C1O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5184,
+     "candidates": 4,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 29312,
+     "candidates": 16,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 171139,
+     "candidates": 15,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O3",
+     "termination": "STATE_BUDGET",
+     "visited": 499653,
+     "candidates": 63,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C10H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "Q3",
+   "mode": "sparse",
+   "formula": "C8H16O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 74,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 1493871,
+   "candidateSet": 282,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 153,
+   "top5": [
+    {
+     "smiles": "CC(C)=CCCOCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(C)=CCOCCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COCCC(C)=CCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COCCC=C(C)CCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCC(C)=CCOCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 155,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C15H32O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16529,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C22H46O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 269,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C15H32O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 20391,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C22H46O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 106584,
+     "candidates": 37,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C16H32O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H46O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 449943,
+     "candidates": 245,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C16H32O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C23H46O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "Q3",
+   "mode": "dense",
+   "formula": "C8H16O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 74,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 1493871,
+   "candidateSet": 282,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 153,
+   "top5": [
+    {
+     "smiles": "CC(C)=CCCOCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(C)=CCOCCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COCCC(C)=CCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COCCC=C(C)CCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCC(C)=CCOCCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 155,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C15H32O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16529,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C22H46O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 269,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C15H32O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 20391,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C22H46O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 106584,
+     "candidates": 37,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C16H32O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H46O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 449943,
+     "candidates": 245,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C16H32O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C23H46O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M1",
+   "mode": "sparse",
+   "formula": "C6H12O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 8,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 2360941,
+   "candidateSet": 263,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 239,
+   "top5": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10813,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 339502,
+     "candidates": 46,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 339044,
+     "candidates": 150,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 471582,
+     "candidates": 44,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M1",
+   "mode": "dense",
+   "formula": "C6H12O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 8,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 2360941,
+   "candidateSet": 263,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 239,
+   "top5": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10813,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 339502,
+     "candidates": 46,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 339044,
+     "candidates": 150,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 471582,
+     "candidates": 44,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M1b",
+   "mode": "sparse",
+   "formula": "C6H12O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 8,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 264,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 240,
+   "top5": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10813,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 5789059,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 339502,
+     "candidates": 46,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 339044,
+     "candidates": 150,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 471582,
+     "candidates": 44,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M1b",
+   "mode": "dense",
+   "formula": "C6H12O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 8,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 264,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 240,
+   "top5": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10813,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 5789059,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 339502,
+     "candidates": 46,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 339044,
+     "candidates": 150,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 471582,
+     "candidates": 44,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M4",
+   "mode": "sparse",
+   "formula": "C8H14O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 11,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 6926671,
+   "candidateSet": 300,
+   "targetInCandidates": false,
+   "targetRank": null,
+   "ranked": 289,
+   "top5": [
+    {
+     "smiles": "CC(C)=C(C)CCOC=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)CCOC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCCOC(=O)C=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC(=O)C=C(C)CC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCC(C)=COCOC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 115551,
+     "candidates": 46,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H42O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H14O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1461193,
+     "candidates": 42,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H42O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H14O2",
+     "termination": "STATE_BUDGET",
+     "visited": 1449927,
+     "candidates": 173,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O4",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H42O6",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H14O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1500000,
+     "candidates": 133,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H42O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M4",
+   "mode": "dense",
+   "formula": "C8H14O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 11,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 6926671,
+   "candidateSet": 300,
+   "targetInCandidates": false,
+   "targetRank": null,
+   "ranked": 289,
+   "top5": [
+    {
+     "smiles": "CC(C)=C(C)CCOC=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)CCOC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCCOC(=O)C=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC(=O)C=C(C)CC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCC(C)=COCOC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 115551,
+     "candidates": 46,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H42O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H14O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1461193,
+     "candidates": 42,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H42O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H14O2",
+     "termination": "STATE_BUDGET",
+     "visited": 1449927,
+     "candidates": 173,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O4",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H42O6",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H14O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1500000,
+     "candidates": 133,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H42O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M5",
+   "mode": "sparse",
+   "formula": "C7H12O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 11,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 5104376,
+   "candidateSet": 300,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 274,
+   "top5": [
+    {
+     "smiles": "CC(=O)OCC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC=C(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)COC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OCOC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(C)COC=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 17808,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 599739,
+     "candidates": 48,
+     "reasons": [
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 586829,
+     "candidates": 173,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1500000,
+     "candidates": 72,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M5",
+   "mode": "dense",
+   "formula": "C7H12O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 11,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 5104376,
+   "candidateSet": 300,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 274,
+   "top5": [
+    {
+     "smiles": "CC(=O)OCC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC=C(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)COC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OCOC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(C)COC=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 17808,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 599739,
+     "candidates": 48,
+     "reasons": [
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 586829,
+     "candidates": 173,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1500000,
+     "candidates": 72,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M5b",
+   "mode": "sparse",
+   "formula": "C7H12O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 11,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 5104376,
+   "candidateSet": 300,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 274,
+   "top5": [
+    {
+     "smiles": "CC(=O)OCC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC=C(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(C)COC=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)COC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OCOC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 17808,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 599739,
+     "candidates": 48,
+     "reasons": [
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 586829,
+     "candidates": 173,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1500000,
+     "candidates": 72,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M5b",
+   "mode": "dense",
+   "formula": "C7H12O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 11,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 5104376,
+   "candidateSet": 300,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 274,
+   "top5": [
+    {
+     "smiles": "CC(=O)OCC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC=C(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)COC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=C(C)COC=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)OCOC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 17808,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 599739,
+     "candidates": 48,
+     "reasons": [
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 586829,
+     "candidates": 173,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 1500000,
+     "candidates": 72,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C19H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 300000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND1_DEFERRED_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M6",
+   "mode": "sparse",
+   "formula": "C5H10",
+   "hypotheses": 200,
+   "targetHypothesisRank": 4,
+   "targetSearched": false,
+   "targetNotSearchedReason": "O 少於 IR 證據的 O 下限 1",
+   "steps": 1241303,
+   "candidateSet": 9,
+   "targetInCandidates": false,
+   "targetRank": null,
+   "ranked": 9,
+   "top5": [
+    {
+     "smiles": "CC=C(C)OC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)C=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(OC)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(=O)C=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 197,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 566,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8227,
+     "candidates": 2,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 32313,
+     "candidates": 7,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C11H20O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C16H30O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M6",
+   "mode": "dense",
+   "formula": "C5H10",
+   "hypotheses": 200,
+   "targetHypothesisRank": 3,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 587459,
+   "candidateSet": 7,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 7,
+   "top5": [
+    {
+     "smiles": "CC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC=C(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)C=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC=C(C)C",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 68,
+     "candidates": 1,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H20",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1965,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C14H30",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1501,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 197,
+     "candidates": 2,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H20O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 2879,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C14H30O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1982,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C6H10",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 2237,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 118403,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8227,
+     "candidates": 2,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H30O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M7",
+   "mode": "sparse",
+   "formula": "C5H10O",
+   "hypotheses": 200,
+   "targetHypothesisRank": 72,
+   "targetSearched": false,
+   "targetNotSearchedReason": "O 少於 IR 證據的 O 下限 2",
+   "steps": 1568099,
+   "candidateSet": 128,
+   "targetInCandidates": false,
+   "targetRank": null,
+   "ranked": 51,
+   "top5": [
+    {
+     "smiles": "CC(C)=CC(=O)CO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=CCOC(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=COCC(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(=CCO)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=CCC(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1787,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 6423,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 62015,
+     "candidates": 22,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H18O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 297874,
+     "candidates": 106,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H28O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "M7",
+   "mode": "dense",
+   "formula": "C5H10O",
+   "hypotheses": 200,
+   "targetHypothesisRank": 53,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 546557,
+   "candidateSet": 125,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 36,
+   "top5": [
+    {
+     "smiles": "CC(C)=CCO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC1=CCOC1(C)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC1=CC(C)(O)OC1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=CC(=O)CO",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)=CCC(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C5H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 504,
+     "candidates": 6,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H20O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 2878,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C13H28O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3001,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C5H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1787,
+     "candidates": 22,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H20O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3986,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C13H28O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 3963,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 13278,
+     "candidates": 14,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H28O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5145,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C6H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 62015,
+     "candidates": 82,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C10H20O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H28O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "G3",
+   "mode": "sparse",
+   "formula": "C5H8O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 7,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 453461,
+   "candidateSet": 9,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 6,
+   "top5": [
+    {
+     "smiles": "CC=CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COC=COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC=CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC=CC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C4H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 104,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5489,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16884,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C4H8O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 966,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10638,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 27715,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C5H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 742,
+     "candidates": 3,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O4",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 19668,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O6",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 104630,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C5H8O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 13528,
+     "candidates": 6,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 103097,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  },
+  {
+   "id": "G3",
+   "mode": "dense",
+   "formula": "C5H8O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 7,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 453461,
+   "candidateSet": 9,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 6,
+   "top5": [
+    {
+     "smiles": "CC=CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COC=COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=COC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC=CC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C4H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 104,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5489,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16884,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C4H8O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 966,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10638,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 27715,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C5H8O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 742,
+     "candidates": 3,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C8H16O4",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 19668,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O6",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 104630,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C5H8O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 13528,
+     "candidates": 6,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 103097,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ]
+  }
+ ]
+}
