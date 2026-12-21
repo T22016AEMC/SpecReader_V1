@@ -7,7 +7,7 @@ import {PRE_V142_DEFAULTS} from '../helpers/v142PreDefaults';
 describe('1.4.2 defaults', () => {
   it('h1: useV140H1 and every v140 sub-flag (parse fix and round3 included) are on', () => {
     expect(V12_CONFIG.useV140H1).toBe(true);
-    for (const k of ['alkene', 'oxygen', 'matching', 'plausibility', 'coverage', 'solvent', 'calibration2', 'round3', 'parseFix'] as const) expect(V12_CONFIG.v140[k], k).toBe(true);
+    for (const k of ['alkene', 'oxygen', 'matching', 'plausibility', 'coverage', 'solvent', 'calibration2', 'round3'] as const) expect(V12_CONFIG.v140[k], k).toBe(true);
   });
   it('ir: useV141IR and its four groups are on', () => {
     expect(V12_CONFIG.useV141IR).toBe(true);

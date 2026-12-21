@@ -14,10 +14,10 @@ usePreV142Defaults();
 
 // v1.4.1 stop 20 (B): the URL parameter ?exp=h1,ir that switches the new rule sets on for one page load (src/engines/constraints/experimentFlags.ts).
 // Synthetic fixtures only (the v1.3.2 sample M1); no real spectrum.
-const SUB_H1 = ['alkene', 'oxygen', 'matching', 'plausibility', 'coverage', 'solvent', 'calibration2', 'round3', 'parseFix'] as const;
+const SUB_H1 = ['alkene', 'oxygen', 'matching', 'plausibility', 'coverage', 'solvent', 'calibration2', 'round3'] as const;
 const SUB_IR = ['alkylBend', 'esterCO', 'ringCarbonyl', 'sp2CH'] as const;
 /** the shipped defaults of the flags this file touches (written out, so that a test setup that switches flags on does not change what is asserted here) */
-const DEFAULTS: ExperimentConfig = {useV140H1: false, useV141IR: false, v140: {alkene: true, oxygen: true, matching: false, plausibility: false, coverage: false, solvent: false, calibration2: false, round3: false, parseFix: false}};
+const DEFAULTS: ExperimentConfig = {useV140H1: false, useV141IR: false, v140: {alkene: true, oxygen: true, matching: false, plausibility: false, coverage: false, solvent: false, calibration2: false, round3: false}};
 const snapshot = (): ExperimentConfig => structuredClone(DEFAULTS);
 const restore = () => { V12_CONFIG.useV140H1 = DEFAULTS.useV140H1; V12_CONFIG.useV141IR = DEFAULTS.useV141IR; V12_CONFIG.useV142IR = false; Object.assign(V12_CONFIG.v140, DEFAULTS.v140); };
 beforeAll(restore);

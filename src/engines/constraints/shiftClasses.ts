@@ -12,6 +12,8 @@ export interface H1Signal {
   optional: boolean;
   /** The user (or the existing classification) marked this signal as exchangeable: it is always an OH/NH reading (D5). */
   exchangeable?: boolean;
+  /** v1.4.5: this signal is two 1H signals read as ONE (the two hydrogens of diastereotopic CH2 carbons): it can only be a CH2 reading (hPerAtom 2, carbon, sp3), in one of `classes`. */
+  dt?: {observationIds: [string, string]; classes: string[]};
 }
 
 /** What the IR spectrum says about the aldehyde carbonyl window (D5). null = unknown. */

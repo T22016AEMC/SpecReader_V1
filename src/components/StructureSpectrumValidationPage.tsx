@@ -23,8 +23,10 @@ interface StructureSpectrumValidationPageProps {
   onChangeStructureInput: (val: string) => void;
   selectedModalities?: ExtendedSpectrumModality[];
   onToggleModality?: (mod: ExtendedSpectrumModality) => void;
-  onExecutePrediction?: (overrideStructureInput?: string) => void;
+  onExecutePrediction?: (overrideStructureInput?: string, inputKind?: "SMILES" | "FORMULA") => void;
   predictionError?: string | null;
+  /** v1.4.5: text that could be a structure or a formula (CO, CN ...); the page then asks which one it is. */
+  ambiguousInput?: string | null;
   onApplyPresetSmiles?: (smiles: string, label: string) => void;
 }
 
@@ -79,6 +81,7 @@ export const StructureSpectrumValidationPage: React.FC<
   onToggleModality,
   onExecutePrediction,
   predictionError,
+  ambiguousInput,
 }) => {
   const [activeModality, setActiveModality] = useState<ExtendedSpectrumModality>("IR");
   const [enableExpOverlay, setEnableExpOverlay] = useState<boolean>(false);
@@ -161,6 +164,7 @@ export const StructureSpectrumValidationPage: React.FC<
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
               <input
                 type="text"
+                data-testid="modeb-structure-input"
                 value={customStructureInput}
                 onChange={(e) => onChangeStructureInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -175,6 +179,7 @@ export const StructureSpectrumValidationPage: React.FC<
             </div>
             <button
               type="button"
+              data-testid="modeb-run-prediction"
               onClick={() => onExecutePrediction?.()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-sm hover:bg-amber-400"
             >
@@ -210,9 +215,33 @@ export const StructureSpectrumValidationPage: React.FC<
 
           {/* 錯誤或未輸入提示 */}
           {predictionError && (
-            <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
+            <div
+              data-testid="modeb-input-error"
+              className="mt-3 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200"
+            >
               <strong className="font-bold text-rose-300">結構輸入檢核提示：</strong>{" "}
               {predictionError}
+              {ambiguousInput && (
+                <div data-testid="modeb-ambiguous-prompt" className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-slate-300">「{ambiguousInput}」</span>
+                  <button
+                    type="button"
+                    data-testid="modeb-ambiguous-as-smiles"
+                    onClick={() => onExecutePrediction?.(ambiguousInput, "SMILES")}
+                    className="rounded border border-amber-500 bg-amber-950/60 px-2.5 py-1 font-semibold text-amber-200 hover:bg-amber-900/60"
+                  >
+                    當作結構（SMILES）
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="modeb-ambiguous-as-formula"
+                    onClick={() => onExecutePrediction?.(ambiguousInput, "FORMULA")}
+                    className="rounded border border-slate-600 bg-slate-900 px-2.5 py-1 font-semibold text-slate-200 hover:bg-slate-800"
+                  >
+                    當作分子式
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -230,7 +259,7 @@ export const StructureSpectrumValidationPage: React.FC<
                     type="button"
                     onClick={() => {
                       onChangeStructureInput(q.smiles);
-                      onExecutePrediction?.(q.smiles);
+                      onExecutePrediction?.(q.smiles, "SMILES");
                     }}
                     className={`rounded border px-2 py-1 text-xs transition ${
                       isCurrent

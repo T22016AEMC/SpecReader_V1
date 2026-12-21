@@ -3,7 +3,7 @@ import {V12_CONFIG} from './v12Config';
 /**
  * v1.4.1 stop 20 (B): the smallest experiment switch. The page URL parameter `exp` (comma separated) switches the NEW rule sets of v1.4.0 / v1.4.1 on for ONE page load, so the same deployment can be compared with and
  * without them on a real spectrum, without touching any code:
- *   ?exp=h1       -> useV140H1 and all eight v140 sub-flags (alkene, oxygen, matching, plausibility, coverage, solvent, calibration2, round3) on (the parse fix included)
+ *   ?exp=h1       -> useV140H1 and all eight v140 sub-flags (alkene, oxygen, matching, plausibility, coverage, solvent, calibration2, round3) on
  *   ?exp=ir       -> useV141IR on (its four groups stay at their defaults, which are on)
  *   ?exp=h1,ir    -> both
  *   ?exp=ir2      -> (v1.4.2) useV142IR on: the IR round-2 rules at their sub-flag defaults, i.e. only ir2.alkeneOOP (four alkene OOP bands + (CH2)n rocking); does NOT imply ir
@@ -51,7 +51,7 @@ export function applyExperiments(names: unknown, config: ExperimentConfig = V12_
   const list = sanitizeExperimentNames(names);
   if (list.includes('h1')) {
     config.useV140H1 = true;
-    Object.assign(config.v140, {alkene: true, oxygen: true, matching: true, plausibility: true, coverage: true, solvent: true, calibration2: true, round3: true, parseFix: true});
+    Object.assign(config.v140, {alkene: true, oxygen: true, matching: true, plausibility: true, coverage: true, solvent: true, calibration2: true, round3: true});
   }
   if (list.includes('ir')) config.useV141IR = true;
   const negSingles = NEG_GROUPS.filter(g => list.includes(g.name));

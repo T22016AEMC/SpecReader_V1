@@ -12,11 +12,11 @@ import {fixtureSpectra} from '../helpers/v121Golden';
 import type {V121Fixture} from '../helpers/v121Golden';
 
 // v1.4.0 stop 4: the rules under useV140H1 are two groups, V12_CONFIG.v140.alkene and V12_CONFIG.v140.oxygen (each default true = follow useV140H1; effective = useV140H1 AND the group).
-// Four combinations are pinned here: both off (= v1.3.2, item by item), only alkene, only oxygen, both on. The THF / methanol parse fix has its own flag v140.parseFix (stop 21).
+// Four combinations are pinned here: both off (= v1.3.2, item by item), only alkene, only oxygen, both on.
 // Which group owns an environment: an sp3 C-H with an oxygen neighbour = oxygen (even if it is also allylic, e.g. the OCH2 of allyl acetate); every other allylic C-H and every alkene C-H = alkene.
-const was = {h1: V12_CONFIG.useV140H1, a: V12_CONFIG.v140.alkene, o: V12_CONFIG.v140.oxygen, pf: V12_CONFIG.v140.parseFix};
+const was = {h1: V12_CONFIG.useV140H1, a: V12_CONFIG.v140.alkene, o: V12_CONFIG.v140.oxygen};
 beforeAll(async () => { await initializeRDKit(); }, 60000);
-afterAll(() => { V12_CONFIG.useV140H1 = was.h1; V12_CONFIG.v140.alkene = was.a; V12_CONFIG.v140.oxygen = was.o; V12_CONFIG.v140.parseFix = was.pf; });
+afterAll(() => { V12_CONFIG.useV140H1 = was.h1; V12_CONFIG.v140.alkene = was.a; V12_CONFIG.v140.oxygen = was.o; });
 // v1.4.2 stop 26: this file pins a state BEFORE the stop-26 nmrshiftdb2 class shifts (no flag of their own; they sit under v140.oxygen / v140.calibration2), so they are switched off here.
 // The combined state is pinned in tests/v14/v142Nmrshiftdb2.test.ts and the flag-on snapshots. No expected value of this file was changed.
 const restoreS26 = s26RulesOff(); afterAll(() => restoreS26());
@@ -90,25 +90,5 @@ describe('the constraint-layer "two 1H signals = one =CH2 carbon" reading belong
     expect(pairs(M.off)).toBe(0); expect(pairs(M.h1OnGroupsOff)).toBe(0); expect(pairs(M.oxygen)).toBe(0);
     expect(pairs(M.alkene)).toBeGreaterThan(0); expect(pairs(M.both)).toBeGreaterThan(0);
     set(false, true, true); expect(buildAtomInventory({signals: OCTENE, formula: {C: 8, H: 16}, solvent: 'CDCl3', coverageComplete: true, vinylWindows: true}).alternatives.some(x => x.id.startsWith('gp:'))).toBe(false);
-  });
-});
-
-describe('the THF / methanol parse fix is switched by v140.parseFix alone', () => {
-  const fx = (id: string, formula: string, smiles: string, h1: {x: number; integration: number; multiplicity: string}[]): V121Fixture => ({
-    id, description: 'Fulmer 2010 SI Table S7 shifts (CDCl3), see tests/fixtures/v140/h1Truth.json', targetSmiles: smiles, formula,
-    h1: {solvent: 'CDCl3', frequencyMHz: 400, peaks: h1}, ir: {yAxis: 'transmittance percent', coverageCm1: [4000, 450], calibrated: true, peaks: [{x: 2970, y: 40}, {x: 1100, y: 20}]},
-  });
-  const bundleOf = (f: V121Fixture) => WorkbenchOrchestrator.prepareModeAEvidence(fixtureSpectra(f, {denseBaseline: true}), {}).bundle;
-  const THF = fx('THF', 'C4H8O', 'C1CCOC1', [{x: 3.76, integration: 4, multiplicity: 'm'}, {x: 1.85, integration: 4, multiplicity: 'm'}]);
-  const MEOH = fx('MEOH', 'CH4O', 'CO', [{x: 3.49, integration: 3, multiplicity: 's'}]);
-  const score = (m: readonly [boolean, boolean, boolean], parseFix: boolean) => { set(m[0], m[1], m[2]); V12_CONFIG.v140.parseFix = parseFix; const h = (smi: string, f: V121Fixture) => scoreScientificEvidence(smi, bundleOf(f)).modalityScores['1H_NMR'] as number; return {thf: h('C1CCOC1', THF), me: h('CO', MEOH)}; };
-  it('parseFix on with both groups off still gives THF / methanol their 1H support (the parse fix); parseFix off gives the v1.3.2 empty-prediction value whatever the groups say', () => {
-    const off = score(M.off, false), offGroupsOff = score([false, false, false], false);
-    const fixOnly = score(M.h1OnGroupsOff, true);
-    expect(offGroupsOff).toEqual(off);
-    expect(fixOnly.thf).toBeGreaterThan(off.thf + 10); expect(fixOnly.me).toBeGreaterThan(off.me + 10);
-    // with the groups off the predictor is the v1.3.2 one, so THF / methanol are scored on v1.3.2 predictions (fix only); both on changes them further
-    const both = score(M.both, true);
-    expect(both.thf).not.toBe(fixOnly.thf);
   });
 });

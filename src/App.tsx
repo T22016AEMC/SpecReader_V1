@@ -235,10 +235,12 @@ export default function App() {
     bidirectionalReport: WorkbenchOrchestrationState["bidirectionalReport"];
     modeBReport: WorkbenchOrchestrationState["modeBReport"];
     errorMessage: string | null;
+    ambiguousInput: string | null;
   }>({
     bidirectionalReport: null,
     modeBReport: null,
     errorMessage: null,
+    ambiguousInput: null,
   });
 
   // ============================================================================
@@ -710,18 +712,23 @@ export default function App() {
     });
   };
 
-  const handleExecuteModeBPrediction = (overrideInput?: string) => {
+  const handleExecuteModeBPrediction = (
+    overrideInput?: string,
+    inputKind?: "SMILES" | "FORMULA"
+  ) => {
     const targetInput =
       overrideInput !== undefined ? overrideInput : modeBStructureInput;
     const out = WorkbenchOrchestrator.runModeBPrediction(
       targetInput,
       modeBSelectedModalities,
-      spectra
+      spectra,
+      inputKind
     );
     setModeBExecutionState({
       bidirectionalReport: out.bidirectionalReport,
       modeBReport: out.modeBReport,
       errorMessage: out.errorMessage,
+      ambiguousInput: out.ambiguousInput ?? null,
     });
   };
 
@@ -945,7 +952,7 @@ export default function App() {
       onSelect: () => setSelectedCandidateId(cand.id),
       onSendToModeB: () => {
         setModeBStructureInput(cand.smiles);
-        handleExecuteModeBPrediction(cand.smiles);
+        handleExecuteModeBPrediction(cand.smiles, "SMILES");
         setPrimaryMode("MODE_B");
       },
       structure: () => <StructureRenderer2D smiles={cand.smiles} formula={cand.molecularFormula} compact />,
@@ -3517,6 +3524,7 @@ export default function App() {
             onToggleModality={handleToggleModeBModality}
             onExecutePrediction={handleExecuteModeBPrediction}
             predictionError={modeBExecutionState.errorMessage}
+            ambiguousInput={modeBExecutionState.ambiguousInput}
           />
         )}
 

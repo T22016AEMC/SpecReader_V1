@@ -1152,10 +1152,10 @@ export class ChemistryEngine {
       | { smiles?: string; formula?: string; name?: string },
     method?: "SMILES" | "InChI" | "Molecular Formula" | "Structure Sketch" | "Structure Image"
   ): ParsedChemicalStructure {
-    // v1.4.5: the TYPE of the input is never guessed when the caller states it. {smiles} / {formula} objects and an explicit `method` are typed; only a bare string with NO method keeps the
-    // pre-1.4.5 guess below (the guess that read a ring SMILES such as C1CC2CCC1C2 as the formula "C9"). It is kept only because tests/v14/v140Bug.test.ts pins it; no code of src relies on it any more:
-    // callers that hold a SMILES pass {smiles} (or method "SMILES"), text typed by a person goes through parseStructureText.
-    const methodGiven = method !== undefined;
+    // v1.4.5: the TYPE of the input is never guessed. {smiles} / {formula} objects and an explicit `method` are typed. A bare string with NO method is text of unknown type: it goes through
+    // parseStructureText (classifyStructureString decides; what cannot be decided is an error, not a guess). The pre-1.4.5 "letters and digits = formula" guess (which read the ring SMILES
+    // C1CC2CCC1C2 as the formula "C9") is removed.
+    if (typeof input === "string" && method === undefined) return this.parseStructureText(input);
     const methodOrDefault = method ?? "SMILES";
     const rawStr =
       typeof input === "string"
@@ -1182,24 +1182,7 @@ export class ChemistryEngine {
       };
     };
 
-    const explicitlySmilesObject =
-      typeof input === "object" &&
-      input !== null &&
-      Boolean(input.smiles && input.smiles.trim().length > 0);
-
-    // Check if repeated uppercase element symbols appear without digits (e.g. "CCCC", "CCO", "COCCOC"), which is a SMILES chain, not a Hill molecular formula
-    const elementTokens = trimmed.match(/[A-Z][a-z]?/g) || [];
-    const hasDuplicateElementSymbols =
-      new Set(elementTokens).size !== elementTokens.length;
-
-    const legacyBareString = typeof input === "string" && !methodGiven;
-    const looksLikeFormulaOnly =
-      effectiveMethod === "Molecular Formula" ||
-      (legacyBareString &&
-        !explicitlySmilesObject &&
-        /^[A-Z][a-z]?\d*([A-Z][a-z]?\d*)+$/.test(trimmed) &&
-        !/[()=#c\[\]]/.test(trimmed) &&
-        (!hasDuplicateElementSymbols || /\d/.test(trimmed)));
+    const looksLikeFormulaOnly = effectiveMethod === "Molecular Formula";
 
     if (looksLikeFormulaOnly) {
       const atomCounts = this.parseFormulaCounts(trimmed);

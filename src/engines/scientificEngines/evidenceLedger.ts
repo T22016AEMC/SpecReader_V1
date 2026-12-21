@@ -10,9 +10,10 @@ import {graphFragments} from './graphFragmentation';
 import {prepareIR,irRangeCovered} from './irSignalProcessing';
 import {ionMz,type IonAdduct} from './ionMass';
 import {V12_CONFIG} from '../constraints/v12Config';
-import {carbonylBandActive,v130CarbonylMissingActive,v130OvertoneActive,v131ParsimonyActive,v140H1Active,v140ParseFixActive,v140AlkeneActive,v140MatchingActive,v142NegativeEvidenceActive,v142NegRuleActive} from '../composition/planningGate';
+import {carbonylBandActive,v130CarbonylMissingActive,v130OvertoneActive,v131ParsimonyActive,v140H1Active,v140AlkeneActive,v140MatchingActive,v142NegativeEvidenceActive,v142NegRuleActive,v145DiastereotopicActive} from '../composition/planningGate';
 import {multiplicityCompatible,matchWithIntegrals} from './h1Matching';
 import {gemDimethylObservedPair,hasGemDimethylOnAlkene,splitGemDimethylEnvs} from './h1AdditiveRules';
+import {dtObservedPairs} from './diastereotopicReading';
 import {carbonylBandEntries,carbonylMissingEntries} from './carbonylClasses';
 import {isIrOvertone} from './irOvertone';
 import {negativeEvidenceEntries} from './negativeEvidence';
@@ -108,20 +109,42 @@ export function bidirectional1H(hObs:ScientificEvidence[],hPred:{shiftPpm:number
  * in the allylic-methyl window. No score term is added: both readings go through the same scoring below. Flag off: exactly the original single reading.
  */
 export function scoreScientificEvidence(smiles:string,bundle:IntegratedAnalysisBundle):CandidateScoreLedger {
-  const base=scoreCore(smiles,bundle,false)!;
-  if(!v140AlkeneActive()||!V12_CONFIG.gemDimethylReading.enabled)return base;
-  const graph=StructureParserAdapter.parseSmilesGraph(smiles.trim()).graph;
-  if(!graph||!hasGemDimethylOnAlkene(graph))return base;
+  let best=scoreCore(smiles,bundle,false,null)!;
+  const h1=(l:CandidateScoreLedger)=>l.modalityScores['1H_NMR']??-Infinity;
   const evidence=bundle.scientificEvidence??buildScientificEvidence(bundle);
-  if(!gemDimethylObservedPair(evidence.filter(e=>e.sourceModality==='1H_NMR').map(e=>e.originalObservedData)))return base;
-  const alt=scoreCore(smiles,bundle,true);
-  return alt&&(alt.modalityScores['1H_NMR']??-Infinity)>(base.modalityScores['1H_NMR']??-Infinity)?alt:base;
+  if(v140AlkeneActive()&&V12_CONFIG.gemDimethylReading.enabled){
+    const graph=StructureParserAdapter.parseSmilesGraph(smiles.trim()).graph;
+    if(graph&&hasGemDimethylOnAlkene(graph)&&gemDimethylObservedPair(evidence.filter(e=>e.sourceModality==='1H_NMR').map(e=>e.originalObservedData))){
+      const alt=scoreCore(smiles,bundle,true,null);
+      if(alt&&h1(alt)>h1(best))best=alt;
+    }
+  }
+  // v1.4.5 (v145.diastereotopic, scoring B): when the observed table has two signals that can be the two hydrogens of diastereotopic CH2 carbons (O1-O4), the candidate is scored once more with each such pair merged into ONE signal that may only be
+  // assigned to an environment marked isDiastereotopicCh2; the higher 1H score of the two readings is kept. No weight, no bonus: both readings go through the same scoring below.
+  if(v145DiastereotopicActive()){
+    const hEv=evidence.filter(e=>e.sourceModality==='1H_NMR'),pairs=dtObservedPairs(hEv.map(e=>e.originalObservedData));
+    if(pairs.length){
+      const alt=scoreCore(smiles,bundle,false,pairs.map(([i,j])=>[hEv[i].id,hEv[j].id] as [string,string]));
+      if(alt&&h1(alt)>h1(best))best=alt;
+    }
+  }
+  return best;
 }
-function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolean):CandidateScoreLedger|null {
+function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolean,dtPairs:[string,string][]|null):CandidateScoreLedger|null {
   // v1.4.0: the candidate IS a SMILES. As a bare string, parseStructureInput takes methanol 'CO', THF 'C1CCOC1', cyclopentane, cyclohexanol … (no branch, no '=', only letters and ring digits) for a MOLECULAR FORMULA, drops the SMILES
   // and the 1H / 13C predictors then return no environment at all. The {smiles} form is never read as a formula.
-  const structure=ChemistryEngine.parseStructureInput(v140ParseFixActive()?{smiles}:smiles),features=graphChemicalFeatures(smiles),sources=sourceSpectra(bundle);
-  const evidence=bundle.scientificEvidence??buildScientificEvidence(bundle),entries:ScoreLedgerEntry[]=[];
+  const structure=ChemistryEngine.parseStructureInput({smiles}),features=graphChemicalFeatures(smiles),sources=sourceSpectra(bundle);
+  let evidence=bundle.scientificEvidence??buildScientificEvidence(bundle);const entries:ScoreLedgerEntry[]=[];
+  const dtMergedIds=new Set<string>();
+  if(dtPairs){
+    const drop=new Set(dtPairs.map(p=>p[1]));
+    evidence=evidence.filter(e=>!drop.has(e.id)).map(e=>{
+      const p=dtPairs.find(x=>x[0]===e.id),b=p?(bundle.scientificEvidence??buildScientificEvidence(bundle)).find(x=>x.id===p[1]):undefined;
+      if(!p||!b)return e;
+      dtMergedIds.add(e.id);
+      return {...e,observationIds:[...e.observationIds,...b.observationIds],originalObservedData:{...e.originalObservedData,position:Number((((e.originalObservedData.position??0)+(b.originalObservedData.position??0))/2).toFixed(3)),relativeIntegral:(e.originalObservedData.relativeIntegral??0)+(b.originalObservedData.relativeIntegral??0),multiplicity:'m',jValues:[]}};
+    });
+  }
   const hPredResult=NMRGraphPredictor.predict1HFromStructureGraph(structure,{solvent:sources['1H_NMR']?.nmrSolvent??'Unknown'});
   let hPred=hPredResult.environments;
   // v1.4.0 stop 14 (v140.calibration2): carbons listed as 資料不足 (F / I polyhalomethane C-H) have no predicted number; they are never a ranking basis (see the 1H entry below)
@@ -139,6 +162,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
     if(observedJ.length&&predictedJ.length)v*=.7+.3*observedJ.reduce((sum,j)=>sum+Math.max(...predictedJ.map(k=>gaussian(j-k,3))),0)/observedJ.length;
     return v;
   }));
+  if(dtMergedIds.size)hObs.forEach((ev,i)=>{if(dtMergedIds.has(ev.id))hPred.forEach((p,j)=>{if(!p.spinCouplingAnalysis?.isDiastereotopicCh2)hMatrix[i][j]=0;});});   // v1.4.5: a merged signal may only go to a diastereotopic CH2 environment
   const cObsTotal=cObs.reduce((sum,e)=>sum+(e.originalObservedData.relativeIntegral??0),0),cPredTotal=cPred.reduce((sum,e)=>sum+(e.equivalentCarbonCount??1),0);
   const cMatrix=cObs.map(ev=>cPred.map(p=>{let v=gaussian((ev.originalObservedData.position??0)-p.shiftPpm,(p.uncertaintyPpm??8)+3);if(sources['13C_NMR']?.quantitativeCarbonExperiment&&cObsTotal>0&&ev.originalObservedData.relativeIntegral!=null)v*=gaussian(ev.originalObservedData.relativeIntegral/cObsTotal-(p.equivalentCarbonCount??1)/cPredTotal,.15);return v;}));
   let hAssignment=matchOn?new Map<number,number>():globalPeakAssignment(hMatrix);

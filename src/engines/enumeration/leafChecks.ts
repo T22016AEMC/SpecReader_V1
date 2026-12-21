@@ -4,11 +4,12 @@ import {buildMolBlock} from './molBlock';
 import type {Problem} from './problem';
 import type {NewBond} from './search';
 import type {LeafCost} from './types';
+import {isDiastereotopicCh2, type HeavyGraph} from '../scientificEngines/diastereotopicCh2';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const AROMATIC_BOND_LABEL = 10;
 
-export type LeafStage = 'aromatic' | 'required' | 'equivalence' | 'alkene' | 'forbidden';
+export type LeafStage = 'aromatic' | 'required' | 'equivalence' | 'alkene' | 'forbidden' | 'diastereotopic';
 export type LeafVerdict =
   | {kind: 'invalid'}
   /** The molecule is already a candidate. */
@@ -49,11 +50,14 @@ export function analyseLeaf(P: Problem, newBonds: NewBond[], queries: LeafQuerie
     }
     const needOrbits = P.eqGroups.length > 0 || P.pools.length > 0;
     const hasAlkene = P.alkene.some(Boolean);
+    const hasDt = P.diastereo.some(Boolean);
     let aromaticAtoms: Uint8Array | null = null;
-    if (P.aromaticFlag.some(Boolean) || needOrbits) aromaticAtoms = mol.aromaticAtoms(P.n);
+    if (P.aromaticFlag.some(Boolean) || needOrbits || hasDt) aromaticAtoms = mol.aromaticAtoms(P.n);
     if (aromaticAtoms) for (let i = 0; i < P.n; i++) if (P.aromaticFlag[i] && !aromaticAtoms[i]) { cost.checksMs += now() - t1; return {kind: 'rejected', smiles, stage: 'aromatic', remember: false}; }
-    const aromaticBonds = needOrbits || hasAlkene ? mol.aromaticBonds() : [];
+    const aromaticBonds = needOrbits || hasAlkene || hasDt ? mol.aromaticBonds() : [];
     if (hasAlkene && !alkeneHolds(P, newBonds, aromaticBonds)) { cost.checksMs += now() - t1; return {kind: 'rejected', smiles, stage: 'alkene', remember: false}; }
+    // v1.4.5: every CH2 of a merged diastereotopic signal must pass the replacement test (a property of this labelling's molecule; another labelling or reading may still produce it, so it is not remembered)
+    if (hasDt && !diastereotopicHolds(P, newBonds, aromaticAtoms!, aromaticBonds)) { cost.checksMs += now() - t1; return {kind: 'rejected', smiles, stage: 'diastereotopic', remember: false}; }
     if (needOrbits) {
       const t2 = now();
       cost.orbitChecks++;
@@ -75,6 +79,22 @@ function alkeneHolds(P: Problem, newBonds: NewBond[], aromaticBonds: [number, nu
     if (b.order !== 2) continue;
     if ((P.alkene[b.a] || P.alkene[b.b]) && arom.has(Math.min(b.a, b.b) * n + Math.max(b.a, b.b))) return false;
   }
+  return true;
+}
+
+/** The heavy-atom graph of the assembled molecule (hydrogens counted as in equivalenceHolds) and the replacement test on every flagged CH2 atom. */
+function diastereotopicHolds(P: Problem, newBonds: NewBond[], aromaticAtoms: Uint8Array, aromaticBonds: [number, number][]): boolean {
+  const n = P.n;
+  const degNew = new Array<number>(n).fill(0);
+  for (const b of newBonds) { degNew[b.a] += b.order; degNew[b.b] += b.order; }
+  const arom = new Set<number>();
+  for (const [a, b] of aromaticBonds) arom.add(Math.min(a, b) * n + Math.max(a, b));
+  const g: HeavyGraph = {
+    n, el: P.el.slice(), charge: P.charge.slice(), aromatic: Array.from(aromaticAtoms, v => v === 1),
+    h: P.el.map((_, i) => P.fixedH[i] + (P.slack[i] ? P.cap[i] - degNew[i] : 0)),
+    bonds: [...P.fixedBonds, ...newBonds].map(b => ({a: b.a, b: b.b, order: b.order, aromatic: arom.has(Math.min(b.a, b.b) * n + Math.max(b.a, b.b))})),
+  };
+  for (let i = 0; i < n; i++) if (P.diastereo[i] && !isDiastereotopicCh2(g, i)) return false;
   return true;
 }
 

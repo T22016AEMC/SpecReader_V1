@@ -86,7 +86,7 @@ describe('stop 26 / 28: rules and gates', () => {
     for (const id of ['CYCLOPROPANE_CH', 'CYCLOBUTANE_CH']) expect(gate(id), id).toBe('calibration2+round3');
     expect(s26GateOpen('calibration2+round3', {oxygen: true, calibration2: true, round3: false})).toBe(false);
     const flagsNow = Object.keys(V12_CONFIG.v140).sort();
-    expect(flagsNow).toEqual(['alkene', 'calibration2', 'coverage', 'matching', 'oxygen', 'parseFix', 'plausibility', 'round3', 'solvent']);
+    expect(flagsNow).toEqual(['alkene', 'calibration2', 'coverage', 'matching', 'oxygen', 'plausibility', 'round3', 'solvent']);
   });
   const PROBE: [string, string][] = [['1,3-benzodioxole', 'c1ccc2c(c1)OCO2'], ['2-methoxytetrahydropyran', 'COC1CCCCO1'], ['indole', 'c1ccc2[nH]ccc2c1'], ['cyclopropyl methyl ketone', 'CC(=O)C1CC1']];
 // the classes revoked / not adopted in stop 28 must not move at all (isopropyl acetate, dimethoxymethane, propylene oxide, 1-hexene, an open-chain acetal)

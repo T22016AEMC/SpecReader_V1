@@ -194,9 +194,9 @@ export const V12_CONFIG = {
    * oxygen: every sp3 C-H with an oxygen neighbour (acetal CH, acyloxy methine, ether / ester / alcohol O-CH2 ...); an O-CH2-CH=CH2 (allyl ester) counts here, not under alkene.
    * Since v1.4.2 stop 36 every sub-flag is on by default (= what ?exp=h1 switched on); before: matching, plausibility, coverage, solvent, calibration2 and round3 off.
    * round3 (v1.4.1 stop 22; default on since v1.4.2 stop 36): the third 1H round, first part - =CH2 pairs of vinyl groups the alkene rule did not read (sulfone, phosphonate ester, CH(OH)R), the aromatic SH class, and the cyclopropane / cyclobutane classes (h1Round3.ts, V12_CONFIG.v140Round3). Needs useV140H1.
-   * parseFix (v1.4.1 stop 20): the THF / methanol parse fix of the candidate ledger (a bug fix, d2e26e7), split out of useV140H1; it runs when parseFix is on and does NOT depend on useV140H1 (stop 21: default true).
+   * (parseFix, the THF / methanol parse fix of the candidate ledger, was retired in v1.4.5: it is always on; the ledger reads a candidate SMILES as a SMILES.)
    */
-  v140: {alkene: true as boolean, oxygen: true as boolean, matching: true as boolean, plausibility: true as boolean, coverage: true as boolean, solvent: true as boolean, calibration2: true as boolean, round3: true as boolean, parseFix: true as boolean},
+  v140: {alkene: true as boolean, oxygen: true as boolean, matching: true as boolean, plausibility: true as boolean, coverage: true as boolean, solvent: true as boolean, calibration2: true as boolean, round3: true as boolean},
   /**
    * v1.4.1 (IR round 1): new IR evidence for the CANDIDATE SCORE only (not the IR reading list, not Mode B, not the composition inference). DEFAULT ON since v1.4.2 stop 36 (planner decision; before: off). false = every path is identical to v1.4.0.
    * The four rule groups below can each be switched off alone; the effective state of a group is useV141IR AND the group (useV141IR off = all off; all four default true = "follow useV141IR").
@@ -455,6 +455,15 @@ export const V12_CONFIG = {
    * Ambit-HNMR ALKENES block (e.g. -COOH 1.41 / 0.71, -NO2 1.30 / 0.62), i.e. a geminal pair can differ by that much; alkyl and aryl substituents differ by 0.06–0.43.
    */
   geminalVinylPair: {windowPpm: [4.5, 6.5] as [number, number], maxDeltaPpm: 0.7, multiplicities: ['d', 'dd', 'm', 'br d', 'dt', 'ddd'] as string[]},
+  /**
+   * v1.4.5 (diastereotopic CH2, docs/V145_DIASTEREOTOPIC_DESIGN.md as amended by the planner's decisions of 2026-12-21): two 1H signals that can be the two hydrogens of CH2 carbons whose H are diastereotopic (replacement test,
+   * src/engines/scientificEngines/diastereotopicCh2.ts) are also offered as ONE signal (extra alternative readings, ids prefixed "dt:"); the reading without the merge always stays.
+   * diastereotopic: the flag (default OFF since the planner's decision of 2026-12-21: the merged reading can lift a wrong candidate above the true one, e.g. CTR_CHXN; off = exactly the behaviour without this feature).
+   * Observation side O1-O4: equal integrals within integralTolerance (O1); neither broad nor exchangeable, both inside windowPpm, shift classes with an sp3 class in common (O2); |delta| <= deltaMaxPpm (O3, engineering judgement,
+   * not verified; see notes/v1.4.5 for the nmrshiftdb2 statistics); both multiplicities in multiplicities, never a singlet (O4).
+   * pMax: at most this many pairs in one reading (the pairs with the smallest delta are kept); extraAlternativesMax: the extra readings of one formula, all variants together.
+   */
+  v145: {diastereotopic: false as boolean, windowPpm: [0.5, 5.0] as [number, number], deltaMaxPpm: 1.0, integralTolerance: 0.15, multiplicities: ['d', 'dd', 'ddd', 'dt', 'm', 'br d', 'app t'] as string[], pMax: 2, extraAlternativesMax: 64},
   v132: {
     /** A: the 1700–1800 strong-C=O threshold. */
     strongCarbonyl: true as boolean,

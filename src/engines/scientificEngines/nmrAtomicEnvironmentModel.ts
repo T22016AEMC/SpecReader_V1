@@ -1,4 +1,5 @@
-import {v140AlkeneActive, v140Calibration2Active, v140CoverageActive, v140OxygenActive, v140Round3Active, v140SolventActive} from '../composition/planningGate';
+import {v140AlkeneActive, v140Calibration2Active, v140CoverageActive, v140OxygenActive, v140Round3Active, v140SolventActive, v145DiastereotopicActive} from '../composition/planningGate';
+import {annotateDiastereotopic} from './diastereotopicReading';
 import {V12_CONFIG} from '../constraints/v12Config';
 import {applySolventClasses} from './h1SolventRules';
 import {applyAdditiveH1} from './h1AdditiveRules';
@@ -3661,6 +3662,15 @@ class BaseEnvironmentPredictor {
 /** Sole shared forward model: local graph parameters, no compound answer lookup. */
 export class NMRGraphPredictor extends BaseEnvironmentPredictor {
  static override predict1HFromStructureGraph(structure:ParsedChemicalStructure,options?:{solvent?:NMRSolvent;spectrometerFrequencyMHz?:number;temperatureK?:number}){
+   const result=NMRGraphPredictor.predict1HInSolvent(structure,options);
+   // v1.4.5 (v145.diastereotopic): a CH2 environment whose two H are diastereotopic by the replacement test gets spinCouplingAnalysis.isDiastereotopicCh2 (a note only: no shift, no integral, no extra peak changes)
+   if(v145DiastereotopicActive()&&structure.smiles){
+     const graph=StructureParserAdapter.parseSmilesGraph(structure.smiles.trim()).graph;
+     if(graph)annotateDiastereotopic(result.environments as never,graph);
+   }
+   return result;
+ }
+ private static predict1HInSolvent(structure:ParsedChemicalStructure,options?:{solvent?:NMRSolvent;spectrometerFrequencyMHz?:number;temperatureK?:number}){
    const result=NMRGraphPredictor.predict1HRules(structure,options);
    // v1.4.0 stop 12 (useV140H1 and v140.solvent, default off): solvent shift by environment class instead of one global number (h1SolventRules.ts)
    const solvent=options?.solvent;

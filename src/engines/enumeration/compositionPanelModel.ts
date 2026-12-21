@@ -260,9 +260,12 @@ function inventoryView(formula: string, v: V12RunDiagnostic): InventoryFormulaVi
   const firstAlt = inv?.alternativesPreview[0];
   firstAlt?.groups.forEach((g, i) => { if (signals[i]) { signals[i].hPerAtom = g.aromatic ? '1（環上）' : String(g.hPerAtom); signals[i].atoms = String(g.atomCount); } });
   const preview = (inv?.alternativesPreview ?? []).map((a, i) => {
-    const groups = a.groups.map(g => `${g.hTotal}H＝${g.atomCount}×${g.aromatic ? '芳香 CH' : g.exchangeable ? `${g.element}H` : `${g.element}H${g.hPerAtom === 1 ? '' : g.hPerAtom}`}${g.alkene ? '（烯基）' : ''}${g.equivalent && g.atomCount > 1 ? '，等價' : ''}`).join('；');
+    const groups = a.groups.map(g => g.dtPair
+      ? `${g.hTotal}H＝${g.atomCount}×CH2（非對映異位，分成兩組峰：${g.dtPair.map(observationLabel).join('＋')}）`
+      : `${g.hTotal}H＝${g.atomCount}×${g.aromatic ? '芳香 CH' : g.exchangeable ? `${g.element}H` : `${g.element}H${g.hPerAtom === 1 ? '' : g.hPerAtom}`}${g.alkene ? '（烯基）' : ''}${g.equivalent && g.atomCount > 1 ? '，等價' : ''}`).join('；');
+    const dtNote = a.groups.some(g => g.dtPair) ? '｜附加讀法（dt:）：兩個 1H 訊號讀成同一個 CH₂，每個 CH₂ 必須通過非對映異位的替換測試（換成 X 後立體單元至少 2 個且含此碳）' : '';
     const rings = a.rings.length ? `｜環：${a.rings.map(r => `${r.templateId === 'benzene' ? '苯' : r.templateId === 'naphthalene' ? '萘' : r.templateId === 'pyridine' ? '吡啶' : r.templateId} ${r.ch} 個 CH（${r.patterns} 種取代型式）`).join('＋')}` : '';
-    return `讀法 ${i + 1}（k=${a.k}，額外可交換 H=${a.extraExchangeable}）：${groups}${rings}`;
+    return `讀法 ${i + 1}（k=${a.k}，額外可交換 H=${a.extraExchangeable}）：${groups}${rings}${dtNote}`;
   });
   return {
     formula, path: v.path, statusText, reasonText, badges, combinations: combos, signals, preview,
@@ -290,7 +293,7 @@ function constraintsView(formula: string, e: EnumerationRunDiagnostic): Constrai
     structural,
     leaf: [
       ...(v.leafCost ? [`葉端檢查：${v.leafCost.leaves} 個葉；軌道（等價）檢查 ${v.leafCost.orbitChecks} 次${v.leafCost.orbitGiveUps ? `（${v.leafCost.orbitGiveUps} 次達搜尋上限而未排除）` : ''}`] : []),
-      ...(e.rejected?.v12 ? [`被葉端檢查排除的結構：芳香 ${e.rejected.v12.aromaticFailed}、必含子結構 ${e.rejected.v12.requiredFailed}、等價 ${e.rejected.v12.equivalenceFailed}、烯基 ${e.rejected.v12.alkeneFailed}${e.rejected.v12.forbiddenById ? `、禁含片段 ${Object.values(e.rejected.v12.forbiddenById).reduce((a, b) => a + b, 0)}` : ''}`] : []),
+      ...(e.rejected?.v12 ? [`被葉端檢查排除的結構：芳香 ${e.rejected.v12.aromaticFailed}、必含子結構 ${e.rejected.v12.requiredFailed}、等價 ${e.rejected.v12.equivalenceFailed}、烯基 ${e.rejected.v12.alkeneFailed}${e.rejected.v12.diastereotopicFailed ? `、非對映異位 CH2 ${e.rejected.v12.diastereotopicFailed}` : ''}${e.rejected.v12.forbiddenById ? `、禁含片段 ${Object.values(e.rejected.v12.forbiddenById).reduce((a, b) => a + b, 0)}` : ''}`] : []),
     ],
   };
 }
