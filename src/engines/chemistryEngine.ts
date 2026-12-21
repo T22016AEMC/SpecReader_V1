@@ -1,6 +1,7 @@
 import { ParsedChemicalStructure, StructureIntegrityReport } from "../types/spectrum";
 import { TheoreticalModelRegistry } from "../models/theoreticalModelRegistry";
 import { V12_CONFIG } from "./constraints/v12Config";
+import { classifyStructureString } from "./structureInputKind";
 
 const ATOMIC_WEIGHTS: Record<string, number> = {
   H: 1.00794,
@@ -1107,12 +1108,55 @@ export class ChemistryEngine {
     return KNOWN_STRUCTURAL_LIBRARY.filter((k) => k.formula === clean);
   }
 
+  /**
+   * v1.4.5: text typed by a person (Mode B structure box, a string whose type is not known). The type is decided by classifyStructureString (src/engines/structureInputKind.ts) and then given to
+   * parseStructureInput explicitly. A string that could be a SMILES or a formula (CO, CN ...) or is neither is NOT guessed: the result is parseFailed with a message that asks for the type.
+   */
+  static parseStructureText(text: string): ParsedChemicalStructure {
+    const t = (text ?? "").trim();
+    const cls = classifyStructureString(t);
+    if (cls.kind === "FORMULA") return this.parseStructureInput({ formula: t });
+    if (cls.kind === "SMILES") return this.parseStructureInput(t, "SMILES");
+    const message =
+      cls.kind === "AMBIGUOUS"
+        ? `「${t}」無法判斷是 SMILES 還是分子式：${cls.reason}。請明確指定類型：分子式請寫含 H 的 Hill 式（例如 CH4O），SMILES 請寫成不會與分子式混淆的形式（例如 [CH3][OH]）。`
+        : cls.reason === "空字串"
+          ? "輸入為空，請輸入 SMILES 或分子式。"
+          : `「${t}」既不是可判定的 SMILES，也不是分子式：${cls.reason}。請確認輸入是 SMILES（括號、環閉合數字成對）或含 H 的 Hill 分子式。`;
+    const raw: ParsedChemicalStructure = {
+      name: "輸入類型無法判斷",
+      smiles: "",
+      molecularFormula: "無法解析",
+      molecularWeight: 0,
+      exactMass: 0,
+      dbe: 0,
+      atomCounts: {},
+      detectedFunctionalGroups: ["輸入類型無法判斷（SMILES 或分子式）"],
+      symmetryFactor: "未知",
+      uniqueProtonEnvironmentsCount: null,
+      uniqueCarbonEnvironmentsCount: null,
+      isFormulaOnly: false,
+      parseFailed: true,
+      parseErrorMessage: message,
+      parserAdapterStatus: StructureParserAdapter.getStatusLabel(),
+      pubchemStatus: "NOT_QUERIED",
+      sourceMethod: "SMILES",
+    };
+    const integrity = this.validateStructureIntegrity(raw);
+    return { ...raw, formalCharge: integrity.formalCharge, hasVerifiableConnectivity: integrity.hasVerifiableConnectivity, integrity, structureIntegrity: integrity };
+  }
+
   static parseStructureInput(
     input:
       | string
       | { smiles?: string; formula?: string; name?: string },
-    method: "SMILES" | "InChI" | "Molecular Formula" | "Structure Sketch" | "Structure Image" = "SMILES"
+    method?: "SMILES" | "InChI" | "Molecular Formula" | "Structure Sketch" | "Structure Image"
   ): ParsedChemicalStructure {
+    // v1.4.5: the TYPE of the input is never guessed when the caller states it. {smiles} / {formula} objects and an explicit `method` are typed; only a bare string with NO method keeps the
+    // pre-1.4.5 guess below (the guess that read a ring SMILES such as C1CC2CCC1C2 as the formula "C9"). It is kept only because tests/v14/v140Bug.test.ts pins it; no code of src relies on it any more:
+    // callers that hold a SMILES pass {smiles} (or method "SMILES"), text typed by a person goes through parseStructureText.
+    const methodGiven = method !== undefined;
+    const methodOrDefault = method ?? "SMILES";
     const rawStr =
       typeof input === "string"
         ? input
@@ -1122,7 +1166,7 @@ export class ChemistryEngine {
     const effectiveMethod =
       typeof input === "object" && input !== null && !input.smiles && input.formula
         ? "Molecular Formula"
-        : method;
+        : methodOrDefault;
     const trimmed = rawStr.trim();
     const parserAdapterStatus = StructureParserAdapter.getStatusLabel();
 
@@ -1148,9 +1192,11 @@ export class ChemistryEngine {
     const hasDuplicateElementSymbols =
       new Set(elementTokens).size !== elementTokens.length;
 
+    const legacyBareString = typeof input === "string" && !methodGiven;
     const looksLikeFormulaOnly =
       effectiveMethod === "Molecular Formula" ||
-      (!explicitlySmilesObject &&
+      (legacyBareString &&
+        !explicitlySmilesObject &&
         /^[A-Z][a-z]?\d*([A-Z][a-z]?\d*)+$/.test(trimmed) &&
         !/[()=#c\[\]]/.test(trimmed) &&
         (!hasDuplicateElementSymbols || /\d/.test(trimmed)));
@@ -1207,7 +1253,7 @@ export class ChemistryEngine {
       });
     }
 
-    if (trimmed.startsWith("InChI=") || method === "InChI") {
+    if (trimmed.startsWith("InChI=") || methodOrDefault === "InChI") {
       const parts = trimmed.split("/");
       const formulaPart = parts.length >= 2 ? parts[1] : "";
       const atomCounts = this.parseFormulaCounts(formulaPart);
@@ -1281,7 +1327,7 @@ export class ChemistryEngine {
         parseErrorMessage: `SMILES 結構無法可靠解析（${parsedGraphRes.reason || "語法錯誤"}）。`,
         parserAdapterStatus,
         pubchemStatus: "NOT_QUERIED",
-        sourceMethod: method,
+        sourceMethod: methodOrDefault,
       });
     }
 
@@ -1334,7 +1380,7 @@ export class ChemistryEngine {
       isFormulaOnly: false,
       parserAdapterStatus,
       pubchemStatus: "NOT_QUERIED",
-      sourceMethod: method,
+      sourceMethod: methodOrDefault,
     });
   }
 

@@ -96,7 +96,7 @@ export class DeterministicStructureGenerator {
     solvedSpace.searchResult=generated;
     solvedSpace.solverLog.push(generated.note,...generated.partialHypotheses);
     const templateGraphs:AssembledCandidateGraph[]=generated.smiles.map((smiles,index)=>{
-      const p=ChemistryEngine.parseStructureInput(smiles);
+      const p=ChemistryEngine.parseStructureInput({smiles});
       return {id:`de-novo-${index}`,name:'圖擴展候選（非唯一結構）',iupacName:'Generated graph hypothesis',molecularFormula:p.molecularFormula,smiles,unsaturationIndex:p.dbe??0,nominalMass:Math.round(p.exactMass),exactMass:p.exactMass,assembledFragments:p.detectedFunctionalGroups,structuralClass:authoritativeTargetFormula?'使用者組成相容的圖候選':'局部證據引導的代表性圖；組成未確認',keyStructuralFeatures:p.detectedFunctionalGroups,assemblyNotes:generated.note};
     });
     // No whole-compound catalogue or formula-first combinatorial route is used here.
@@ -316,7 +316,7 @@ export class DeterministicStructureGenerator {
         canonicalSignature,
         parsedStructure:
           chemGraphCheck.parsedStructure ||
-          ChemistryEngine.parseStructureInput(candidate.smiles),
+          ChemistryEngine.parseStructureInput({ smiles: candidate.smiles }),
         rawCombinatorialCandidate: verifiedRawCombinatorial,
         hardConstraintPassed: true,
         satisfiedConstraints,

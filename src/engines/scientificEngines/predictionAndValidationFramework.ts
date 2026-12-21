@@ -84,7 +84,7 @@ export class PredictionAndValidationFramework {
   ): BidirectionalValidationReport {
     const structure =
       typeof structureInputOrParsed === "string"
-        ? ChemistryEngine.parseStructureInput(structureInputOrParsed)
+        ? ChemistryEngine.parseStructureText(structureInputOrParsed)
         : structureInputOrParsed;
 
     const graphVal = structure.smiles

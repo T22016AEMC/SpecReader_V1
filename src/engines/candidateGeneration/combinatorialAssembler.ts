@@ -887,7 +887,7 @@ export class CombinatorialCandidateAssembler {
 
       results.push({
         id:`gen-${formulaStr}-${results.length+1}`,name:generatedNameZh,iupacName:generatedIupac,smiles,
-        canonicalSignature:val.canonicalSignature,molecularFormula:ChemistryEngine.parseStructureInput(smiles).molecularFormula,
+        canonicalSignature:val.canonicalSignature,molecularFormula:ChemistryEngine.parseStructureInput({smiles}).molecularFormula,
         origin:'[Generated Candidate]',generationMethodLabel:'Constrained Fragment Assembly',sourceProvenance:'依元素組成與局部片段組裝；不是資料庫答案',
         assemblyNotes,
         scaffoldType,

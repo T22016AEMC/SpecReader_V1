@@ -272,7 +272,7 @@ export async function evaluateCase(loaded:LoadedCase,budget:RunBudget,log:(messa
   const answerCanonical=await stereoFreeCanonical(c.answerSmiles);
   if(!answerCanonical)throw new Error(`answerSmiles 無法由 RDKit 解析：${c.answerSmiles}`);
   base.answerCanonical=answerCanonical;
-  const answerFormula=ChemistryEngine.parseStructureInput(answerCanonical).molecularFormula;
+  const answerFormula=ChemistryEngine.parseStructureInput({smiles:answerCanonical}).molecularFormula;
   base.answerFormula=answerFormula;
   if(c.formula&&normalizeFormula(c.formula)!==normalizeFormula(answerFormula))base.warnings.push(`formula「${c.formula}」與 answerSmiles 計算出的分子式「${answerFormula}」不一致；正確分子式指標以 answerSmiles 為準，withFormula 仍使用 case.json 的 formula`);
   const built=await buildCaseSpectra(loaded.dir,c);

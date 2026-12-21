@@ -301,7 +301,7 @@ export class WorkbenchOrchestrator {
       };
     }
 
-    const parsedStructure = ChemistryEngine.parseStructureInput(trimmed);
+    const parsedStructure = ChemistryEngine.parseStructureText(trimmed);
     if (
       parsedStructure.parseFailed ||
       parsedStructure.isValid === false ||
