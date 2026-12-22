@@ -10,7 +10,8 @@ const FILES = ['v123', 'v130', 'v131', 'v132', 'v132.scenarios', 'v143Bpa'];
 const [, , cmd, outDir, a3, a4] = process.argv;
 const digest = r => ({targetRank: r.targetRank ?? null, first: r.top5?.[0]?.smiles ?? r.top?.[0]?.smiles ?? r.top3?.[0] ?? null, count: r.ranked ?? r.hypotheses ?? null});
 const load = dir => fs.readdirSync(dir).filter(f => f.endsWith('.json') && !f.startsWith('_')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
-const baselineName = () => a3 ?? fs.readFileSync(path.join(root, 'tests', 'rank-regression', 'jobs.ts'), 'utf8').match(/BASELINE_DIR = '([^']+)'/)[1];
+const currentBaseline = () => fs.readFileSync(path.join(root, 'tests', 'rank-regression', 'jobs.ts'), 'utf8').match(/BASELINE_DIR = '([^']+)'/)[1];
+const baselineName = () => (cmd === 'diff' ? a3 : undefined) ?? currentBaseline();
 const label = (file, r) => `${file} ${r.sample ?? r.id}${r.mode ? ' ' + r.mode : ''}${r.typed === true ? ' typed' : ''}`;
 if (cmd === 'diff') {
   const name = baselineName();
