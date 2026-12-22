@@ -1,3 +1,4 @@
+import {v146Active} from '../constraints/v146Gate';
 import type {IntegratedAnalysisBundle} from '../chemicalFeatureEngine';
 import type {ObservedEvidence} from '../reasoning/types';
 import {sourceSpectra} from '../scientificEngines/evidenceLedger';
@@ -194,7 +195,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
    }
    // Cap the enumerated formulas; rank by prior plausibility (Golden Rules common-range violations, then DBE excess).
    if(best.size>CFG.h1OnlyMaxCandidateFormulas){
-    const prior=(c:Candidate)=>{const C=c.counts.C??0,dbe=dbeOf(c.counts);return commonRangeViolations(c.counts).length+Math.max(0,dbe-(C/2+1))*0.25;};
+    const prior=(c:Candidate)=>{const C=c.counts.C??0,dbe=dbeOf(c.counts);return commonRangeViolations(c.counts).length+Math.max(0,dbe-(v146Active()?0.75*C+0.5:C/2+1))*0.25;};
     const ranked=[...best.values()].sort((a,b)=>prior(a)-prior(b)||(v121?elementOrder(a,b):0)||a.formula.localeCompare(b.formula));
     const cut=ranked.length-CFG.h1OnlyMaxCandidateFormulas;
     for(const c of ranked.slice(CFG.h1OnlyMaxCandidateFormulas))best.delete(c.formula);

@@ -57,8 +57,9 @@ describe('planFormulaSearch (A3, A5)', () => {
     const hs = ['C9H12', 'C9H12O', 'C9H12O2', 'C9H12O3', 'C9H12O4'].map(f => hyp(f, 1));
     planning.maxOxygenVariantsPerKey = 5;
     const r = planFormulaSearch(hs, {floor: 2, sources: [], strongCarbonyl: false}, evidence, allFeasible);
-    expect(names(r)).toEqual(['C9H12O2', 'C9H12O3']);
-    expect([...r.notSearched.values()].map(x => x.reason)).toEqual(['OXYGEN_OUTSIDE_RANGE', 'OXYGEN_OUTSIDE_RANGE', 'OXYGEN_OUTSIDE_RANGE']);
+    // v1.4.6：氧下限 ≥ 2 時，會多保留最多 3 個氧數低於下限的式子（總數仍不超過 12），所以 C9H12O（O = 1）也被搜尋。
+    expect(names(r)).toEqual(['C9H12O2', 'C9H12O3', 'C9H12O']);
+    expect([...r.notSearched.values()].map(x => x.reason)).toEqual(['OXYGEN_OUTSIDE_RANGE', 'OXYGEN_OUTSIDE_RANGE']);  // v1.4.6：C9H12O 改為保留名額，只剩 C9H12（少於）與 C9H12O4（超過）
     expect(r.notSearched.get('comp-C9H12O4')?.text).toContain('超過');
     expect(r.notSearched.get('comp-C9H12')?.text).toContain('少於');
   });

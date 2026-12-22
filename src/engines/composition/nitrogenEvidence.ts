@@ -1,8 +1,10 @@
+import {v146Active} from '../constraints/v146Gate';
 import type {ExperimentalSpectrumData} from '../../types/spectrum';
 import type {ObservedEvidence} from '../reasoning/types';
 import {COMPOSITION_CONFIG as CFG} from './compositionConfig';
 import {extractMsEvidence} from './msComposition';
 import {v123NitrogenEvidenceActive,v132WindowsActive} from './planningGate';
+import {strongCarbonylBands} from '../constraints/requiredSubstructures';
 import type {CompositionReason} from './types';
 
 /**
@@ -53,8 +55,11 @@ export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spe
  // Nitro: both bands strong and of similar intensity; the alkyl-aromatic look-alike (ring ~1510 + CH3 bend 1360–1385)
  // and missing intensities resolve to "insufficient".
  const alkylAromatic=inRange(CFG.irAlkylAromaticRingRange).length>0&&inRange(CFG.irAlkylBendRange).length>0;
+ // v1.4.6 (B3): with aromatic evidence two ring / C-H bands (1487/1346, 1512/1344) look like a nitro pair. Then the pair counts only with an aromatic 1H at or above nitroAromaticH1MinPpm that no C=O explains.
+ const deshieldedH=args.observations.some(o=>o.modality==='1H_NMR'&&!o.optional&&within(o.value,[LA.nitroAromaticH1MinPpm,LA.aromaticH1Range[1]]));
+ const nitroPairBlocked=v146Active()&&aromatic&&(!deshieldedH||strongCarbonylBands(args.observations,CFG.oxygenFloor.carbonylRange,CFG.irStrongRelativeIntensity).length>0||args.observations.some(o=>o.modality==='1H_NMR'&&!o.optional&&within(o.value,[9.5,10.5])));
  const strong=(o:ObservedEvidence)=>rel(o)!==null&&rel(o)!>=CFG.irStrongRelativeIntensity;
- if(!alkylAromatic){
+ if(!alkylAromatic&&!nitroPairBlocked){
   pairs:for(const a of inRange(v132WindowsActive()?CFG.windowsV132.nitroAsymRange:CFG.irNitroAsymRange).filter(strong))for(const s of inRange(v132WindowsActive()?CFG.windowsV132.nitroSymRange:CFG.irNitroSymRange).filter(strong)){
    // v1.3.2 (stop 6): a symmetric band above 1360 is the ALIPHATIC regime (Coates: 1380–1350) and pairs only with an asymmetric band >= 1535; a ring band (~1516) with a methyl bend (~1375) is not a nitro pair
    if(v132WindowsActive()&&s.value>CFG.windowsV132.nitroAromaticSymMaxCm1&&a.value<CFG.windowsV132.nitroAliphaticAsymMinCm1)continue;

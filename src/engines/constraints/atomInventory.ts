@@ -1,3 +1,4 @@
+import {v146Active} from './v146Gate';
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
 import {classifySignal, NO_IR, type H1Signal, type IrAldehydeContext} from './shiftClasses';
@@ -215,7 +216,10 @@ interface Option {
   rank: number;
 }
 
+/** v1.4.6 (A5): an aromatic multiplet that is not one of the simple patterns of an equivalent set (td, dd, ddd ...) is usually several overlapping positions, so its H are not required to be equivalent. */
+const isAromaticOverlap = (s: H1Signal): boolean => v146Active() && s.multiplicity !== null && s.shiftPpm >= 6.3 && s.shiftPpm <= V12_CONFIG.aromaticPeriMaxPpm && !['s', 'd', 't', "AA'BB'"].includes(s.multiplicity);
 const isRelaxed = (s: H1Signal): boolean =>
+  isAromaticOverlap(s) ||
   (V12_CONFIG.equivalenceRelaxedWhenBroad && s.broad) ||
   (s.multiplicity === null ? V12_CONFIG.equivalenceRelaxedWhenMultiplicityUnknown : V12_CONFIG.equivalenceRelaxedMultiplicities.includes(s.multiplicity));
 
@@ -233,7 +237,7 @@ function buildWithVinylPairs(input: AtomInventoryInput): {result: AtomInventoryR
   const base = buildAtomInventoryCore(input);
   if (!v140AlkeneActive()) return {result: base, used: new Set()};
   const G = V12_CONFIG.geminalVinylPair, sig = input.signals.filter(s => !s.optional);
-  const eligible = (s: H1Signal) => !s.broad && !s.exchangeable && s.relativeIntegral !== null && s.relativeIntegral > 0 && s.shiftPpm >= G.windowPpm[0] && s.shiftPpm <= G.windowPpm[1] && s.multiplicity !== null && G.multiplicities.includes(s.multiplicity);
+  const eligible = (s: H1Signal) => !s.broad && !s.exchangeable && s.relativeIntegral !== null && s.relativeIntegral > 0 && s.shiftPpm >= G.windowPpm[0] && s.shiftPpm <= G.windowPpm[1] && s.multiplicity !== null && (G.multiplicities.includes(s.multiplicity) || (v146Active() && G.v146Multiplicities.includes(s.multiplicity)));
   const pairs: [H1Signal, H1Signal][] = [], used = new Set<string>();
   const cand: [number, H1Signal, H1Signal][] = [];
   for (let i = 0; i < sig.length; i++) for (let j = i + 1; j < sig.length; j++) {

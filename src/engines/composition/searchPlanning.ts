@@ -1,3 +1,4 @@
+import {v146Active} from '../constraints/v146Gate';
 import {buildAtomInventory} from '../constraints/atomInventory';
 import {inventoryToFragmentSets} from '../constraints/inventoryAdapter';
 import {readingKinds} from '../constraints/readingKinds';
@@ -232,6 +233,15 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
         if (next) { next.order = chosen.length + 1; chosen.push(next); }
       }
     }
+  }
+  // v1.4.6 (B4): the names kept for formulas below a combined O floor (see V12_CONFIG.planning.lowerOxygenNames). They are planned as if the floor were 1 and replace the last names of the list.
+  if (v146Active() && oxygenFloor && oxygenFloor.floor >= 2 && P.lowerOxygenNames > 0) {
+    const lower = planFormulaSearch(hypotheses, {...oxygenFloor, floor: 1}, evidence, feasibility);
+    checked += lower.feasibilityChecked;
+    ms += lower.feasibilityMs;
+    const extra = lower.chosen.filter(p => oOf(p.hypothesis) < oxygenFloor.floor && !chosen.some(c => c.hypothesis.id === p.hypothesis.id)).slice(0, P.lowerOxygenNames);
+    for (const p of chosen.splice(Math.max(0, P.maxRound1Formulas - extra.length))) mark(p.hypothesis, 'K_ROUND_ROBIN_FULL', `名額讓給氧數較少的分子式（IR 的氧下限來自多條帶的組合，可能誤判）`);
+    for (const p of extra) { notSearched.delete(p.hypothesis.id); p.order = chosen.length + 1; chosen.push(p); }
   }
   for (const queues of [firstQueues, secondQueues]) for (const q of queues.values()) for (const p of q) mark(p.hypothesis, 'K_ROUND_ROBIN_FULL', `k 輪流名額已滿（第一輪最多搜尋 ${P.maxRound1Formulas} 個分子式）`);
   return {chosen, hiddenExchangeable: hidden, notSearched, feasibilityChecked: checked, feasibilityMs: ms};

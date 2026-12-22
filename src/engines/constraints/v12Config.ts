@@ -226,6 +226,8 @@ export const V12_CONFIG = {
    * Known limit: a sharp phenol OH at 4-6 ppm in CDCl3 does not count as listed (it overlaps ordinary C-H classes), so the v1.4.2 behaviour stays there.
    */
   useV143Select: true as boolean,
+  /** v1.4.6: total switch of the "no correct answer deleted" rules (aromatic valence, fused-ring 1H shifts, peri H, overlapped aromatic multiplets, =CH2 singlets, unknown IR intensity, auto-calibrated curve, nitro look-alikes, lower-O names, DBE prior, peri bridge). DEFAULT ON. Read through v146Active() (v146Gate.ts). false = v1.4.5. */
+  useV146: true as boolean,
   v142IR: {alkeneOOP: true as boolean, negativeEvidence: false as boolean, bandUncertaintyCm1: 10,
     /** stop 30: the negative-evidence rule of ONE group (nitrile / C-nitro / terminal alkyne C-H), each DEFAULT FALSE. A rule is on when useV142IR AND (negativeEvidence OR its own flag): negativeEvidence keeps its meaning "all three together" (?exp=ir2neg is unchanged). */
     negNitrile: false as boolean, negNitro: false as boolean, negAlkyne: false as boolean,
@@ -451,10 +453,10 @@ export const V12_CONFIG = {
   gemDimethylReading: {enabled: true as boolean, windowPpm: [1.5, 2.0] as [number, number], integralTolerance: 0.15, multiplicities: ['s', 'br s', 'unresolved'] as string[]},
   /**
    * v1.4.0 stop 2 (useV140H1): two 1H signals that can be the two hydrogens of ONE terminal =CH2 are also offered as one =CH2 carbon (an extra alternative reading of the atom inventory; the readings with two separate =CH stay).
-   * Conditions (工程判斷): both in the =CH2 window, no broad / exchangeable / singlet, equal integrals, shifts at most maxDeltaPpm apart. maxDeltaPpm 0.70 = the largest |cis − trans| difference among the common substituents of the
+   * Conditions (工程判斷): both in the =CH2 window, no broad / exchangeable, equal integrals (v1.4.6: singlets are allowed, the geminal J of 0-2 Hz is often not resolved), shifts at most maxDeltaPpm apart. maxDeltaPpm 0.70 = the largest |cis − trans| difference among the common substituents of the
    * Ambit-HNMR ALKENES block (e.g. -COOH 1.41 / 0.71, -NO2 1.30 / 0.62), i.e. a geminal pair can differ by that much; alkyl and aryl substituents differ by 0.06–0.43.
    */
-  geminalVinylPair: {windowPpm: [4.5, 6.5] as [number, number], maxDeltaPpm: 0.7, multiplicities: ['d', 'dd', 'm', 'br d', 'dt', 'ddd'] as string[]},
+  geminalVinylPair: {windowPpm: [4.5, 6.5] as [number, number], maxDeltaPpm: 0.7, multiplicities: ['d', 'dd', 'm', 'br d', 'dt', 'ddd'] as string[], v146Multiplicities: ['s', 'unresolved'] as string[]},
   /**
    * v1.4.5 (diastereotopic CH2, docs/V145_DIASTEREOTOPIC_DESIGN.md as amended by the planner's decisions of 2026-12-21): two 1H signals that can be the two hydrogens of CH2 carbons whose H are diastereotopic (replacement test,
    * src/engines/scientificEngines/diastereotopicCh2.ts) are also offered as ONE signal (extra alternative readings, ids prefixed "dt:"); the reading without the merge always stays.
@@ -540,6 +542,8 @@ export const V12_CONFIG = {
     oxygenAllowedAboveFloor: 1,
     /** Formulas that get a round-1 run; the k round-robin order decides which ones. */
     maxRound1Formulas: 12,
+    /** v1.4.6 (B4): when the O floor comes from a COMBINATION of IR bands (floor >= 2), this many of the round-1 names go to formulas with fewer O (down to 1): the combination may be a misreading (aromatic C-H bands taken for C-O), so it orders the search but does not exclude. */
+    lowerOxygenNames: 3,
     /**
      * v1.2.1c name order. 'ONE_PASS': one queue per k (score, DBE excess, C, H, O), k round-robin. 'TWO_PASS': pass 1 takes one representative per (k, C) in k round-robin
      * order, pass 2 fills the remaining names with the other O / e variants (the names widen over C first). The default stays ONE_PASS: with TWO_PASS and
@@ -599,6 +603,8 @@ export const V12_CONFIG = {
   equivalenceRelaxedWhenMultiplicityUnknown: true as boolean,
 
   // ---------------------------------------------------------------- shift classes (D5)
+  /** v1.4.6 (A3): an aromatic CH next to a ring-fusion position and a carbonyl (peri H, e.g. H-8 of 1-naphthaldehyde, 9.26 ppm) lies above the ARO_CH window; a signal that is not a singlet is also read as ARO_CH up to here. 工程判斷. */
+  aromaticPeriMaxPpm: 9.5 as number,
   shiftClasses: [
     {id: 'ARO_CH', rangePpm: [6.3, 8.5], hPerAtom: [1], hybrid: 'AR', exchangeable: false, basis: '芳香 CH；上限沿用 h1AromaticRange、下限沿用 graphSearchHints'},
     {

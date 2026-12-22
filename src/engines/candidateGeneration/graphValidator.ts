@@ -1,3 +1,4 @@
+import { valenceBondSum } from '../aromaticValence';
 import { ParsedChemicalStructure } from "../../types/spectrum";
 import {
   ChemistryEngine,
@@ -91,9 +92,7 @@ export class ChemicalGraphValidator {
     }
 
     for (const atom of graph.atoms) {
-      const bondSum = Math.round(
-        atom.neighbors.reduce((acc, nb) => acc + nb.order, 0)
-      );
+      const bondSum = valenceBondSum(atom.element, atom.neighbors.map((nb) => nb.order), atom.totalHydrogens, atom.formalCharge);
       const totalValence = bondSum + atom.totalHydrogens;
 
       if (atom.element === "C") {

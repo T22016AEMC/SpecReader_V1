@@ -1,3 +1,4 @@
+import {v146Active} from './v146Gate';
 import {V12_CONFIG, type ShiftClassDef, type ShiftClassId} from './v12Config';
 import {v140CoverageActive} from '../composition/planningGate';
 
@@ -106,7 +107,7 @@ export function classifySignal(signal: H1Signal, ctx: ClassifyContext): Classify
   for (const def of V12_CONFIG.shiftClasses) {
     const windows = Boolean(ctx.vinylWindows) && Boolean(def.hPerAtomWindows);
     const allowed = windows ? allowedHPerAtom(def, v, ctx.ir) : null;
-    if (def.id === 'EXCHANGEABLE' || (allowed ? allowed.h.length === 0 : !inRange(v, def.rangePpm))) continue;
+    if (def.id === 'EXCHANGEABLE' || (allowed ? allowed.h.length === 0 : !inRange(v, def.rangePpm) && !(v146Active() && def.id === 'ARO_CH' && signal.multiplicity !== 's' && !signal.broad && v > def.rangePpm[1] && v <= V12_CONFIG.aromaticPeriMaxPpm))) continue;
     if (def.heteroatom === 'O' && !ctx.formulaElements.has('O')) { notes.push(`${signal.observationId}：${def.id} 需要 O，分子式沒有`); continue; }
     if (def.heteroatom === 'N' && !(ctx.formulaElements.has('N') && ctx.nitrogenAllowed)) { notes.push(`${signal.observationId}：${def.id} 需要 N（且有 N 證據），不納入`); continue; }
     if (def.id === 'ALDEHYDE' && ctx.ir.present && ctx.ir.coversAldehydeRegion && ctx.ir.strongCarbonyl === false) {

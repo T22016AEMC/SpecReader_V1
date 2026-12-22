@@ -1,3 +1,4 @@
+import {v146Active} from '../constraints/v146Gate';
 import type { DataPoint, ExperimentalSpectrumData, SpectralPeak } from '../../types/spectrum';
 import {asymmetricBaseline} from './whittakerBaseline';
 import {baselineAt,pixelIRX,inferIRDirection,physicalIRInputs,relativeIRSignal,type IRManualSettings} from './irManualBaseline';
@@ -184,7 +185,7 @@ export function prepareIR(s: ExperimentalSpectrumData): ExperimentalSpectrumData
   const isImage=s.digitizedFromImage||s.sourceType==='IMAGE_EXPERIMENTAL'||s.sourceType==='IMAGE_DIGITIZED';
   const {raw,anchors}=physicalIRInputs(s);
   const effectiveScale=isImage&&!s.irManualSettings?.yAxisRange?'UNKNOWN':scale;
-  const continuous=raw.length>=5&&(!isImage||['USER_CALIBRATED','USER_CORRECTED','USER_3PT_CALIBRATED'].includes(s.imageCalibration?.source??''));
+  const continuous=raw.length>=5&&(!isImage||[...(v146Active()?['AUTO_AXIS_OCR']:[]),'USER_CALIBRATED','USER_CORRECTED','USER_3PT_CALIBRATED'].includes(s.imageCalibration?.source??''));
   const processed=continuous ? processIRSeries(raw,scale,s.irManualSettings?{...s.irManualSettings,anchors,coordinateSpace:'PHYSICAL'}:undefined) : null;
   const down=s.irManualSettings?.direction==='DOWN'||(s.irManualSettings?.direction!=='UP'&&(scale==='TRANSMITTANCE'||scale==='PERCENT_TRANSMITTANCE'));
   const reference=scale==='TRANSMITTANCE'?1:scale==='PERCENT_TRANSMITTANCE'?100:Math.max(0,...raw.map(p=>p.y).filter(Number.isFinite));
@@ -208,7 +209,7 @@ export function prepareIR(s: ExperimentalSpectrumData): ExperimentalSpectrumData
     const nearby=processed.points.reduce((best,q)=>Math.abs(q.x-p.x)<Math.abs(best.x-p.x)?q:best,processed.points[0]);
     const morphology=measureIRBandMorphology(s,p);
     return {...measured,...p,shape:morphology.shape,isBroad:morphology.shape==='broad',y:nearby?.y??p.y,intensityKnown:nearby?true:p.intensityKnown,fwhm:morphology.fwhm??measured?.fwhm,area:p.area??measured?.area,relativeArea:p.relativeArea??measured?.relativeArea,signalToNoise:p.signalToNoise??measured?.signalToNoise};
-  })] : converted.map(p=>({...p,y:max>0?100*p.y/max:0}))).filter(p=>p.y>0||p.intensityKnown===false);
+  })] : converted.map(p=>({...p,y:max>0?100*p.y/max:0,...(v146Active()&&isImage&&!s.irPixelCurve?.length?{intensityKnown:false}:{})}))).filter(p=>p.y>0||p.intensityKnown===false);
   return {...s,rawExperimentalSnapshot:s.rawExperimentalSnapshot??{rawPoints:raw.map(p=>({...p})),rawX:raw.map(p=>p.x),rawY:raw.map(p=>p.y),originalImageUrl:s.originalImageUrl},peaks,irIntensityScale:effectiveScale,irProcessingApplied:true,irDataQuality:(isImage?s.irDataQuality??.45:processed?.invalidCount?.6:.85)*(s.irManualSettings?.enabled?.85:1),irProcessingWarnings:[...(s.irProcessingWarnings??[]),...(effectiveScale==='UNKNOWN'?['Y 刻度未確認；僅使用相對強度，原始尺度標籤只用於吸收方向判斷。']:[]),...(processed?.uncertain&&(!s.irManualSettings||s.irManualSettings.direction==='AUTO')?['峰方向判斷不確定，請手動確認。']:[]),...(s.irManualSettings?.enabled?['五點基線採端點常數延伸；控制點穿過寬峰可能移除真實訊號，請對照原圖。']:[]),...(processed?.invalidCount?['無效數值已排除。']:[])], ...(processed?{points:processed.points,irBaselinePoints:processed.baseline,irCorrectedPoints:processed.corrected}: {})};
 }
 

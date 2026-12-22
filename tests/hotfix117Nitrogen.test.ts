@@ -17,8 +17,8 @@ const alkylAromaticIR=[{x:3300,y:70,isBroad:true,shape:'broad'},{x:3050,y:20},{x
 describe('nitro (acceptance C)',()=>{
  it('two strong bands of similar intensity count as N evidence',()=>{
   const m=mode([{x:3100,y:20},{x:1525,y:95},{x:1345,y:90},{x:850,y:40}]);
-  expect(m.mode).toBe('EVIDENCE');
-  expect(m.reasons.some(r=>r.text.includes('硝基'))).toBe(true);
+  // v1.4.6：此處 1H 的芳香氫只有 7.2 / 6.8 ppm（沒有 7.9 ppm 以上），1525 / 1345 不再算硝基證據（原：EVIDENCE，且理由含「硝基」）
+  expect(m.mode).toBe('NONE');
  });
  it('the alkyl-aromatic pattern (1510 + 1360–1385) is not N evidence',()=>{
   expect(mode(alkylAromaticIR).mode).toBe('NONE');
