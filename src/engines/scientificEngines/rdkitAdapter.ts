@@ -127,3 +127,29 @@ export function openLeafMol(molBlock:string,queries:LeafQueries):LeafMol {
     close(){mol.delete();},
   };
 }
+
+// ---------------------------------------------------------------------------------------------------- v1.4.5 heavy-atom graph (diastereotopic CH2 test)
+const SYMBOL_OF_Z: Record<number, string> = {1: 'H', 5: 'B', 6: 'C', 7: 'N', 8: 'O', 9: 'F', 11: 'Na', 14: 'Si', 15: 'P', 16: 'S', 17: 'Cl', 19: 'K', 34: 'Se', 35: 'Br', 53: 'I'};
+/** The heavy-atom graph of a SMILES (hydrogens as counts, aromatic atoms and bonds flagged, smallest rings); null = RDKit is not available or the SMILES does not parse. Atom indices are those of the parsed molecule. */
+export function heavyGraphFromSmiles(smiles:string):import('./diastereotopicCh2').HeavyGraph|null {
+  if (!rdkit) return null;
+  const mol=rdkit.get_mol(smiles);
+  if (!mol) return null;
+  try {
+    if (!mol.is_valid()) return null;
+    const json=JSON.parse(mol.get_json()) as {molecules?:{atoms?:{z?:number;impHs?:number;chg?:number}[];bonds?:{bo?:number;atoms:[number,number]}[];extensions?:{name?:string;aromaticAtoms?:number[];aromaticBonds?:number[];atomRings?:number[][]}[]}[]};
+    const m=json.molecules?.[0];
+    if (!m?.atoms) return null;
+    const ext=m.extensions?.find(e=>e.name==='rdkitRepresentation');
+    const aromaticAtoms=new Set(ext?.aromaticAtoms??[]),aromaticBonds=new Set(ext?.aromaticBonds??[]);
+    return {
+      n:m.atoms.length,
+      el:m.atoms.map(a=>SYMBOL_OF_Z[a.z??6]??`Z${a.z}`),
+      h:m.atoms.map(a=>a.impHs??0),
+      charge:m.atoms.map(a=>a.chg??0),
+      aromatic:m.atoms.map((_,i)=>aromaticAtoms.has(i)),
+      bonds:(m.bonds??[]).map((b,i)=>({a:b.atoms[0],b:b.atoms[1],order:b.bo??1,aromatic:aromaticBonds.has(i)})),
+      ...(ext?.atomRings?{rings:ext.atomRings}:{}),
+    };
+  } catch {return null;} finally {mol.delete();}
+}

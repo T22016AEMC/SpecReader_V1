@@ -48,8 +48,8 @@ export const v132StrongCarbonylActive = (): boolean => v132Active() && V12_CONFI
 export const v132BestFindingActive = (): boolean => v132Active() && V12_CONFIG.v132.bestFindingPerPeak;
 /** v1.4.0: the 1H additive-rule layer and its bug fixes (see V12_CONFIG.useV140H1). Default off. */
 export const v140H1Active = (): boolean => V12_CONFIG.useV140H1;
-/** v1.4.1 stop 20: the candidate ledger reads the candidate SMILES as a SMILES (never as a molecular formula): THF, methanol, cyclopentane ... (a bug fix, d2e26e7). Own flag V12_CONFIG.v140.parseFix (default true since stop 21); it does not depend on useV140H1. */
-export const v140ParseFixActive = (): boolean => V12_CONFIG.v140.parseFix;
+/** v1.4.5: the diastereotopic CH2 readings (V12_CONFIG.v145). Default on. */
+export const v145DiastereotopicActive = (): boolean => V12_CONFIG.v145.diastereotopic;
 /** v1.4.0 stop 4: the two rule groups under useV140H1 (V12_CONFIG.v140); each runs only while useV140H1 is on. */
 export const v140AlkeneActive = (): boolean => v140H1Active() && V12_CONFIG.v140.alkene;
 export const v140OxygenActive = (): boolean => v140H1Active() && V12_CONFIG.v140.oxygen;

@@ -77,24 +77,24 @@ export function inventoryToFragmentSets(alt: InventoryAlternative, options: {req
   const frags: FragmentSpec[] = [];
   // Atoms of identical kind (element, H, flags) are interchangeable whatever signal they belong to, so they share one fragment (count = n).
   // A group that must be topologically equivalent keeps its own fragment and label.
-  const atomKinds = new Map<string, {element: string; h: number; count: number; group?: string; noHC: boolean; alkene: boolean}>();
+  const atomKinds = new Map<string, {element: string; h: number; count: number; group?: string; noHC: boolean; alkene: boolean; dt: boolean}>();
   const equivalentGroups: string[] = [];
-  const addKind = (element: string, h: number, count: number, noHC = false, group?: string, alkene = false) => {
-    const key = `${element}|${h}${noHC ? '|noHC' : ''}${alkene ? '|alkene' : ''}${group ? `|${group}` : ''}`;
+  const addKind = (element: string, h: number, count: number, noHC = false, group?: string, alkene = false, dt = false) => {
+    const key = `${element}|${h}${noHC ? '|noHC' : ''}${alkene ? '|alkene' : ''}${dt ? '|dt' : ''}${group ? `|${group}` : ''}`;
     const kind = atomKinds.get(key);
-    if (kind) kind.count += count; else atomKinds.set(key, {element, h, count, noHC, alkene, ...(group ? {group} : {})});
+    if (kind) kind.count += count; else atomKinds.set(key, {element, h, count, noHC, alkene, dt, ...(group ? {group} : {})});
   };
   const demands: number[] = [];
   for (const g of alt.groups) {
     if (g.aromatic) { if (g.equivalent && g.atomCount >= 2) demands.push(g.atomCount); continue; }
     const group = g.equivalent && g.atomCount >= 2 ? g.groupId : undefined;
     if (group) equivalentGroups.push(group);
-    addKind(g.element, g.hPerAtom, g.atomCount, g.singletNoHNeighbors, group, g.alkene);
+    addKind(g.element, g.hPerAtom, g.atomCount, g.singletNoHNeighbors, group, g.alkene, Boolean(g.dtPair));
   }
   if (alt.extraExchangeable > 0 && alt.extraElement) addKind(alt.extraElement, 1, alt.extraExchangeable);
   for (const [el, n] of Object.entries(alt.zeroHAtoms)) addKind(el, 0, n);
   for (const [key, kind] of atomKinds) {
-    const atom: FragmentAtomSpec = {element: kind.element, fixedH: kind.h, open: true, ...(kind.group ? {group: kind.group} : {}), ...(kind.noHC ? {noHCarbonNeighbors: true} : {}), ...(kind.alkene ? {alkeneCH: true} : {})};
+    const atom: FragmentAtomSpec = {element: kind.element, fixedH: kind.h, open: true, ...(kind.group ? {group: kind.group} : {}), ...(kind.noHC ? {noHCarbonNeighbors: true} : {}), ...(kind.alkene ? {alkeneCH: true} : {}), ...(kind.dt ? {diastereoCH2: true} : {})};
     frags.push({id: `atoms:${key}`, count: kind.count, atoms: [atom], bonds: []});
   }
   const pooled = demands.length > 0;

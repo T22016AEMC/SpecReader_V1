@@ -10,6 +10,8 @@ export interface ExclusionStats {
   aromatic: number;
   equivalence: number;
   alkene: number;
+  /** v1.4.5: structures whose merged CH2 failed the replacement test (absent when none). */
+  diastereotopic?: number;
   strain: {label: string; count: number}[];
   plausibility: {label: string; count: number}[];
   /** v1.2.1 (B1, B2) forbidden fragments: the leaf of the enumerator, the downstream gate and the legacy supplement together. */
@@ -29,12 +31,12 @@ const add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k)
 
 export function exclusionStats(runs: (EnumerationRunDiagnostic | undefined)[], rejected: {violatedConstraints: string[]}[] = []): ExclusionStats {
   const required = new Map<string, number>(), strain = new Map<string, number>(), plaus = new Map<string, number>(), forbidden = new Map<string, number>();
-  let aromatic = 0, equivalence = 0, alkene = 0;
+  let aromatic = 0, equivalence = 0, alkene = 0, diastereotopic = 0;
   for (const e of runs) {
     if (!e?.v12) continue;
     const v = e.rejected?.v12;
     if (v) {
-      aromatic += v.aromaticFailed; equivalence += v.equivalenceFailed; alkene += v.alkeneFailed;
+      aromatic += v.aromaticFailed; equivalence += v.equivalenceFailed; alkene += v.alkeneFailed; diastereotopic += v.diastereotopicFailed ?? 0;
       for (const [id, n] of Object.entries(v.requiredById ?? {})) add(required, e.v12.required.find(r => r.id === id)?.label ?? id, n);
       for (const [id, n] of Object.entries(v.forbiddenById ?? {})) add(forbidden, id, n);
     }
@@ -47,8 +49,8 @@ export function exclusionStats(runs: (EnumerationRunDiagnostic | undefined)[], r
     else if (m) add(plaus, PLAUSIBILITY_LABEL[m[1]] ?? m[1], 1);
   }
   const list = (m: Map<string, number>) => [...m].map(([label, count]) => ({label, count}));
-  const out: ExclusionStats = {required: list(required), aromatic, equivalence, alkene, strain: list(strain), plausibility: list(plaus), forbidden: [...forbidden].map(([id, count]) => ({id, label: forbiddenById(id)?.label ?? id, count})), total: 0};
-  out.total = out.required.reduce((s, x) => s + x.count, 0) + aromatic + equivalence + alkene + out.strain.reduce((s, x) => s + x.count, 0) + out.plausibility.reduce((s, x) => s + x.count, 0) + out.forbidden.reduce((s, x) => s + x.count, 0);
+  const out: ExclusionStats = {required: list(required), aromatic, equivalence, alkene, strain: list(strain), plausibility: list(plaus), forbidden: [...forbidden].map(([id, count]) => ({id, label: forbiddenById(id)?.label ?? id, count})), total: 0, ...(diastereotopic ? {diastereotopic} : {})};
+  out.total = out.required.reduce((s, x) => s + x.count, 0) + aromatic + equivalence + alkene + diastereotopic + out.strain.reduce((s, x) => s + x.count, 0) + out.plausibility.reduce((s, x) => s + x.count, 0) + out.forbidden.reduce((s, x) => s + x.count, 0);
   return out;
 }
 
@@ -59,6 +61,7 @@ export function exclusionLines(s: ExclusionStats): string[] {
   if (s.aromatic) lines.push(`芳香原子檢查排除了 ${s.aromatic} 個`);
   if (s.equivalence) lines.push(`等價（對稱）檢查排除了 ${s.equivalence} 個`);
   if (s.alkene) lines.push(`烯基（非芳香 C=C）檢查排除了 ${s.alkene} 個`);
+  if (s.diastereotopic) lines.push(`非對映異位 CH2（替換測試）檢查排除了 ${s.diastereotopic} 個`);
   for (const r of s.strain) lines.push(`應變規則『${r.label}』排除了 ${r.count} 個`);
   for (const r of s.plausibility) lines.push(`化學合理性規則『${r.label}』排除了 ${r.count} 個`);
   for (const r of s.forbidden) lines.push(`禁含片段『${r.label}』排除了 ${r.count} 個`);

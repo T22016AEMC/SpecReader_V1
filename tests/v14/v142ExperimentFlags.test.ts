@@ -11,7 +11,7 @@ import {loadV123} from '../helpers/v123Samples';
 
 // v1.4.2 stop 25 (3): ?exp=ir2 (useV142IR on, only ir2.alkeneOOP at its default, does NOT imply ir) and ?exp=ir2neg (useV142IR on AND ir2.negativeEvidence on); both can be combined with h1 and ir by commas.
 // The v1.4.1 tests of the same switch (v141ExperimentFlags.test.ts) are NOT changed: EXPERIMENT_NAMES stays the pair h1 / ir of v1.4.1, the two new names are added beside it. Synthetic fixtures only.
-const DEFAULTS = {useV140H1: false, useV141IR: false, useV142IR: false, v140: {alkene: true, oxygen: true, matching: false, plausibility: false, coverage: false, solvent: false, calibration2: false, round3: false, parseFix: false}, v142IR: {alkeneOOP: true, negativeEvidence: false, negNitrile: false, negNitro: false, negAlkyne: false}}; // stop 30: the three single-group flags added so that restore() also resets them
+const DEFAULTS = {useV140H1: false, useV141IR: false, useV142IR: false, v140: {alkene: true, oxygen: true, matching: false, plausibility: false, coverage: false, solvent: false, calibration2: false, round3: false}, v142IR: {alkeneOOP: true, negativeEvidence: false, negNitrile: false, negNitro: false, negAlkyne: false}}; // stop 30: the three single-group flags added so that restore() also resets them
 const snapshot = (): ExperimentConfig => structuredClone(DEFAULTS) as unknown as ExperimentConfig;
 const restore = () => {
   V12_CONFIG.useV140H1 = DEFAULTS.useV140H1; V12_CONFIG.useV141IR = DEFAULTS.useV141IR; V12_CONFIG.useV142IR = DEFAULTS.useV142IR;

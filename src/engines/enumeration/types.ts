@@ -33,6 +33,8 @@ export interface FragmentAtomSpec {
    * triple bond. The double-bond partner must be C (so C=O, C=N and N=O do not count); a double bond that RDKit perceives as aromatic does not count.
    */
   alkeneCH?: boolean;
+  /** v1.4.5: the atom is a CH2 carbon whose two hydrogens sit in two different 1H signals: it must pass the diastereotopic replacement test (leaf stage 'diastereotopic'). */
+  diastereoCH2?: boolean;
 }
 export interface FragmentBondSpec {
   a: number;
@@ -172,7 +174,7 @@ export interface RejectionStats {
   /** True when more rejected structures occurred than `maxTrackedRejected`; the by-rule counts may then count a structure twice. */
   approximate: boolean;
   /** v1.2 leaf checks: structures rejected by the aromatic / required-substructure / equivalence checks (absent when none ran). */
-  v12?: {aromaticFailed: number; requiredFailed: number; equivalenceFailed: number; alkeneFailed: number; /** structures missing each required substructure (first one that failed) */ requiredById?: Record<string, number>; /** v1.2.1: molecules containing each forbidden fragment (first one found; one count per molecule) */ forbiddenById?: Record<string, number>};
+  v12?: {aromaticFailed: number; requiredFailed: number; equivalenceFailed: number; alkeneFailed: number; /** v1.4.5: structures whose merged CH2 failed the replacement test (absent when none) */ diastereotopicFailed?: number; /** structures missing each required substructure (first one that failed) */ requiredById?: Record<string, number>; /** v1.2.1: molecules containing each forbidden fragment (first one found; one count per molecule) */ forbiddenById?: Record<string, number>};
 }
 export interface SetOutcome {
   id: string;
@@ -287,7 +289,7 @@ export interface V12RunDiagnostic {
     /** The first readings (at most 6), for the panel. */
     alternativesPreview: {
       id: string; k: number; extraExchangeable: number; hasVinyl: boolean; zeroHAtoms: Record<string, number>;
-      groups: {observationId: string; shiftClasses: string[]; hTotal: number; atomCount: number; hPerAtom: number; element: string; aromatic: boolean; alkene: boolean; exchangeable: boolean; equivalent: boolean; singletRule: boolean}[];
+      groups: {observationId: string; shiftClasses: string[]; hTotal: number; atomCount: number; hPerAtom: number; element: string; aromatic: boolean; alkene: boolean; exchangeable: boolean; equivalent: boolean; singletRule: boolean; /** v1.4.5: the merge of these two observations (two 1H signals read as one CH2 group) */ dtPair?: [string, string]}[];
       rings: {templateId: string; ch: number; patterns: number}[];
     }[];
   } | null;

@@ -20,6 +20,7 @@ pnpm test
 pnpm build
 NODE_ENV=production pnpm start
 pnpm test:e2e
+pnpm test:rank-regression   # 發佈前名次回歸（約 4.5 分鐘，不在 pnpm test 裡；何時跑、結果有變怎麼辦：docs/RANK_REGRESSION.md）
 ```
 
 Windows PowerShell 正式啟動：先設定 `$env:NODE_ENV='production'`，再執行 `pnpm start`。E2E 自動啟動正式伺服器並使用已安裝的桌面 Chrome。部署驗證可設定 `E2E_BASE_URL` 為實際 HTTPS 網址。

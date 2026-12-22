@@ -1,7 +1,7 @@
 {
   "name": "specreader-v1",
   "private": true,
-  "version": "1.4.4",
+  "version": "1.4.5",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=1",
     "test:e2e": "playwright test",
+    "test:rank-regression": "vitest run -c vitest.rank-regression.config.ts --maxWorkers=8",
     "validate": "node scripts/check-phase.mjs current",
     "prebuild": "node scripts/prepare-assets.mjs",
     "predev": "node scripts/prepare-assets.mjs",

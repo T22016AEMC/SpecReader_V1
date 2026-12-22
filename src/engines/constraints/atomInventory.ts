@@ -1,7 +1,7 @@
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
 import {classifySignal, NO_IR, type H1Signal, type IrAldehydeContext} from './shiftClasses';
-import {v131ReadingLineActive, v140AlkeneActive, v140CoverageActive} from '../composition/planningGate';
+import {v131ReadingLineActive, v140AlkeneActive, v140CoverageActive, v145DiastereotopicActive} from '../composition/planningGate';
 import {V12_CONFIG, type Hybrid, type RingTemplateDef, type ShiftClassId} from './v12Config';
 
 export type {H1Signal, IrAldehydeContext} from './shiftClasses';
@@ -30,6 +30,8 @@ export interface InventoryGroup {
   singletNoHNeighbors: boolean;
   /** The atoms of this signal must be topologically equivalent (D2: not for m / unresolved / broad signals). */
   equivalent: boolean;
+  /** v1.4.5: this group is the merge of two 1H signals (the two hydrogens of each CH2 sit in different signals): every atom must be a CH2 that passes the diastereotopic replacement test (leaf stage 'diastereotopic'). */
+  dtPair?: [string, string];
 }
 /** One ring (or fused ring system) with `ch` aromatic CH positions and every substitution pattern of those positions (up to the template symmetry). */
 export interface RingInstancePlan {
@@ -208,6 +210,8 @@ interface Option {
   /** v1.2.3: some match was an ordinary (not alkene, not deferred) class / some match was a deferred ester / acetal class. */
   plainClass?: boolean;
   deferredClass?: boolean;
+  /** v1.4.5: the option of a merged diastereotopic signal. */
+  dtPair?: [string, string];
   rank: number;
 }
 
@@ -220,8 +224,14 @@ const isRelaxed = (s: H1Signal): boolean =>
  * the inventory is built once more with the pair merged into a single signal (integral sum, mean shift) and its alternatives are appended (ids prefixed "gp:", note GEMINAL_VINYL_PAIR). Flag off = the function below.
  */
 export function buildAtomInventory(input: AtomInventoryInput): AtomInventoryResult {
+  const withVinyl = buildWithVinylPairs(input);
+  return v145DiastereotopicActive() ? addDiastereotopicReadings(input, withVinyl.result, withVinyl.used) : withVinyl.result;
+}
+
+/** The v1.4.0 reading of the paragraph above; `used` = the observation ids merged into a =CH2 pair (the v1.4.5 pairing leaves them alone). */
+function buildWithVinylPairs(input: AtomInventoryInput): {result: AtomInventoryResult; used: Set<string>} {
   const base = buildAtomInventoryCore(input);
-  if (!v140AlkeneActive()) return base;
+  if (!v140AlkeneActive()) return {result: base, used: new Set()};
   const G = V12_CONFIG.geminalVinylPair, sig = input.signals.filter(s => !s.optional);
   const eligible = (s: H1Signal) => !s.broad && !s.exchangeable && s.relativeIntegral !== null && s.relativeIntegral > 0 && s.shiftPpm >= G.windowPpm[0] && s.shiftPpm <= G.windowPpm[1] && s.multiplicity !== null && G.multiplicities.includes(s.multiplicity);
   const pairs: [H1Signal, H1Signal][] = [], used = new Set<string>();
@@ -231,17 +241,84 @@ export function buildAtomInventory(input: AtomInventoryInput): AtomInventoryResu
     if (eligible(a) && eligible(b) && Math.abs(a.shiftPpm - b.shiftPpm) <= G.maxDeltaPpm && Math.abs(a.relativeIntegral! - b.relativeIntegral!) <= 0.15 * Math.max(a.relativeIntegral!, b.relativeIntegral!)) cand.push([Math.abs(a.shiftPpm - b.shiftPpm), a, b]);
   }
   for (const [, a, b] of cand.sort((x, y) => x[0] - y[0])) if (!used.has(a.observationId) && !used.has(b.observationId)) { pairs.push([a, b]); used.add(a.observationId); used.add(b.observationId); }
-  if (!pairs.length) return base;
+  if (!pairs.length) return {result: base, used: new Set()};
   const drop = new Set(pairs.map(([, b]) => b.observationId));
   const merged: H1Signal[] = input.signals.filter(s => !drop.has(s.observationId)).map(s => {
     const p = pairs.find(([a]) => a.observationId === s.observationId);
     return p ? {...s, shiftPpm: Number(((p[0].shiftPpm + p[1].shiftPpm) / 2).toFixed(3)), relativeIntegral: p[0].relativeIntegral! + p[1].relativeIntegral!, multiplicity: 'm'} : s;
   });
   const alt = buildAtomInventoryCore({...input, signals: merged});
-  if (alt.status !== 'BUILT' || !alt.alternatives.length) return base;
+  if (alt.status !== 'BUILT' || !alt.alternatives.length) return {result: base, used: new Set()};
   const note = `GEMINAL_VINYL_PAIR：${pairs.map(([a, b]) => `${a.observationId}＋${b.observationId}`).join('、')} 讀成同一個 =CH2 碳（兩個 1H）`;
   const extra = alt.alternatives.map(x => ({...x, id: `gp:${x.id}`, notes: [...x.notes, note]}));
-  return {...base, status: 'BUILT', reason: null, alternatives: [...base.alternatives, ...extra], kCombinations: base.kCombinations.length ? base.kCombinations : alt.kCombinations, ratioSum: base.ratioSum ?? alt.ratioSum, signals: base.signals.length ? base.signals : alt.signals, truncated: base.truncated || alt.truncated, incompleteReasons: [...new Set([...base.incompleteReasons, ...alt.incompleteReasons])], voided: base.voided};
+  return {used, result: {...base, status: 'BUILT', reason: null, alternatives: [...base.alternatives, ...extra], kCombinations: base.kCombinations.length ? base.kCombinations : alt.kCombinations, ratioSum: base.ratioSum ?? alt.ratioSum, signals: base.signals.length ? base.signals : alt.signals, truncated: base.truncated || alt.truncated, incompleteReasons: [...new Set([...base.incompleteReasons, ...alt.incompleteReasons])], voided: base.voided}};
+}
+
+/**
+ * v1.4.5 (V12_CONFIG.v145.diastereotopic): two 1H signals that can be the two hydrogens of CH2 carbons with diastereotopic H are also read as ONE signal (docs/V145_DIASTEREOTOPIC_DESIGN.md, observation side O1-O4).
+ * Pairs: greedy by smallest |delta shift|, a signal is used once, not a signal of a =CH2 pair; at most v145.pMax pairs are used. Variants: every non-empty subset of the chosen pairs (all pairs first).
+ * For each variant the inventory is built again with the pairs merged (integral sum, mean shift, multiplicity m, only CH2 readings in the shared sp3 classes) and its alternatives are appended after everything else
+ * (ids "dt:<pairs>:<id>", note DIASTEREOTOPIC_PAIR), at most v145.extraAlternativesMax of them. The reading without the merge is never removed. The structure side (every merged CH2 passes the replacement test) is a leaf check.
+ */
+function addDiastereotopicReadings(input: AtomInventoryInput, base: AtomInventoryResult, vinylUsed: Set<string>): AtomInventoryResult {
+  const D = V12_CONFIG.v145, sig = input.signals.filter(s => !s.optional);
+  if (sig.length < 2 || sig.some(s => !(s.relativeIntegral !== null && s.relativeIntegral > 0))) return base;
+  const ctx = classifyContextOf(input);
+  const sp3Classes = (s: H1Signal): string[] => classifySignal(s, ctx).matches.filter(m => !m.def.exchangeable && m.def.hybrid === 'SP3' && (m.hPerAtom ?? m.def.hPerAtom).includes(2)).map(m => m.def.id);
+  const eligible = (s: H1Signal) => !s.broad && !s.exchangeable && !vinylUsed.has(s.observationId) && s.shiftPpm >= D.windowPpm[0] && s.shiftPpm <= D.windowPpm[1] && s.multiplicity !== null && D.multiplicities.includes(s.multiplicity);
+  const classes = new Map<string, string[]>();
+  for (const s of sig) if (eligible(s)) { const c = sp3Classes(s); if (c.length) classes.set(s.observationId, c); }
+  const cand: {d: number; a: H1Signal; b: H1Signal; shared: string[]}[] = [];
+  for (let i = 0; i < sig.length; i++) for (let j = i + 1; j < sig.length; j++) {
+    const a = sig[i], b = sig[j], ca = classes.get(a.observationId), cb = classes.get(b.observationId);
+    if (!ca || !cb) continue;
+    const shared = ca.filter(c => cb.includes(c));
+    const d = Math.abs(a.shiftPpm - b.shiftPpm);
+    if (shared.length && d <= D.deltaMaxPpm && Math.abs(a.relativeIntegral! - b.relativeIntegral!) <= D.integralTolerance * Math.max(a.relativeIntegral!, b.relativeIntegral!)) cand.push({d, a, b, shared});
+  }
+  if (!cand.length) return base;
+  const used = new Set<string>(), chosen: typeof cand = [];
+  let capped = false;
+  for (const c of cand.sort((x, y) => x.d - y.d)) {
+    if (used.has(c.a.observationId) || used.has(c.b.observationId)) continue;
+    if (chosen.length >= D.pMax) { capped = true; continue; }
+    chosen.push(c); used.add(c.a.observationId); used.add(c.b.observationId);
+  }
+  const subsets: typeof cand[] = [];
+  for (let mask = (1 << chosen.length) - 1; mask >= 1; mask--) subsets.push(chosen.filter((_, i) => mask & (1 << i)));
+  subsets.sort((x, y) => y.length - x.length);
+  const extra: InventoryAlternative[] = [];
+  let sigs = base.signals, kc = base.kCombinations, ratioSum = base.ratioSum, truncated = base.truncated;
+  const reasons = new Set(base.incompleteReasons);
+  for (const sub of subsets) {
+    const drop = new Set(sub.map(p => p.b.observationId));
+    const merged: H1Signal[] = input.signals.filter(s => !drop.has(s.observationId)).map(s => {
+      const p = sub.find(x => x.a.observationId === s.observationId);
+      return p ? {...s, shiftPpm: Number(((p.a.shiftPpm + p.b.shiftPpm) / 2).toFixed(3)), relativeIntegral: p.a.relativeIntegral! + p.b.relativeIntegral!, multiplicity: 'm', dt: {observationIds: [p.a.observationId, p.b.observationId] as [string, string], classes: p.shared}} : s;
+    });
+    const alt = buildAtomInventoryCore({...input, signals: merged});
+    if (alt.status !== 'BUILT' || !alt.alternatives.length) continue;
+    const label = sub.map(p => `${p.a.observationId}+${p.b.observationId}`).join(',');
+    const note = `DIASTEREOTOPIC_PAIR：${sub.map(p => `${p.a.observationId}＋${p.b.observationId}`).join('、')} 讀成同一組 CH2（兩個 H 分在兩個訊號；每個 CH2 要通過非對映異位的替換測試）`;
+    const capNote = capped ? [`DIASTEREOTOPIC_PAIR_CAPPED：配對超過 ${D.pMax} 對，只使用 Δδ 最小的 ${D.pMax} 對`] : [];
+    for (const x of alt.alternatives) extra.push({...x, id: `dt:${label}:${x.id}`, notes: [...x.notes, note, ...capNote]});
+    if (!sigs.length) sigs = alt.signals;
+    if (!kc.length) kc = alt.kCombinations;
+    ratioSum = ratioSum ?? alt.ratioSum;
+    truncated = truncated || alt.truncated;
+    for (const r of alt.incompleteReasons) reasons.add(r);
+  }
+  if (!extra.length) return base;
+  const kept = extra.slice(0, D.extraAlternativesMax);
+  if (kept.length < extra.length) { truncated = true; reasons.add('INVENTORY_ALTERNATIVES_TRUNCATED'); }
+  return {...base, status: 'BUILT', reason: null, alternatives: [...base.alternatives, ...kept], kCombinations: kc, ratioSum, signals: sigs, truncated, incompleteReasons: [...reasons], voided: base.voided};
+}
+
+/** The classification context of an inventory input (shared by the core and the v1.4.5 pairing). */
+function classifyContextOf(input: AtomInventoryInput): Parameters<typeof classifySignal>[1] {
+  const formulaElements = new Set(Object.entries(input.formula).filter(([, n]) => n > 0).map(([e]) => e));
+  const ir = input.ir ?? NO_IR;
+  return {solvent: input.solvent, formulaElements, nitrogenAllowed: Boolean(input.nitrogenAllowed), ir, vinylWindows: input.vinylWindows, ...(input.esterMethine ? {esterMethine: true, oxygenCount: input.formula.O ?? 0, ...(input.esterPlainOnly ? {esterPlainOnly: true} : {})} : {})};
 }
 
 function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult {
@@ -277,7 +354,7 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
   const bump = (kind: VoidKind, reason: string) => { const key = `${kind}|${reason}`; const old = voided.get(key); if (old) old.count++; else voided.set(key, {kind, reason, count: 1}); };
   const result: AtomInventoryResult = {...base, status: 'BUILT', kCombinations, ratioSum: S, signals: []};
   const classNotes: string[] = [];
-  const classified = signals.map(s => { const c = classifySignal(s, {solvent: input.solvent, formulaElements, nitrogenAllowed, ir, vinylWindows: input.vinylWindows, ...(input.esterMethine ? {esterMethine: true, oxygenCount: input.formula.O ?? 0, ...(input.esterPlainOnly ? {esterPlainOnly: true} : {})} : {})}); classNotes.push(...c.notes); return c; });
+  const classified = signals.map(s => { const c = classifySignal(s, classifyContextOf(input)); classNotes.push(...c.notes); return c; });
   const singletClean = signals.map((s, i) => s.multiplicity === 's' && !s.broad && signals.every((o, j) => j === i || Math.abs(o.shiftPpm - s.shiftPpm) > cfg.singletOverlapPpm));
   signals.forEach((s, i) => result.signals.push({
     observationId: s.observationId, shiftPpm: s.shiftPpm, relativeIntegral: s.relativeIntegral, ratio: ratio[i], multiplicity: s.multiplicity, broad: s.broad,
@@ -314,8 +391,11 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
     for (let i = 0; i < signals.length && !dead; i++) {
       const n = k * rr[i];
       const merged = new Map<string, Option>();
+      const dt = signals[i].dt;
       for (const m of classified[i].matches) {
         const def = m.def;
+        // v1.4.5: a merged diastereotopic signal is only a CH2 reading: carbon, two H per atom, one of the sp3 classes both signals share.
+        if (dt && (def.exchangeable || def.hybrid !== 'SP3' || !dt.classes.includes(def.id))) continue;
         if (def.id === 'ARO_CH' || def.id === 'ARO_CH_NALPHA') {
           const key = 'C|1|ar';
           const o = merged.get(key);
@@ -325,11 +405,12 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
         const elements: ('C' | 'O' | 'N' | 'S')[] = def.exchangeable ? exchangeElements() : ['C'];
         for (const element of elements) for (const h of m.hPerAtom ?? def.hPerAtom) {
           if (n % h !== 0) continue;
+          if (dt && h !== 2) continue;
           const key = `${element}|${h}|${def.exchangeable ? 'x' : 'c'}`;
           const o = merged.get(key);
           const flagPlain = def.id !== 'VINYL_CH' && !m.deferred, flagDeferred = Boolean(m.deferred);
           if (o) { if (!o.classIds.includes(def.id)) o.classIds.push(def.id); if (flagPlain) o.plainClass = true; if (flagDeferred) o.deferredClass = true; }
-          else merged.set(key, {classIds: [def.id], element, hPerAtom: h, atomCount: n / h, aromatic: false, hybrid: def.hybrid, exchangeable: def.exchangeable, alkene: false, rank: 0, ...(flagPlain ? {plainClass: true} : {}), ...(flagDeferred ? {deferredClass: true} : {})});
+          else merged.set(key, {classIds: [def.id], element, hPerAtom: h, atomCount: n / h, aromatic: false, hybrid: def.hybrid, exchangeable: def.exchangeable, alkene: false, rank: 0, ...(flagPlain ? {plainClass: true} : {}), ...(flagDeferred ? {deferredClass: true} : {}), ...(dt ? {dtPair: dt.observationIds} : {})});
         }
       }
       // A broad (or user-marked exchangeable) signal is read as OH/NH first; otherwise the class order of the table decides.
@@ -417,7 +498,7 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
         const groups: InventoryGroup[] = combo.map((o, i) => ({
           groupId: `g${i + 1}`, observationId: signals[i].observationId, shiftClass: o.classIds[0], shiftClasses: [...o.classIds], hTotal: k * rr[i], atomCount: o.atomCount, hPerAtom: o.hPerAtom,
           element: o.element, hybrid: o.hybrid, exchangeable: o.exchangeable, aromatic: o.aromatic, alkene: o.alkene, ...(o.deferred ? {deferred: true} : {}),
-          singletNoHNeighbors: singletClean[i] && !o.exchangeable && !o.aromatic, equivalent: !isRelaxed(signals[i]),
+          singletNoHNeighbors: singletClean[i] && !o.exchangeable && !o.aromatic, equivalent: !isRelaxed(signals[i]), ...(o.dtPair ? {dtPair: o.dtPair} : {}),
         }));
         const rings: AromaticRingPlan = {
           rings: plan.map(it => { const t = templates[it.tIndex]; const patterns = substitutionPatterns(t, it.ch); return {templateId: t.id, ch: it.ch, substituentPositionPatterns: patterns, substituents: t.peripheral.length - it.ch}; }),

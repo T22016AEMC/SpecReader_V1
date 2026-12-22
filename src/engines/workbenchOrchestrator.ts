@@ -4,6 +4,7 @@ import type {ReasoningPlan,ReasoningTrace} from './reasoning/types';
 import type {DeNovoSearchResult} from './scientificEngines/deNovoGraphSearch';
 import {measureIRBandMorphology} from './scientificEngines/irSignalProcessing';
 import {generationStatus,type GenerationStatus} from './candidateGeneration/generationStatus';
+import {classifyStructureString} from './structureInputKind';
 import {observationSpectrum} from './scientificEngines/observationSemantics';
 import {
   CandidateResult,
@@ -283,12 +284,16 @@ export class WorkbenchOrchestrator {
     selectedModalities: ExtendedSpectrumModality[] = ["IR", "1H_NMR", "13C_NMR", "MS"],
     experimentalSpectraForOptionalComparison: Partial<
       Record<ExtendedSpectrumModality, ExperimentalSpectrumData>
-    > = {}
+    > = {},
+    /** v1.4.5: the type the user chose for a string that could be either (CO, CN ...). Undefined = decide from the text. */
+    inputKind?: "SMILES" | "FORMULA"
   ): {
     parsedStructure: ParsedChemicalStructure | null;
     bidirectionalReport: BidirectionalValidationReport | null;
     modeBReport: ModeBPredictionReport | null;
     errorMessage: string | null;
+    /** v1.4.5: set (to the trimmed text) when the text could be a structure or a formula and no type was chosen; the UI then offers the two buttons. */
+    ambiguousInput?: string | null;
   } {
     const trimmed = (structureInput || "").trim();
     if (!trimmed) {
@@ -301,7 +306,21 @@ export class WorkbenchOrchestrator {
       };
     }
 
-    const parsedStructure = ChemistryEngine.parseStructureInput(trimmed);
+    if (!inputKind && classifyStructureString(trimmed).kind === "AMBIGUOUS") {
+      return {
+        parsedStructure: null,
+        bidirectionalReport: null,
+        modeBReport: null,
+        errorMessage: "無法判斷這是結構還是分子式",
+        ambiguousInput: trimmed,
+      };
+    }
+    const parsedStructure =
+      inputKind === "SMILES"
+        ? ChemistryEngine.parseStructureInput(trimmed, "SMILES")
+        : inputKind === "FORMULA"
+          ? ChemistryEngine.parseStructureInput({ formula: trimmed })
+          : ChemistryEngine.parseStructureText(trimmed);
     if (
       parsedStructure.parseFailed ||
       parsedStructure.isValid === false ||

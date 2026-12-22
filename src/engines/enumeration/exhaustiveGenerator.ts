@@ -191,9 +191,9 @@ const fmtInv = (inv: ReturnType<typeof buildAtomInventory>, patternSets: number,
   status: inv.status, reason: inv.reason, alternatives: inv.alternatives.length, truncated: inv.truncated, patternSets, patternTruncated, incompleteReasons: [...inv.incompleteReasons], ratioSum: inv.ratioSum,
   combinations: inv.kCombinations.map(c => ({k: c.k, extraExchangeable: c.extraExchangeable, ratio: c.ratio})),
   signals: inv.signals.map(x => ({...x, classes: [...x.classes], ...(x.readableClasses ? {readableClasses: [...x.readableClasses]} : {})})), voided: inv.voided, aromaticLimited: inv.aromaticLimited,
-  alternativesPreview: inv.alternatives.slice(0, 6).map(a => ({
+  alternativesPreview: [...inv.alternatives.slice(0, 6), ...inv.alternatives.slice(6).filter(a => a.id.startsWith('dt:')).slice(0, 2)].map(a => ({
     id: a.id, k: a.k, extraExchangeable: a.extraExchangeable, hasVinyl: a.hasVinyl, zeroHAtoms: {...a.zeroHAtoms},
-    groups: a.groups.map(g => ({observationId: g.observationId, shiftClasses: [...g.shiftClasses], hTotal: g.hTotal, atomCount: g.atomCount, hPerAtom: g.hPerAtom, element: g.element, aromatic: g.aromatic, alkene: g.alkene, exchangeable: g.exchangeable, equivalent: g.equivalent, singletRule: g.singletNoHNeighbors})),
+    groups: a.groups.map(g => ({observationId: g.observationId, shiftClasses: [...g.shiftClasses], hTotal: g.hTotal, atomCount: g.atomCount, hPerAtom: g.hPerAtom, element: g.element, aromatic: g.aromatic, alkene: g.alkene, exchangeable: g.exchangeable, equivalent: g.equivalent, singletRule: g.singletNoHNeighbors, ...(g.dtPair ? {dtPair: [...g.dtPair] as [string, string]} : {})})),
     rings: a.rings.rings.map(r => ({templateId: r.templateId, ch: r.ch, patterns: r.substituentPositionPatterns.length})),
   })),
 });
@@ -375,7 +375,7 @@ function addRejected(a: RejectionStats, b: RejectionStats): RejectionStats {
   if (a.v12 || b.v12) {
     const z: NonNullable<RejectionStats['v12']> = {aromaticFailed: 0, requiredFailed: 0, equivalenceFailed: 0, alkeneFailed: 0};
     const x = a.v12 ?? z, y = b.v12 ?? z;
-    out.v12 = {aromaticFailed: x.aromaticFailed + y.aromaticFailed, requiredFailed: x.requiredFailed + y.requiredFailed, equivalenceFailed: x.equivalenceFailed + y.equivalenceFailed, alkeneFailed: x.alkeneFailed + y.alkeneFailed,
+    out.v12 = {aromaticFailed: x.aromaticFailed + y.aromaticFailed, requiredFailed: x.requiredFailed + y.requiredFailed, equivalenceFailed: x.equivalenceFailed + y.equivalenceFailed, alkeneFailed: x.alkeneFailed + y.alkeneFailed, ...((x.diastereotopicFailed || y.diastereotopicFailed) ? {diastereotopicFailed: (x.diastereotopicFailed ?? 0) + (y.diastereotopicFailed ?? 0)} : {}),
       ...(x.forbiddenById || y.forbiddenById ? {forbiddenById: add(x.forbiddenById, y.forbiddenById)} : {}), ...(x.requiredById || y.requiredById ? {requiredById: add(x.requiredById, y.requiredById)} : {})};
   }
   return out;
