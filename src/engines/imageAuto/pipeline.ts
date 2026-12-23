@@ -43,7 +43,9 @@ export async function analyzeSpectrumImage(img: PixelImage, options: AnalyzeOpti
   let frame = detectPlotFrame(img, ink);
   let frameFromUser = false;
   if (options.frame) {
-    frame = {...options.frame, found: {bottom: true, left: true, right: true, top: true}, status: 'DETECTED'};
+    // v1.4.8: a frame drawn around the whole picture (numbers included) means "look in here": the plot frame found inside it is used. The numbers are read below the frame, so a frame that reaches the bottom would leave nothing to read.
+    const o = options.frame, d = frame, inside = d.status === 'DETECTED' && d.left >= o.left - 3 && d.right <= o.right + 3 && d.bottom < o.bottom - Math.max(8, img.height * 0.02) && d.bottom > (o.top + o.bottom) / 2;
+    if (!inside) frame = {...options.frame, found: {bottom: true, left: true, right: true, top: true}, status: 'DETECTED'};
     frameFromUser = true;
   }
   const t1 = now();

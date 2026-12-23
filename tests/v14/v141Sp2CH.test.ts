@@ -4,6 +4,9 @@ import {irBandMatch, irCandidateBands} from '../../src/engines/scientificEngines
 import {REAL_STRUCTURE_PANEL} from '../fixtures/v140/realStructurePanel';
 import {irProbe, setV141} from '../helpers/v141Probe';
 import type {SpectralPeak} from '../../src/types/spectrum';
+import {V12_CONFIG as PINNED_CONFIG} from '../../src/engines/constraints/v12Config';
+// v1.4.8: this file records the numbers of an older version, so the rules of v1.4.8 are off here (they have their own tests: v148Rules.test.ts).
+PINNED_CONFIG.useV148 = false;
 
 // v1.4.1 stop 18 (2): ir.sp2CH. A 3000-3100 band for sp2 C-H (aromatic, alkene, epoxide and cyclopropane C-H, and - since stop 19 - C-H on a carbon with two or more Cl / Br: CHCl3, CH2Cl2, CHBr3, CH2Br2, CH3-CHCl2) and a one-sided narrowing of the upper edge of the aliphatic C-H band
 // (uncertainty 20 -> 8 above 3000 cm-1). Ranges textbook-style, UNCALIBRATED; the +-10 and the 8 are engineering judgement. Probes are hand-written textbook positions, not measured spectra.

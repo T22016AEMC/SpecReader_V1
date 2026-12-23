@@ -2,6 +2,7 @@ import type {ExperimentalSpectrumData,IRFunctionalGroupFinding,SpectralPeak} fro
 import {graphChemicalFeatures} from './graphChemicalFeatures';
 import {matchesSMARTS,matchingSMARTS} from './rdkitAdapter';
 import {V12_CONFIG} from '../constraints/v12Config';
+import {v148Active} from '../constraints/v148Gate';
 import {irRangeCovered} from './irSignalProcessing';
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {v123AmideRingReadingActive,v130OvertoneActive,v132MultiBandActive,v132WindowsActive,v141IRActive,v141RingCarbonylActive,v141Sp2CHActive,v141AlkylBendActive,v141EsterCOActive,v142IRActive,v142AlkeneOOPActive} from '../composition/planningGate';
@@ -143,6 +144,7 @@ export function irBandMatch(k:IRBandKnowledge,p:SpectralPeak,peaks:SpectralPeak[
  if(k.id==='nitro-symmetric'&&v132MultiBandActive()&&v132WindowsActive()&&p.x>COMPOSITION_CONFIG.windowsV132.nitroAromaticSymMaxCm1&&!peaks.some(q=>q.id!==p.id&&inRange(q.x,[COMPOSITION_CONFIG.windowsV132.nitroAliphaticAsymMinCm1,1570])))score=0;
  // v1.3.0 (E): an anhydride reading needs the coupled pair of strong C=O bands (about 1820 and 1750); a single band does not give it full credit.
  if((k.id==='anhydride'||k.id==='anhydride-lower')&&v130OvertoneActive()&&!hasAnhydridePair(peaks))score*=.3;
+ if(k.id==='aro-ch-ip'){const top=Math.max(0,...peaks.filter(q=>q.intensityKnown!==false).map(q=>q.y));if(p.intensityKnown!==false&&top>0&&p.y/top>=V12_CONFIG.aromaticInPlane.strongRelative)score*=V12_CONFIG.aromaticInPlane.strongFactor;}
  return Math.max(0,Math.min(1,score));
 }
 /**
@@ -182,10 +184,14 @@ const V141_GROUPS:{active:()=>boolean;bands:IRBandKnowledge[]}[]=[
  {active:v141AlkylBendActive,bands:V141_ALKYL_BANDS},
  {active:v141EsterCOActive,bands:V141_ESTER_BANDS},
 ];
+/** v1.4.8: see V12_CONFIG.aromaticInPlane (textbook range, not calibrated; candidate score only). */
+const V148_BANDS:IRBandKnowledge[]=[
+ band('aro-ch-ip','Aromatic','芳環 C–H 面內彎曲','1000–1290 的弱至中等指紋帶（未經校準）',V12_CONFIG.aromaticInPlane.range,'',{intensity:'medium',smarts:'[cH]'}),
+];
 /** The v1.4.1 bands a candidate gets (empty when useV141IR or the group is off, or RDKit is not available). */
 export function v141CandidateBands(smiles:string):IRBandKnowledge[]{
  if(!v141IRActive())return [];
- const bands=V141_GROUPS.filter(g=>g.active()).flatMap(g=>g.bands);
+ const bands=[...V141_GROUPS.filter(g=>g.active()).flatMap(g=>g.bands),...(v148Active()?V148_BANDS:[])];
  if(!bands.length)return [];
  const hits=matchingSMARTS(smiles,bands.map(b=>b.smarts!))??[];
  return hits.map(i=>({...bands[i],uncertainty:V12_CONFIG.v141IR.bandUncertaintyCm1}));

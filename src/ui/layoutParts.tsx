@@ -73,6 +73,7 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
   const spectra = p.modalities.length > 0 ? p.modalities.join('、') : '尚無';
   const formulaInput = (
     <div className="flex items-center gap-1.5">
+      <span aria-hidden="true" className="w-12 shrink-0 text-xs font-semibold text-slate-300">分子式</span>
       <input
         type="text"
         value={p.formula}
@@ -92,6 +93,7 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
   const weightInput = (
     <div className="min-w-0">
       <div className="flex items-center gap-1.5">
+        <span aria-hidden="true" className="w-12 shrink-0 text-xs font-semibold text-slate-300">分子量</span>
         <input
           type="text"
           inputMode="decimal"

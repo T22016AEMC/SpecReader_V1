@@ -2,6 +2,7 @@ import {v146Active} from '../constraints/v146Gate';
 import {v140AlkeneActive, v140Calibration2Active, v140CoverageActive, v140OxygenActive, v140Round3Active, v140SolventActive, v145DiastereotopicActive} from '../composition/planningGate';
 import {annotateDiastereotopic} from './diastereotopicReading';
 import {V12_CONFIG} from '../constraints/v12Config';
+import {v148Active} from '../constraints/v148Gate';
 import {applySolventClasses} from './h1SolventRules';
 import {applyAdditiveH1} from './h1AdditiveRules';
 import {applyCoverageH1} from './h1CoverageRules';
@@ -2581,7 +2582,7 @@ class BaseEnvironmentPredictor {
                 } else if (betaAtom.isAromatic) {
                   corrections.push({
                     termName: "β-Aryl Shift",
-                    deltaPpm: +0.25,
+                    deltaPpm: v148Active() && atom.totalHydrogens === 3 ? V12_CONFIG.methylNearAryl.betaAryl : +0.25,
                     reasonZh: "β-位芳環效應微調",
                     applicableCondition: "β-Aryl",
                     dataNature: "EMPIRICAL_INCREMENT_MODEL",

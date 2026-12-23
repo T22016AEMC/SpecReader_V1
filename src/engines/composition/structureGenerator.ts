@@ -12,6 +12,7 @@ import {V12_CONFIG} from '../constraints/v12Config';
 import type {EnumerationDiagnostics,EnumerationRunDiagnostic,IncompleteReason,RejectionStats} from '../enumeration/types';
 import type {PlausibilityEvidence} from '../scientificEngines/structurePlausibility';
 import {v147Active} from '../constraints/v147Gate';
+import {canonicalizeMolecule} from '../scientificEngines/rdkitAdapter';
 import type {V12Evidence} from '../constraints/v12Evidence';
 
 export interface StructureGenerationBudget {
@@ -104,6 +105,12 @@ export interface CompositionSearchOutcome {
  mode:'USER_FORMULA'|'COMPOSITION_HYPOTHESES'|'NO_FORMULA';
  note:string|null;
 }
+/** v1.4.8: the triazines built for a formula (azineCandidates.ts) join the enumerated structures; they get the same scoring. */
+const withBuilt=(h:CompositionHypothesis|null,search:DeNovoSearchResult):DeNovoSearchResult=>{
+ if(!h?.azine?.length)return search;
+ const built=h.azine.map(s=>canonicalizeMolecule(s)).filter(c=>c.valid&&!search.smiles.includes(c.canonical)).map(c=>c.canonical);
+ return built.length?{...search,smiles:[...new Set(built),...search.smiles]}:search;
+};
 /** v1.4.7: what to add when no formula can be derived (also shown on the page). */
 export function missingDataText(e:V12Evidence):string {
  const h=e.observations.filter(o=>o.modality==='1H_NMR'&&!o.optional),without=h.filter(o=>!(o.relativeIntegral!==null&&o.relativeIntegral>0));
@@ -132,7 +139,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
  /** Scoring cap (P1b): only for runs the enumerator produced; the rest is kept, listed and not scored. */
  const capSearch=(search:DeNovoSearchResult):DeNovoSearchResult=>{
   if(!search.enumeration?.used)return search;
-  const cap=capScored(search.smiles,{h1:args.hints.observedH1Signals,c13:args.hints.observedC13Signals},ENUM.analysis.maxScoredCandidates,args.plausibility,(args.constraintEvidence?.observations??[]).filter(o=>o.modality==='IR').map(o=>o.value));
+  const cap=capScored(search.smiles,{h1:args.hints.observedH1Signals,c13:args.hints.observedC13Signals},ENUM.analysis.maxScoredCandidates,args.plausibility,(args.constraintEvidence?.observations??[]).filter(o=>o.modality==='IR').map(o=>o.value),Boolean(args.constraintEvidence?.azine));
   const og=search.enumeration.origins;
   const origins=og?Object.fromEntries(cap.scored.filter(s=>og[s]).map(s=>[s,og[s]])):undefined;
   const enumeration:EnumerationDiagnostics={...search.enumeration,enumerated:search.smiles.length,scored:cap.scored.length,deferred:{count:cap.deferred.length,samples:deferredSamples(cap.deferred),prefilter:cap.prefilter},...(origins?{origins}:{})};
@@ -140,7 +147,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
  };
  const single=async(formula:string|undefined,h:CompositionHypothesis|null,mode:CompositionSearchOutcome['mode'],note:string|null):Promise<CompositionSearchOutcome>=>{
   const prepared=prepareSymmetry(h,formula,args.hints);
-  const search=capSearch(await generator.generateStructures({formula,hints:prepared.hints,budget,unprepared:args.hints,symmetryMultiple:h?.symmetryMultiple??null,plausibility:args.plausibility,enumerationBudget:eBudget,sharedPool:args.sharedPool,constraintEvidence:args.constraintEvidence}));
+  const search=capSearch(withBuilt(h,await generator.generateStructures({formula,hints:prepared.hints,budget,unprepared:args.hints,symmetryMultiple:h?.symmetryMultiple??null,plausibility:args.plausibility,enumerationBudget:eBudget,sharedPool:args.sharedPool,constraintEvidence:args.constraintEvidence})));
   if(h)search.formulaSources=Object.fromEntries(search.smiles.map(s=>[s,[h.id]]));
   const run=finishRun({hypothesisId:h?.id??null,formula,maxStates:budget.maxStates,timeMs:budget.timeMs,visited:search.visited,elapsedMs:search.elapsedMs??0,termination:search.termination,candidates:search.smiles.length,symmetry:prepared.symmetry,diagnostic:null},search);
   return {search,mode,note:[note,run.diagnostic].filter(Boolean).join('；')||null,runs:[run]};
@@ -238,7 +245,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
   const runs:CompositionSearchRun[]=[],enumRuns:EnumerationRunDiagnostic[]=[],originsAcc:NonNullable<EnumerationDiagnostics['origins']>={};
   const merged:DeNovoSearchResult={smiles:[],status:'BOUNDED',visited:0,note:'',termination:'GRAMMAR_EXHAUSTED',complete:true,partialHypotheses:[],rejectedByComposition:0,derivations:{},formulaSources:{},elapsedMs:0,frontierPeak:0};
   for(const e of entries){
-   const search=e.search;if(!search)continue;
+   const search=e.search&&withBuilt(e.h,e.search);if(!search)continue;
    const h=e.h;h.searched=true;h.searchPlan={status:e.round2?'ROUND_2':'ROUND_1',order:e.p.order,dbe:e.p.dbe,...(e.round2State?{round2:e.round2State}:{}),...(e.round2Grade?{round2Grade:e.round2Grade}:{})};
    const ev=search.enumeration?.runs[0];
    if(ev){enumRuns.push(...search.enumeration!.runs);Object.assign(originsAcc,search.enumeration!.origins);}

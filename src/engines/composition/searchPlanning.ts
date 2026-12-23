@@ -1,3 +1,4 @@
+import {v148Active} from '../constraints/v148Gate';
 import {ringTemplateById, v147Active, withBaseRings} from '../constraints/v147Gate';
 import {v146Active} from '../constraints/v146Gate';
 import {buildAtomInventory} from '../constraints/atomInventory';
@@ -279,6 +280,16 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
     const needed = f.dbeNeeded === null ? null : f.dbeNeeded + (oxygenFloor?.strongCarbonyl ? 1 : 0);
     return {...(isSmall ? {small: true} : {}), hypothesis: h, order: 0, feasibility: f, dbe: {dbe: h.dbe, needed, excess: needed === null ? 0 : Math.max(0, h.dbe - needed)}};
   };
+  const azines: PlannedFormula[] = [];
+  if (v148Active()) for (const h of hypotheses.filter(x => x.azine && x.generatorSupported && !chosen.some(c => c.hypothesis.id === x.id)).sort((a, b) => Math.max(0, (oxygenFloor?.floor ?? 0) - oOf(a)) - Math.max(0, (oxygenFloor?.floor ?? 0) - oOf(b)) || tail(a, b))) {
+    // v1.4.8: the triazine formulas (inferComposition), searched like the small ones
+    if (azines.length >= V12_CONFIG.azine.maxNames) break;
+    const f = feasibility(h.formula, evidence);
+    checked++; ms += f.ms;
+    if (f.feasible) azines.push(planned(h, f, true));
+    else mark(h, 'H1_INFEASIBLE', `¹H 清單不可行：${f.reason}`);
+  }
+  small.push(...azines);
   if (v147Active()) {
     // With all rings: the formulas the older templates could not hold (checked in score order, one name per formula).
     const fullCache = new Map<string, Feasibility>();
@@ -291,7 +302,7 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
     }
     small.push(...newRings);
     const heavy = (h: CompositionHypothesis) => Object.entries(h.counts).reduce((t, [e, v]) => t + (e === 'H' ? 0 : v ?? 0), 0);
-    const taken = new Set([...chosen, ...newRings].map(p => p.hypothesis.id));
+    const taken = new Set([...chosen, ...newRings, ...azines].map(p => p.hypothesis.id));
     // With N evidence a C–O band may be a C–N band (aniline 1276, NMP 1299), so the O floor is only what a strong C=O asks for.
     const nitrogenEvidence = Boolean(evidence.nitrogenAllowed);
     const pool = hypotheses.filter(h => h.generatorSupported && !taken.has(h.id) && !demoted(h) && heavy(h) <= P.smallFormulaMaxHeavy)
@@ -301,7 +312,7 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
     const turns = [...new Set(pool.map(kOf))].sort((a, b) => a - b).map(k => pool.filter(h => kOf(h) === k)), queue: CompositionHypothesis[] = [];
     while (turns.some(q => q.length)) for (const q of turns) { const h = q.shift(); if (h) queue.push(h); }
     for (const h of queue) {
-      if (small.length >= P.smallFormulaNames + newRings.length) break;
+      if (small.length >= P.smallFormulaNames + newRings.length + azines.length) break;
       const f = full(h);
       if (!f.feasible) { mark(h, 'H1_INFEASIBLE', `¹H 清單不可行：${f.reason}`); continue; }
       small.push(planned(h, f, true));

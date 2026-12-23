@@ -1,3 +1,5 @@
+import {v148Active} from '../constraints/v148Gate';
+import {groupedMatch} from './h1GroupedMatch';
 import {irCandidateBands,irBandMatch} from './irBandKnowledge';
 import {globalPeakAssignment} from './globalPeakAssignment';
 import {IREngine} from '../irEngine';
@@ -65,7 +67,7 @@ const gaussian=(delta:number,sigma:number)=>Math.exp(-.5*(delta/Math.max(sigma,1
  * candidate (exchangeable ones, signal overlaps and an unconfirmed 1H coverage are discounted), and the number of environments and the
  * non-exchangeable H total are compared. Engineering defaults in V12_CONFIG.scoring; the score remains an uncalibrated compatibility.
  */
-export function bidirectional1H(hObs:ScientificEvidence[],hPred:{shiftPpm:number;integration?:number|null;isExchangeable?:boolean}[],assignment:Map<number,number>,integralScale:number|null,coverageComplete:boolean,unknown?:{count:number;h:number}):ScoreLedgerEntry[]{
+export function bidirectional1H(hObs:ScientificEvidence[],hPred:{shiftPpm:number;integration?:number|null;isExchangeable?:boolean}[],assignment:Map<number,number>,integralScale:number|null,coverageComplete:boolean,unknown?:{count:number;h:number},absorbed?:ReadonlySet<number>):ScoreLedgerEntry[]{
   const SC=V12_CONFIG.scoring,out:ScoreLedgerEntry[]=[];
   const assigned=new Set(assignment.values());
   const hOf=(p:{integration?:number|null})=>p.integration??0;
@@ -74,6 +76,7 @@ export function bidirectional1H(hObs:ScientificEvidence[],hPred:{shiftPpm:number
   let merged=0;
   hPred.forEach((p,j)=>{
     if(assigned.has(j))return;
+    if(absorbed?.has(j)){merged++;return;}
     if(!p.isExchangeable&&integralScale){
       for(const [i,j2] of assignment){
         const q=hPred[j2],v=integralOf(i);
@@ -163,6 +166,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
     return v;
   }));
   if(dtMergedIds.size)hObs.forEach((ev,i)=>{if(dtMergedIds.has(ev.id))hPred.forEach((p,j)=>{if(!p.spinCouplingAnalysis?.isDiastereotopicCh2)hMatrix[i][j]=0;});});   // v1.4.5: a merged signal may only go to a diastereotopic CH2 environment
+  const hBase=hMatrix.map(r=>r.slice());
   const cObsTotal=cObs.reduce((sum,e)=>sum+(e.originalObservedData.relativeIntegral??0),0),cPredTotal=cPred.reduce((sum,e)=>sum+(e.equivalentCarbonCount??1),0);
   const cMatrix=cObs.map(ev=>cPred.map(p=>{let v=gaussian((ev.originalObservedData.position??0)-p.shiftPpm,(p.uncertaintyPpm??8)+3);if(sources['13C_NMR']?.quantitativeCarbonExperiment&&cObsTotal>0&&ev.originalObservedData.relativeIntegral!=null)v*=gaussian(ev.originalObservedData.relativeIntegral/cObsTotal-(p.equivalentCarbonCount??1)/cPredTotal,.15);return v;}));
   let hAssignment=matchOn?new Map<number,number>():globalPeakAssignment(hMatrix);
@@ -182,6 +186,17 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
       if(value!=null&&value>0&&!p.isExchangeable&&(p.integration??0)>0)hMatrix[i][j]*=gaussian(Math.log(value/(integralScale*p.integration!)),.4);
     }
     hAssignment=globalPeakAssignment(hMatrix);
+  }
+  // v1.4.8: several kinds of H in one signal; used only when it explains the table clearly better than the one-to-one pairing
+  let absorbed:ReadonlySet<number>|undefined;
+  if(v148Active()&&!dtMergedIds.size){
+    const isX=(i:number)=>{const j=hAssignment.get(i),o=hObs[i].originalObservedData;return Boolean(j!==undefined&&hPred[j].isExchangeable)||String(o.multiplicity??'').startsWith('br')&&hPred.some(p=>p.isExchangeable);};
+    const g=groupedMatch(hBase,hObs.map((e,i)=>({ppm:e.originalObservedData.position??0,integral:e.originalObservedData.relativeIntegral,label:String(e.originalObservedData.multiplicity??''),exchangeable:isX(i)})),hPred);
+    if(g){
+      const used=new Set(hAssignment.values()),rowsG=[...g.assignment.keys()];
+      const now=rowsG.reduce((t,i)=>{const j=hAssignment.get(i);return t+(j===undefined?0:hMatrix[i][j]);},0)-.5*hPred.filter((p,j)=>!p.isExchangeable&&!used.has(j)).length;
+      if(g.worth>now+V12_CONFIG.groupedMatch.minGain){absorbed=g.absorbed;integralScale=g.scale;for(const [i,j] of g.assignment){hAssignment.set(i,j);hMatrix[i][j]=g.values[i];}}
+    }
   }
   const cAssignment=globalPeakAssignment(cMatrix);
   const irPred=IREngine.predictIRFromStructure(structure).spectrum.peaks;
@@ -237,7 +252,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
     }else if(ev.sourceModality!=='FORMULA'&&ev.sourceModality!=='IR'){const input=sources[ev.sourceModality];if(input?.digitizedFromImage)weight*=.5;if(input?.dataQuality==='LOW')weight*=.5;}
     entries.push({evidenceId:ev.id,observationIds:ev.observationIds,sourceModality:ev.sourceModality,compatibility,weight,contribution:weight*(compatibility??0),method,limitations});
   }
-  if(V12_CONFIG.useV12Constraints&&hObs.length&&hPred.length)entries.push(...bidirectional1H(hObs,hPred,hAssignment,integralScale,sources['1H_NMR']?.observationCoverage==='CONFIRMED_COMPLETE',hInsufficient.length?{count:hInsufficient.length,h:hInsufficient.reduce((s,e)=>s+e.integration,0)}:undefined));
+  if(V12_CONFIG.useV12Constraints&&hObs.length&&hPred.length)entries.push(...bidirectional1H(hObs,hPred,hAssignment,integralScale,sources['1H_NMR']?.observationCoverage==='CONFIRMED_COMPLETE',hInsufficient.length?{count:hInsufficient.length,h:hInsufficient.reduce((s,e)=>s+e.integration,0)}:undefined,absorbed));
   if(sources.IR&&irProcessed){
     // v1.3.0 (G4): the missing-carbonyl item of every carbonyl class; its weight is a share of the sum of this candidate's other IR weights (taken before any deduction item is added).
     const missingCarbonyl=v130CarbonylMissingActive()?carbonylMissingEntries(smiles,sources.IR,irProcessed,entries.filter(e=>e.sourceModality==='IR').reduce((t,e)=>t+e.weight,0)):[];

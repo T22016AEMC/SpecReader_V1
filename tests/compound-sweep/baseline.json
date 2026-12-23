@@ -32,7 +32,7 @@
  "C07": {
   "typed": 1,
   "weight": 1,
-  "untyped": 2
+  "untyped": 1
  },
  "C08": {
   "typed": 1,
@@ -92,7 +92,7 @@
  "C19": {
   "typed": 1,
   "weight": 1,
-  "untyped": 2
+  "untyped": 1
  },
  "C20": {
   "typed": 1,

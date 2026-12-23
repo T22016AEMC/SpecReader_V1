@@ -236,6 +236,28 @@ export const V12_CONFIG = {
   useV146: true as boolean,
   /** v1.4.7: total switch of the "find the right formula" rules (extended ring library, ...). DEFAULT ON. Read through v147Active() (v147Gate.ts). false = v1.4.6. */
   useV147: true as boolean,
+  /** v1.4.8 total switch (see v148Gate.ts); false = the behaviour of 1.4.7. */
+  useV148: true as boolean,
+  /** v1.4.8: several kinds of H inside one observed signal (h1GroupedMatch.ts). minGain: the pairing by groups replaces the one-to-one pairing only when it is better by this much (sum of compatibilities, a predicted kind without a signal counts −0.5). */
+  groupedMatch: {freeLabels: ['', 'm', 'multiplet', 'unresolved', 'br', 'br s'] as string[], integralSigmaLn: 0.25, minGain: 0.15},
+  /**
+   * v1.4.8: methyl groups near an aromatic ring were predicted too far upfield, and the error grew with the number of rings (one ring −0.15, two −0.3, three −0.5 ppm), so 4,4'-isopropylidenediphenol lost against alkenes.
+   * betaAryl: CH3–C–Ar, per ring; fitted to the usual textbook shifts of cumene 1.25, tert-butylbenzene 1.32, 1,1-diphenylethane 1.64, 2,2-diphenylpropane 1.67, 1,1,1-triphenylethane 2.17 (was 0.25).
+   * geminalAryl / vicinalAryl: CH3 on a C=C whose own / other carbon carries a ring: α-methylstyrene 2.15, 2,3-diphenyl-2-butene 1.9–2.1; β,β-dimethylstyrene 1.87, 1,1-diphenyl-2-methylpropene 1.80 (was 0). Page numbers not checked.
+   */
+  methylNearAryl: {betaAryl: 0.4, geminalAryl: 0.35, vicinalAryl: 0.12},
+  /** v1.4.8: every aromatic ring with C–H has weak in-plane bending bands at 1000–1290; without them only candidates with a C–O could explain that part of the spectrum. A strong band there is still a C–O (or similar) band. */
+  aromaticInPlane: {range: [1000, 1290] as [number, number], strongRelative: 0.6, strongFactor: 0.3},
+  /**
+   * v1.4.8: a fully substituted 1,3,5-triazine (melamine resins, cyanurates) has no ring H, so only the IR can announce it: the strongest band of the spectrum at 1530–1590 (ring + C–N stretch), a second ring band and the
+   * out-of-plane ring band near 810, while there is no strong C=O and no aromatic 1H. ENGINEERING JUDGEMENT from handbook group frequencies, NOT CALIBRATED.
+   */
+  azine: {
+    mainRange: [1530, 1590] as [number, number], mainMinRelative: 0.85, secondRange: [1410, 1515] as [number, number], outOfPlaneRange: [795, 825] as [number, number],
+    aromaticH1Range: [6.5, 9.5] as [number, number], carbonylRange: [1630, 1850] as [number, number], maxCandidates: 60, maxNames: 40,
+    /** Groups that give a strong band at 1530–1590; a candidate with none of them leaves the strongest band of the spectrum unexplained and loses unexplainedPoints. */
+    explains: ['c1ncncn1', '[n;r6]c-[#7,#8]', '[$([NX3](=O)=O),$([NX3+](=O)[O-])]', '[CX3](=O)-[NX3;H1,H2]'], unexplainedPoints: 12,
+  },
   /** v1.4.7: rare linkages and the points they cost (scientificEngines/oddityPrior.ts). irRange: a band there is the evidence for the linkage and cancels the cost. */
   formylPpm: [7.8, 8.4] as [number, number],
   oddity: {
@@ -259,6 +281,12 @@ export const V12_CONFIG = {
       {smarts: '[CX3;!a]=[CX3;!a]-[NX3;!$(N-C=O);!a]', points: 5, label: '烯胺'},
       {smarts: '[CX3;!a]=[NX2H]', points: 8, label: 'C=N–H 亞胺'},
       {smarts: '[CX3;!a]=[NX2;H0;!a]', points: 3, label: 'C=N 亞胺'},
+    ] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
+    /** v1.4.8: three more (v148Gate). */
+    rulesV148: [
+      {smarts: '[CX3;H1](=[OX1])-[CX3](=[OX1])-[#6]', points: 4, label: 'α-酮醛（乙二醛型）'},
+      {smarts: '[CX3](=[OX1])([OX2H1])[OX2,NX3]', points: 14, label: '碳酸單酯／胺基甲酸（會放出 CO₂，放不住）'},
+      {smarts: '[#6;!a]1(=[OX1])[#6;!a]=[#6;!a][#6;!a]=[#6;!a]1', points: 10, label: '環戊二烯酮（會自己二聚）'},
     ] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
     /** Weight of the points in the pre-ranking before the scoring cap (points × this is added to the gap in hydrogen classes). */
     prefilterWeight: 0.25,
