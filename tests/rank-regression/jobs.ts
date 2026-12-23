@@ -11,7 +11,7 @@ import {BPA_FORMULA, BPA_SAMPLES, bpaSpectra, BPA_SMILES} from '../helpers/v143B
 // The 115 samples whose default-behaviour records live in BASELINE_DIR. Step budget only (SHAPE_BUDGET), so a run is deterministic.
 
 /** The folder of the recorded default behaviour. Change this ONLY together with a regenerated baseline (docs/RANK_REGRESSION.md, "When the result changes on purpose"). */
-export const BASELINE_DIR = 'default-784cbd6';
+export const BASELINE_DIR = 'default-51b4122';
 
 export type GoldenFile = 'v123' | 'v130' | 'v131' | 'v132' | 'v132.scenarios' | 'v143Bpa';
 export interface Job {key: string; file: GoldenFile; match: (rec: any) => boolean; run: () => Promise<unknown>}

@@ -1,0 +1,138 @@
+{
+ "note": "v1; regenerated for 1484c1b (see README; regenerated for 784cbd6 (see README; regenerated for 51b4122 (see README.md in this folder).",
+ "meta": {
+  "commit": "51b4122",
+  "config": {
+   "useV123": true,
+   "useV130": true,
+   "useV131": true,
+   "useV132": true,
+   "useV140H1": true,
+   "useV141IR": true,
+   "useV142IR": true,
+   "useV143Select": true,
+   "useV146": true,
+   "useV147": true,
+   "deferredSecondPass": true,
+   "v140": {
+    "alkene": true,
+    "oxygen": true,
+    "matching": true,
+    "plausibility": true,
+    "coverage": true,
+    "solvent": true,
+    "calibration2": true,
+    "round3": true
+   },
+   "v145": {
+    "diastereotopic": false
+   }
+  }
+ },
+ "samples": [
+  {
+   "sample": "v130/ALK1",
+   "formula": "C8H16",
+   "formulaRank": 2,
+   "hypotheses": 18,
+   "top3": [
+    "C7H12O",
+    "C8H16",
+    "C6H8O2"
+   ],
+   "searched": true,
+   "targetRank": 2
+  },
+  {
+   "sample": "v130/ALK0",
+   "formula": "C8H16",
+   "formulaRank": 1,
+   "hypotheses": 18,
+   "top3": [
+    "C8H16",
+    "C7H12O",
+    "C9H4"
+   ],
+   "searched": true,
+   "targetRank": null
+  },
+  {
+   "sample": "v132/CYHEX_A",
+   "formula": "C6H10",
+   "formulaRank": 1,
+   "hypotheses": 6,
+   "top3": [
+    "C6H10",
+    "C5H6O",
+    "C4H6N2"
+   ],
+   "searched": true,
+   "targetRank": 1
+  },
+  {
+   "sample": "v132/XYL_mod",
+   "formula": "C8H10",
+   "formulaRank": 3,
+   "hypotheses": 15,
+   "top3": [
+    "C7H6O",
+    "C6H2O2",
+    "C8H10"
+   ],
+   "searched": true,
+   "targetRank": 1
+  },
+  {
+   "sample": "M1",
+   "formula": "C6H12O3",
+   "formulaRank": 1,
+   "hypotheses": 30,
+   "top3": [
+    "C6H12O3",
+    "C5H12N2O2",
+    "C5H8O4"
+   ],
+   "searched": true,
+   "targetRank": 1
+  },
+  {
+   "sample": "v130/AMD1",
+   "formula": "C8H9NO",
+   "formulaRank": 1,
+   "hypotheses": 7,
+   "top3": [
+    "C8H9NO",
+    "C7H5NO2",
+    "C6H5N3O"
+   ],
+   "searched": true,
+   "targetRank": 1
+  },
+  {
+   "sample": "v130/EST1",
+   "formula": "C9H10O2",
+   "formulaRank": 1,
+   "hypotheses": 13,
+   "top3": [
+    "C9H10O2",
+    "C8H6O3",
+    "C8H10N2O"
+   ],
+   "searched": true,
+   "targetRank": 1
+  },
+  {
+   "sample": "v130/HCA",
+   "formula": "C9H10O2",
+   "formulaRank": 1,
+   "hypotheses": 13,
+   "top3": [
+    "C9H10O2",
+    "C8H6O3",
+    "C8H10N2O"
+   ],
+   "searched": true,
+   "targetRank": 1
+  }
+ ]
+}

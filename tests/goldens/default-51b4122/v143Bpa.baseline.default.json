@@ -1,0 +1,162 @@
+{
+ "note": "v1; regenerated for 1484c1b (see README; regenerated for 784cbd6 (see README; regenerated for 51b4122 (see README.md in this folder).",
+ "meta": {
+  "commit": "51b4122",
+  "config": {
+   "useV123": true,
+   "useV130": true,
+   "useV131": true,
+   "useV132": true,
+   "useV140H1": true,
+   "useV141IR": true,
+   "useV142IR": true,
+   "useV143Select": true,
+   "useV146": true,
+   "useV147": true,
+   "deferredSecondPass": true,
+   "v140": {
+    "alkene": true,
+    "oxygen": true,
+    "matching": true,
+    "plausibility": true,
+    "coverage": true,
+    "solvent": true,
+    "calibration2": true,
+    "round3": true
+   },
+   "v145": {
+    "diastereotopic": false
+   }
+  }
+ },
+ "samples": [
+  {
+   "sample": "BPA-A",
+   "formula": "C15H16O2",
+   "targetRank": 3,
+   "ranked": 41,
+   "top": [
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 78
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 72
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 68
+    }
+   ]
+  },
+  {
+   "sample": "BPA-B",
+   "formula": "C15H16O2",
+   "targetRank": 3,
+   "ranked": 52,
+   "top": [
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 78
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 72
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 68
+    }
+   ]
+  },
+  {
+   "sample": "BPA-C",
+   "formula": "C15H16O2",
+   "targetRank": 1,
+   "ranked": 20,
+   "top": [
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 76
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 70
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 66
+    },
+    {
+     "smiles": "Cc1ccc(C(O)(c2ccc(C)cc2)c2ccc(C)cc2)cc1",
+     "score": 62
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 61
+    }
+   ]
+  },
+  {
+   "sample": "BPA-D",
+   "formula": "C15H16O2",
+   "targetRank": null,
+   "ranked": 30,
+   "top": [
+    {
+     "smiles": "COC1Oc2ccccc2O1",
+     "score": 57
+    },
+    {
+     "smiles": "C#CC(C)(O)c1ccc(O)cc1",
+     "score": 57
+    },
+    {
+     "smiles": "CC#CC(O)c1ccc(O)cc1",
+     "score": 56
+    },
+    {
+     "smiles": "COc1ccc(OC=O)cc1",
+     "score": 53
+    },
+    {
+     "smiles": "C#Cc1ccc(OC)cc1",
+     "score": 51
+    },
+    {
+     "smiles": "Cc1ccc(OC=O)cc1",
+     "score": 50
+    }
+   ]
+  }
+ ]
+}
