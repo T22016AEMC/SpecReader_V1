@@ -12,6 +12,9 @@ import {loadV123, measureSample} from '../helpers/v123Samples';
 import type {V121Fixture} from '../helpers/v121Golden';
 import type {ExperimentalSpectrumData, SpectralPeak} from '../../src/types/spectrum';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // v1.3.0 stop 1 (flag useV130 ON): E overtone / anhydride pair, G4 missing-carbonyl deduction for every class, G5 DBE demotion.
 // SYNTHETIC samples only (tests/fixtures/v130, CDCl3 400 MHz declared; IR is a %T peak table: a weak band has a high y). Nothing real.
 // vitest.flagoff.config.ts sets useV123 = false for the whole suite (= 1.2.2); the v1.3.0 gate needs useV123, so this file turns it on itself (like broadXhResultV123).

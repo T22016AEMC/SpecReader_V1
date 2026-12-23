@@ -13,7 +13,7 @@ export const CLOSE_SCORE_GAP = 5;
 /** Generation-status codes that mean the list is not the end of a complete search. */
 export const INCOMPLETE_SEARCH_CODES: readonly string[] = ['PARTIAL_CANDIDATES', 'CANCELLED', 'TIME_BUDGET', 'STATE_BUDGET', 'SEARCH_INCOMPLETE', 'SEARCH_LIMIT'];
 
-export type TopWarningKind = 'calibration' | 'incomplete' | 'close';
+export type TopWarningKind = 'input-repair' | 'calibration' | 'incomplete' | 'close';
 export interface TopWarning {
   kind: TopWarningKind;
   text: string;
@@ -25,6 +25,8 @@ const CALIBRATION_ITEM_IDS = ['h1-calibration', 'c13-calibration', 'ir-calibrati
 export interface TopWarningInput {
   dataCheck: Pick<DataCheckResult, 'items'> | null;
   generationCode: string | undefined;
+  /** v1.4.7: the result needed one changed number of the 1H table (inputRepair.text). */
+  inputRepair?: string;
   /** Candidate scores in ranked order (best first); only the first two are used. */
   scores: readonly number[];
 }
@@ -34,6 +36,8 @@ export interface TopWarningInput {
  * ① a spectrum is not calibrated (data check ⚠), ② the search is not complete / was cancelled / ran out of budget, ③ the top two are less than CLOSE_SCORE_GAP apart.
  */
 export function pickTopWarning(input: TopWarningInput): TopWarning | null {
+  // v1.4.7: before everything else: these structures do not come from the table exactly as it was typed.
+  if (input.inputRepair) return {kind: 'input-repair', text: input.inputRepair};
   const bad = (input.dataCheck?.items ?? []).filter(i => i.level === 'warn' && (CALIBRATION_ITEM_IDS as readonly string[]).includes(i.id));
   if (bad.length) {
     const h1 = bad.find(i => i.id === 'h1-calibration');
@@ -78,6 +82,8 @@ export interface BulletInput {
   observations?: readonly ObservationLike[];
   /** The formula the user declared (analysis input), or null. */
   userFormula: string | null;
+  /** v1.4.7: the molecular weight the user typed (only used when no formula was typed). */
+  userWeight?: number;
   candidateFormula: string;
 }
 
@@ -87,7 +93,7 @@ export function conclusionBullets(input: BulletInput): string[] {
   const order = ['1H_NMR', 'IR', '13C_NMR', 'MS', 'MS/MS', 'ToF-SIMS'];
   const picked = summaries.filter(s => order.includes(s.modality)).sort((a, b) => order.indexOf(a.modality) - order.indexOf(b.modality)).slice(0, 2);
   const lines = picked.map(s => summaryLine(s, input.observations));
-  lines.push(input.userFormula ? `分子式：使用者指定 ${input.userFormula}` : `分子式：未指定，由證據組出 ${input.candidateFormula}`);
+  lines.push(input.userFormula ? `分子式：使用者指定 ${input.userFormula}` : input.userWeight ? `分子式：${input.candidateFormula}（符合你填的分子量 ${input.userWeight}）` : `分子式：未指定，由證據組出 ${input.candidateFormula}`);
   return lines;
 }
 

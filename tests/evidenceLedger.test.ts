@@ -33,6 +33,6 @@ describe('候選證據去重與可重建分數',()=>{
     const b=ChemicalFeatureEngine.buildIntegratedBundle({IR:spectrum('IR',[{id:'co',x:1715,y:100},{id:'ch',x:2920,y:30}])},undefined,{molecularFormula:'C3H6O'});
     const results=CandidateGenerator.executeUnifiedPipelineFromBundle(b).rankedCandidates;
     expect(results.length).toBeGreaterThan(0);
-    for(const c of results){expect(c.scientificScoreLedger).toBeDefined();expect(c.finalScore).toBe(Math.round(c.scientificScoreLedger!.totalScore));}
+    for(const c of results){expect(c.scientificScoreLedger).toBeDefined();expect(c.finalScore).toBe(Math.max(0,Math.round(c.scientificScoreLedger!.totalScore-(c.oddityPrior?.penalty??0))));/* v1.4.7: rare linkages are a separate item, the ledger is untouched */}
   });
 });

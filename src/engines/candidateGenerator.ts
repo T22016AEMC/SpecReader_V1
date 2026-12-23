@@ -30,6 +30,8 @@ import { ChemicalHardConstraintValidator } from "./scientificEngines/chemicalHar
 import { SpectralEvidenceExtractor } from "./scientificEngines/spectralEvidenceExtractor";
 import {v130TieBreakActive, v131ParsimonyActive} from "./composition/planningGate";
 import {parsimonyPenalties} from "./scientificEngines/parsimonyPrior";
+import {oddityOf} from "./scientificEngines/oddityPrior";
+import {v147Active} from "./constraints/v147Gate";
 
 export interface UnifiedCandidatePipelineOutput {
   bundle: IntegratedAnalysisBundle;
@@ -338,7 +340,18 @@ export function rankCandidates(
   }
 
   // v1.3.1 (A): parsimony prior. A separate item (see parsimonyPrior.ts): the score and the order use total - penalty; the ledger and the modality scores are untouched. Flag off: nothing here runs.
-  const adjustedTotal = (c: CandidateResult) => (c.scientificScoreLedger?.totalScore ?? 0) - (c.parsimonyPrior?.penalty ?? 0);
+  const adjustedTotal = (c: CandidateResult) => (c.scientificScoreLedger?.totalScore ?? 0) - (c.parsimonyPrior?.penalty ?? 0) - (c.oddityPrior?.penalty ?? 0);
+  // v1.4.7: rare linkages (see oddityPrior.ts), before the parsimony prior so that the parsimony note stays the last word on the score.
+  if (v147Active()) {
+    const irPositions = (sourceSpectra(bundle).IR?.peaks ?? []).map(p => p.x);
+    for (const c of results) {
+      const o = oddityOf(c.smiles, irPositions);
+      if (o.penalty <= 0) continue;
+      c.oddityPrior = o;
+      const s = Math.max(0, Math.round(adjustedTotal(c)));
+      c.finalScore = s; c.overallScore = s; c.confidence = s; c.scoreBreakdown = {...c.scoreBreakdown, totalScore: s};
+    }
+  }
   if (v131ParsimonyActive()) {
     const outcomes = parsimonyPenalties(results.map(c => ({key: c.id, total: c.scientificScoreLedger?.totalScore ?? 0, hydrogensPerUnit: c.scientificScoreLedger?.hydrogensPerUnit ?? null, entries: c.scientificScoreLedger?.entries ?? []})));
     for (const c of results) {
@@ -387,7 +400,7 @@ export class CandidateGenerator {
   ): UnifiedCandidatePipelineOutput {
     // N-specific evidence for every generation path (v1.1.7-hotfix.1): computed from the bundle when the caller has none.
     const observations=collectObservedEvidence(bundle);
-    if(!options.nitrogenEvidence)options={...options,nitrogenEvidence:assessNitrogenEvidence({observations,spectra:sourceSpectra(bundle),userFormula:bundle.userSuppliedFormula??null})};
+    if(!options.nitrogenEvidence)options={...options,nitrogenEvidence:assessNitrogenEvidence({observations,spectra:sourceSpectra(bundle),userFormula:bundle.userSuppliedFormula??null,userMolecularWeight:bundle.userMolecularWeight})};
     // Specific evidence for the chemical-plausibility gate (v1.1.7-hotfix.1).
     if(!options.plausibility)options={...options,plausibility:buildPlausibilityEvidence({observations,userFormula:bundle.userSuppliedFormula??null,nitrogenEvidence:options.nitrogenEvidence!.mode==='EVIDENCE'})};
     // 1. Constraint Layer: 求解結構約束空間 (分子式候選、IHD 範圍、必備與禁用子結構)

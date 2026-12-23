@@ -56,6 +56,17 @@ export function matchingSMARTS(smiles:string,smartsList:string[]):number[]|null 
   } finally {mol.delete();}
 }
 
+/** v1.4.7: as matchingSMARTS, with the parsed queries kept (they are used for every candidate of an analysis). */
+const queryCache=new Map<string,ReturnType<MainModule['get_qmol']>>();
+export function matchingSMARTSCached(smiles:string,smartsList:string[]):number[]|null {
+  if(!rdkit)return null;
+  const mol=rdkit.get_mol(smiles);
+  if(!mol)return null;
+  try {
+    return smartsList.flatMap((smarts,i)=>{let q=queryCache.get(smarts);if(!q){q=rdkit!.get_qmol(smarts);queryCache.set(smarts,q);}return q&&mol.get_substruct_match(q)!=='{}'?[i]:[];});
+  } finally {mol.delete();}
+}
+
 export interface MolecularDepiction {svg:string;canonicalSmiles:string;formula:string;atomCount:number;bondCount:number;error:string|null}
 /** Draw the actual sanitized molecular graph. No scaffold diagrams or substituent aliases. */
 export function depictMolecule(smiles:string,width=320,height=210,partial=false):MolecularDepiction {

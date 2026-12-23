@@ -1,8 +1,8 @@
-# 52 種化合物掃描（compound sweep）
+# 53 種化合物掃描（compound sweep）
 
 ## 用途
 
-發佈前的第二道名次檢查。把程式自己預測的 52 種常見化合物（`tests/compound-sweep/compounds.ts`）的 ¹H 與 IR 表格當作「理想圖譜」放回去，分別在**填分子式**與**不填分子式**兩種情況下看該化合物排第幾，與記錄（`tests/compound-sweep/baseline.json`）比較。補足 `docs/RANK_REGRESSION.md` 的 115 個合成樣本（那些是舊樣本，這一批是常見化合物）。
+發佈前的第二道名次檢查。把 53 種常見化合物（v1.4.7 加三聚氰胺）（`tests/compound-sweep/compounds.ts`）的理想 ¹H 與 IR 表格（`tests/compound-sweep/tables.ts`：由程式自己的預測產生；含氮化合物與苯乙烯的 IR 改用典型譜帶）放回去，分別在**填分子式**、**只填分子量**、**都不填**三種情況下看該化合物排第幾，與記錄（`tests/compound-sweep/baseline.json`）比較。補足 `docs/RANK_REGRESSION.md` 的 115 個合成樣本（那些是舊樣本，這一批是常見化合物）。
 
 這不在 `pnpm test`（預設 vitest）裡；檔案是 `tests/compound-sweep/sweep.regression.ts`，設定檔 `vitest.compound-sweep.config.ts`。
 
@@ -12,8 +12,9 @@
 pnpm test:compound-sweep
 ```
 
-- 約 6 分鐘（本機實測 367 秒）。只用步數預算，結果確定性，不看時鐘。
-- 結果：`Test Files 1 passed (1)`、`Tests 52 passed (52)`；最後印一行摘要，例如 `compound sweep (52): formula typed top1 41 top5 41; no formula top1 26 top5 26`（v1.4.6 的值）。
+- 規劃者沙盒約 7 分鐘（v1.4.6 本機實測 367 秒）。只用步數預算，結果確定性，不看時鐘。
+- 結果：`Test Files 1 passed (1)`、`Tests 53 passed (53)`；最後印一行摘要。v1.4.7 的值（第 1 名／前 5 名）：填分子式 53／53，只填分子量 52／52，都不填 40／44。
+- v1.4.6 的表把預測的 IR 強弱寫反，v1.4.7 已修正，所以和 v1.4.6 記錄的 41／26 不能直接比；用新表重量 v1.4.6，前 5 名是填分子式 43、都不填 31。
 - 想把這次測得的名次寫成檔案（例如更新基準前先看）：設環境變數 `COMPOUND_SWEEP_OUT=<檔案路徑>`。
 
 ## 規則

@@ -274,6 +274,10 @@ export const COMPOSITION_CONFIG = {
     aromaticC13MinSignals: 4,
     /** A4: a nitro asymmetric candidate in this window that a ring band explains (another band in ringPartnerRange, or aromatic evidence) counts only with 1H support… */
     nitroRingAsymRange: [1500, 1520] as [number, number],
+    /** v1.4.7: C=O too low for an isolated ketone / ester / acid, and the 1H windows of what could conjugate with it (formyl H of a formamide, 7.9–8.3, is not a conjugator: only 5.0–7.8 and aldehydes from 9.2). */
+    unconjugatedAmideRange: [1630, 1692] as [number, number],
+    conjugatorH1Range: [5.0, 7.85] as [number, number],
+    aldehydeH1MinPpm: 9.2,
     ringPartnerRange: [1575, 1625] as [number, number],
     /** A3 (display layer): the other ring-band window (ring stretch ~1500) that, together with ringPartnerRange, makes a band at or below amideIRingMaxCm1 a ring band rather than amide I. */
     ringSecondaryRange: [1490, 1525] as [number, number],

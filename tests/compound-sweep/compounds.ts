@@ -52,4 +52,5 @@ export const COMPOUNDS: [string, string, string][] = [
   ['C50', 'DMF', 'CN(C)C=O'],
   ['C51', '乙醯胺', 'CC(N)=O'],
   ['C52', '六甲氧甲基三聚氰胺', 'COCN(COC)c1nc(N(COC)COC)nc(N(COC)COC)n1'],
+  ['C53', '三聚氰胺', 'Nc1nc(N)nc(N)n1'],
 ];

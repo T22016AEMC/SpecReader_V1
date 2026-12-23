@@ -2,7 +2,7 @@ import type {WorkbenchOrchestrator} from './workbenchOrchestrator';
 import type {ExperimentalSpectrumData,ExtendedSpectrumModality} from '../types/spectrum';
 import type {ExtraChemicalEvidenceInput} from './chemicalFeatureEngine';
 import {activeExperiments,type ExperimentName} from './constraints/experimentFlags';
-export type ModeAResult=ReturnType<typeof WorkbenchOrchestrator.runModeAPipeline>&{inputSpectra?:AnalysisInput['spectra'];runtime?:{rdkitAvailable:boolean;experiments?:ExperimentName[]}};
+export type ModeAResult=ReturnType<typeof WorkbenchOrchestrator.runModeAPipeline>&{inputSpectra?:AnalysisInput['spectra'];/** v1.4.7: set when the shown result needed one changed number in the 1H table. */inputRepair?:import('./reasoning/inputRepair').InputRepair;runtime?:{rdkitAvailable:boolean;experiments?:ExperimentName[]}};
 export type AnalysisInput={spectra:Partial<Record<ExtendedSpectrumModality,ExperimentalSpectrumData>>;extraInput:ExtraChemicalEvidenceInput};
 /** Inert UI state: no engine, formula enumeration or candidate search on mount. */
 export function emptyModeAState():ModeAResult {

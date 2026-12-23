@@ -14,6 +14,9 @@ import type {CompositionHypothesis} from '../../src/engines/composition/types';
 import type {ExperimentalSpectrumData, SpectralPeak} from '../../src/types/spectrum';
 import {fixtureSpectra, inferFixture, loadFixture} from '../helpers/v121Golden';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // SYNTHETIC logic tests for the A class of v1.2.1: S needs S evidence, the O count follows the IR floor, k round-robin with O variant limit, the 1H feasibility filter.
 // The shapes S1/G1/E1/G3/D1 are hand-written (tests/fixtures/v121); nothing here claims accuracy.
 beforeAll(() => initializeRDKit(), 60000);

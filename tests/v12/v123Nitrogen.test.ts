@@ -12,6 +12,9 @@ import type {CompositionHypothesis, ElementCounts} from '../../src/engines/compo
 import type {V12Evidence} from '../../src/engines/constraints/v12Evidence';
 import type {ExperimentalSpectrumData, SpectralPeak} from '../../src/types/spectrum';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // v1.2.3 A2–A5 and the amide I display reading: nitrogen evidence that a broad O–H band, a ring band pair or a ring-explained nitro pair cannot give. SYNTHETIC IR peak tables only.
 beforeAll(() => initializeRDKit(), 60000);
 const wasTotal = V12_CONFIG.useV123;

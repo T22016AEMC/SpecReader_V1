@@ -11,6 +11,7 @@ import {planningActive,v123Round1CapK1Active,v123Round2CapActive} from './planni
 import {V12_CONFIG} from '../constraints/v12Config';
 import type {EnumerationDiagnostics,EnumerationRunDiagnostic,IncompleteReason,RejectionStats} from '../enumeration/types';
 import type {PlausibilityEvidence} from '../scientificEngines/structurePlausibility';
+import {v147Active} from '../constraints/v147Gate';
 import type {V12Evidence} from '../constraints/v12Evidence';
 
 export interface StructureGenerationBudget {
@@ -103,6 +104,13 @@ export interface CompositionSearchOutcome {
  mode:'USER_FORMULA'|'COMPOSITION_HYPOTHESES'|'NO_FORMULA';
  note:string|null;
 }
+/** v1.4.7: what to add when no formula can be derived (also shown on the page). */
+export function missingDataText(e:V12Evidence):string {
+ const h=e.observations.filter(o=>o.modality==='1H_NMR'&&!o.optional),without=h.filter(o=>!(o.relativeIntegral!==null&&o.relativeIntegral>0));
+ if(without.length)return `資料不足，無法推定完整結構：¹H 有 ${without.length} 個訊號沒有積分（δ ${without.slice(0,6).map(o=>o.value).join('、')}${without.length>6?'…':''}）。請補上積分，或填入分子式。`;
+ if(e.userMass)return '沒有任何分子式同時符合你填的分子量與 ¹H 積分。請檢查分子量、積分，或是否漏標訊號（包含溶劑峰與 OH／NH）。';
+ return '資料不足，無法推定完整結構：¹H 積分無法化成整數比。請檢查積分，或填入分子式／分子量。';
+}
 /** Severity order used when several runs are merged: the least complete termination wins. */
 const SEVERITY:SearchTermination[]=['EXECUTION_ERROR','CANCELLED','UNAVAILABLE','TIME_BUDGET','STATE_BUDGET','OUTPUT_BUDGET','BEAM_PRUNED','INSUFFICIENT_CONSTRAINTS','UNSUPPORTED_CHEMISTRY','INVALID_COMPOSITION','GRAMMAR_EXHAUSTED'];
 
@@ -124,7 +132,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
  /** Scoring cap (P1b): only for runs the enumerator produced; the rest is kept, listed and not scored. */
  const capSearch=(search:DeNovoSearchResult):DeNovoSearchResult=>{
   if(!search.enumeration?.used)return search;
-  const cap=capScored(search.smiles,{h1:args.hints.observedH1Signals,c13:args.hints.observedC13Signals},ENUM.analysis.maxScoredCandidates,args.plausibility);
+  const cap=capScored(search.smiles,{h1:args.hints.observedH1Signals,c13:args.hints.observedC13Signals},ENUM.analysis.maxScoredCandidates,args.plausibility,(args.constraintEvidence?.observations??[]).filter(o=>o.modality==='IR').map(o=>o.value));
   const og=search.enumeration.origins;
   const origins=og?Object.fromEntries(cap.scored.filter(s=>og[s]).map(s=>[s,og[s]])):undefined;
   const enumeration:EnumerationDiagnostics={...search.enumeration,enumerated:search.smiles.length,scored:cap.scored.length,deferred:{count:cap.deferred.length,samples:deferredSamples(cap.deferred),prefilter:cap.prefilter},...(origins?{origins}:{})};
@@ -158,11 +166,13 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
   const call=(e:(typeof entries)[number],round:1|2,maxStates:number,timeMs:number,cap?:number,share?:boolean)=>generator.generateStructures({formula:e.h.formula,hints:e.prepared.hints,budget:{...budget,maxStates,timeMs,maxResults:CFG.maxResultsPerFormula,onProgress:budget.onProgress?p=>budget.onProgress!({...p,visited:usedStates+p.visited}):undefined},unprepared:args.hints,symmetryMultiple:e.h.symmetryMultiple,plausibility:args.plausibility,
    enumerationBudget:{timeMs,maxStates,maxCandidates:eBudget.maxCandidates},sharedPool:args.sharedPool,constraintEvidence:args.constraintEvidence,planning:{round,...(cap!==undefined?{maxStates:cap}:{}),...(share?{capKind:'SHARE' as const}:{})}});
   // Round 1: the readings without an alkene CH of every chosen formula, in k round-robin order.
-  for(let i=0;i<entries.length&&!cancelled;i++){
-   const e=entries[i],left=entries.length-i;
+  // v1.4.7: the small extra formulas first, each with its own small step cap.
+  const round1=[...entries.filter(e=>e.p.small),...entries.filter(e=>!e.p.small)];
+  for(let i=0;i<round1.length&&!cancelled;i++){
+   const e=round1[i],left=round1.length-i;
    const poolLeft=Math.max(0,eBudget.maxStates-usedStates),timeLeft=Math.max(0,P.round1TimeFraction*eBudget.timeMs-round1Ms)/left;
    // v1.2.3 (stop 3, B2): a k = 1 formula may use v123.round1MaxStatesK1 (= 500 000) steps in round 1 (the PMA type needs about 340 000 steps; the cap is 150 000).
-   const cap1=v123Round1CapK1Active()&&(e.h.symmetryMultiple??1)<=1&&P.round1MaxStatesPerFormula>=V12_CONFIG.v123.round1K1AppliesFrom?Math.max(P.round1MaxStatesPerFormula,V12_CONFIG.v123.round1MaxStatesK1):P.round1MaxStatesPerFormula;
+   const cap1=e.p.small?P.smallFormulaMaxStates:v123Round1CapK1Active()&&(e.h.symmetryMultiple??1)<=1&&P.round1MaxStatesPerFormula>=V12_CONFIG.v123.round1K1AppliesFrom?Math.max(P.round1MaxStatesPerFormula,V12_CONFIG.v123.round1MaxStatesK1):P.round1MaxStatesPerFormula;
    e.search=await call(e,1,poolLeft,timeLeft,cap1);
    usedStates+=e.search.visited;round1Ms+=e.search.elapsedMs??0;
    if(e.search.termination==='CANCELLED')cancelled=true;
@@ -185,12 +195,23 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
    const best=new Map<number,Entry>();
    for(const grade of ['A','B'] as const){
     const bestOfGrade=new Map<number,Entry>();
-    for(const e of pending.filter(x=>gradeOf(x)===grade)){const k=e.h.symmetryMultiple??0,old=bestOfGrade.get(k);if(!old||value(e)>value(old))bestOfGrade.set(k,e);}
+    for(const e of pending.filter(x=>!x.p.small&&gradeOf(x)===grade)){const k=e.h.symmetryMultiple??0,old=bestOfGrade.get(k);if(!old||value(e)>value(old))bestOfGrade.set(k,e);}
     for(const [k,e] of bestOfGrade)if(!best.has(k))best.set(k,e);
    }
    // A k without an eligible formula is skipped. The B formulas run first, each capped, so what they do not use stays in the pool for the A formulas; the pool is divided among the formulas that run.
    const byK=[...best.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,P.maxRound2Formulas);
    const picked=[...byK.filter(e=>gradeOf(e)==='B'),...byK.filter(e=>gradeOf(e)==='A')];
+   // v1.4.7: a small formula is searched completely in a few thousand steps, so its alkene readings (4-vinylphenol) do not have to compete for a round-2 place.
+   if(v147Active())for(const e of pending){
+    if(cancelled||picked.includes(e)||!gradeOf(e))continue;
+    if(Object.entries(e.h.counts).reduce((t,[el,n])=>t+(el==='H'?0:n??0),0)>P.smallFormulaMaxHeavy)continue;
+    const timeLeft=Math.max(0,P.round1TimeFraction*eBudget.timeMs-(performance.now()-started));
+    if(timeLeft<=0)break;
+    const s2=await call(e,2,Math.max(0,eBudget.maxStates-usedStates),timeLeft,P.smallFormulaMaxStates);
+    usedStates+=s2.visited;e.round2=true;e.round2State='RAN';
+    e.search=e.search!.enumeration?.runs[0]?mergeRounds(e.search!,s2):e.search;
+    if(s2.termination==='CANCELLED')cancelled=true;
+   }
    // v1.2.3 (A7): a grade-A formula of round 2 may use at most (pool at the start of round 2) / maxRound2Formulas steps, so one formula (a misread N formula, say) cannot take the whole remaining pool.
    const round2Pool=eBudget.maxStates-usedStates;
    for(let j=0;j<picked.length&&!cancelled;j++){
@@ -249,6 +270,11 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
  }
  const chosen=supported.slice(0,useExhaustive?ENUM.maxFormulasToEnumerate:CFG.topFormulasToSearch);
  if(!chosen.length){
+  // v1.4.7: with a 1H table that gives no formula at all (integrals missing, no whole-number ratio, or no formula of the typed weight) the search without a formula only returned arbitrary molecules. Say what is missing instead.
+  if(v147Active()&&args.constraintEvidence?.observations.some(o=>o.modality==='1H_NMR'&&!o.optional)&&args.composition&&(!args.composition.hypotheses.length||args.composition.status==='INSUFFICIENT_DATA')){
+   const empty:DeNovoSearchResult={smiles:[],status:'BOUNDED',visited:0,note:missingDataText(args.constraintEvidence),termination:'INSUFFICIENT_CONSTRAINTS',complete:false,partialHypotheses:[],rejectedByComposition:0,derivations:{},formulaSources:{},elapsedMs:0,frontierPeak:0};
+   return {search:empty,mode:'NO_FORMULA',note:empty.note,runs:[]};
+  }
   const note=args.composition?.status==='INFERRED'&&args.composition.hypotheses.length?'組成假設都含目前生成器不支援的元素，改用無分子式搜尋。':null;
   return single(undefined,null,'NO_FORMULA',note);
  }
@@ -311,7 +337,7 @@ function addRejected(a:RejectionStats|null,b:RejectionStats|null):RejectionStats
  * v1.2.3 (A7, narrowed in stop 3): the round-2 step share of a grade-A formula = (pool at the start of round 2) / maxRound2Formulas, but ONLY for a formula that contains N while the nitrogen evidence
  * is not 'EVIDENCE' (no N-specific evidence). Formulas without N and formulas with N-specific evidence are not limited by it. undefined = no share cap.
  */
-export function round2ShareCap(counts:{N?:number},nitrogenMode:'EVIDENCE'|'EVEN_ION_ONLY'|'NONE'|undefined,poolAtRound2Start:number,maxRound2Formulas:number):number|undefined {
+export function round2ShareCap(counts:{N?:number},nitrogenMode:'EVIDENCE'|'EVEN_ION_ONLY'|'USER_MASS'|'NONE'|undefined,poolAtRound2Start:number,maxRound2Formulas:number):number|undefined {
  return (counts.N??0)>0&&nitrogenMode!=='EVIDENCE'?Math.floor(Math.max(0,poolAtRound2Start)/maxRound2Formulas):undefined;
 }
 export function mergeRounds(a:DeNovoSearchResult,b:DeNovoSearchResult):DeNovoSearchResult {

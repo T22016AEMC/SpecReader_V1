@@ -7,6 +7,9 @@ import {COMPOSITION_CONFIG} from '../../src/engines/composition/compositionConfi
 import type {CompositionHypothesis} from '../../src/engines/composition/types';
 import {inferFixture} from '../helpers/v121Golden';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // SYNTHETIC logic tests for the v1.2.1b changes of the plan: DBE parsimony as the sort key, the O window that scales with k, N = 3 O variants for k ≥ 2.
 beforeAll(() => initializeRDKit(), 60000);
 const planning = V12_CONFIG.planning;

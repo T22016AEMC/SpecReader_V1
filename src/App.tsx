@@ -61,6 +61,7 @@ import {calibrationStatus,calibrationCardText,calibrationReminder} from './ui/ca
 import {BulkUploadZone,type BulkItem} from './components/BulkUploadZone';
 import {AutoCalibrationPanel} from './components/AutoCalibrationPanel';
 import {EvidenceCenter, ExplainBlock, StatusLine} from './ui/layoutParts';
+import {parseMolecularWeight} from './ui/molecularWeightInput';
 import {analyzePicture,calibratedModalityOf,prefillFrom,spectrumSourceKey,type AutoCalEntry,type AutoCalPrefill} from './ui/autoCalibration';
 import {calibrateAnalysis,classifyModality,axisSummary,parseFileNameHints,MODALITY_LABEL as AUTO_MODALITY_LABEL,type ImageAnalysis,type Rect as AutoRect} from './engines/imageAuto';
 import {PiecewiseCalibrationControls,type CalibPixelPoint,type ExtraKey} from './components/PiecewiseCalibrationControls';
@@ -215,6 +216,8 @@ export default function App() {
   // 分子式與其他化學證據與光譜處於同一層級，可單獨輸入或與任意光譜組合
   const [molecularFormulaInput, setMolecularFormulaInput] =
     useState<string>("");
+  // v1.4.7：分子量（選填）；已填分子式時不使用
+  const [molecularWeightInput, setMolecularWeightInput] = useState<string>("");
   const [chemicalNotesInput, setChemicalNotesInput] = useState<string>("");
   const [msmsPrecursorMz, setMsmsPrecursorMz] = useState<string>("");
 
@@ -619,6 +622,7 @@ export default function App() {
     const parsedPrecursor = msmsSpec?.msParams?.precursorMz??NaN;
     return {
       molecularFormula: molecularFormulaInput.trim() || undefined,
+      ...(molecularFormulaInput.trim() ? {} : { molecularWeight: parseMolecularWeight(molecularWeightInput).value }),
       chemicalNotes: chemicalNotesInput.trim() || undefined,
       msmsSpectrum: msmsSpec
         ? {
@@ -658,6 +662,7 @@ export default function App() {
     };
   }, [
     molecularFormulaInput,
+    molecularWeightInput,
     chemicalNotesInput,
     auxSpectraMap,
     msmsPrecursorMz,
@@ -903,6 +908,8 @@ export default function App() {
       irPeaks: (ir?.peaks ?? []).map((pk) => ({ position: pk.x, broad: Boolean(pk.isBroad || pk.shape === "broad" || pk.shape === "very_broad") })),
       analysisIrPeaks: analysisPeakCounts(traceObservations, "IR"),
       experiments: completedAnalysis.result.runtime?.experiments,
+      userWeight: bundle.userMolecularWeight,
+      inputRepair: completedAnalysis.result.inputRepair?.text,
       irCalibrationText: ir ? `${calibrationStatus(ir).label}（${calibrationStatus(ir).detail}）` : undefined,
       hiddenIrGroups: irFilterResult.hiddenCount,
       shownIrGroups: irFilterResult.shownCount,
@@ -925,6 +932,7 @@ export default function App() {
       ? pickTopWarning({
           dataCheck,
           generationCode: generationInfo?.code,
+          inputRepair: completedAnalysis.result.inputRepair?.text,
           scores: rankedCandidates.map((c) => c.scoreBreakdown.totalScore),
         })
       : null;
@@ -942,6 +950,7 @@ export default function App() {
         evidence: record?.evidence ?? [],
         observations: traceObservations,
         userFormula: generationInfo?.userFormula ?? null,
+        userWeight: bundle.userMolecularWeight,
         candidateFormula: cand.molecularFormula,
       }),
       // v1.4.2 stop 35 (D)：卡片顯示 ¹H 預測結果時，一併顯示 nmrshiftdb2 聲明
@@ -964,7 +973,7 @@ export default function App() {
     code: generationInfo?.code as string | undefined,
     sentence: searchStatusSentence(generationInfo?.code, rankedCandidates.length, generationInfo?.message),
     fullText: shortenNumbers(`${generationInfo?.message ?? ""} ${generationInfo?.limits ?? ""}`),
-    compositionSource: `組成來源：${generationInfo?.userFormula ? `使用者指定 ${generationInfo.userFormula}（完整候選硬限制）` : "未指定；不以前置猜測分子式限制搜尋"}；候選卡分子式由各自分子圖計算。`,
+    compositionSource: `組成來源：${generationInfo?.userFormula ? `使用者指定 ${generationInfo.userFormula}（完整候選硬限制）` : bundle.userMolecularWeight ? `由使用者填的分子量 ${bundle.userMolecularWeight} 列出符合的分子式` : "未指定；不以前置猜測分子式限制搜尋"}；候選卡分子式由各自分子圖計算。`,
   };
   const constraintItems: { label: string; value: string }[] = (() => {
     if (!completedAnalysis) return [];
@@ -972,6 +981,7 @@ export default function App() {
     const items: { label: string; value: string }[] = [];
     const num = (v: unknown, d = 1) => String(Number(Number(v).toFixed(d)));
     if (bundle.userSuppliedFormula) items.push({ label: "使用者指定分子式", value: bundle.userSuppliedFormula });
+    if (bundle.userMolecularWeight) items.push({ label: "使用者填的分子量", value: `${bundle.userMolecularWeight}（只搜尋符合這個分子量的分子式）` });
     if (c.estimatedMolecularWeight) items.push({ label: "標稱分子量", value: `${num(c.estimatedMolecularWeight)} Da` });
     const range = solvedConstraintSpace.unsaturationRange;
     if (range) items.push({ label: "不飽和度範圍 (IHD / DBE)", value: `${num(range[0])} – ${num(range[1])}` });
@@ -1020,6 +1030,7 @@ export default function App() {
     setSpectra({});
     setAuxSpectraMap({});
     setMolecularFormulaInput("");
+    setMolecularWeightInput("");
     setChemicalNotesInput("");
     setMsmsPrecursorMz("");
     setSelectedCandidateId(undefined);
@@ -2132,6 +2143,8 @@ export default function App() {
                 variant="summary"
                 formula={molecularFormulaInput}
                 onFormula={setMolecularFormulaInput}
+                weight={molecularWeightInput}
+                onWeight={setMolecularWeightInput}
                 notes={chemicalNotesInput}
                 onNotes={setChemicalNotesInput}
                 hasFormula={activeEvidenceSummary.hasFormula}
@@ -2294,6 +2307,8 @@ export default function App() {
                       variant="card"
                       formula={molecularFormulaInput}
                       onFormula={setMolecularFormulaInput}
+                      weight={molecularWeightInput}
+                      onWeight={setMolecularWeightInput}
                       notes={chemicalNotesInput}
                       onNotes={setChemicalNotesInput}
                       hasFormula={activeEvidenceSummary.hasFormula}

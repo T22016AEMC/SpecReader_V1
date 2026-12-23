@@ -1,3 +1,4 @@
+import {v147Active} from '../constraints/v147Gate';
 import {v146Active} from '../constraints/v146Gate';
 import type {IntegratedAnalysisBundle} from '../chemicalFeatureEngine';
 import type {ObservedEvidence} from '../reasoning/types';
@@ -37,6 +38,14 @@ function hypothesis(counts:ElementCounts,mass:number,ion:IonHypothesis|null,basi
   relativeConfidence:0,calibrated:false,score:scored.score,support:scored.support,contradiction:scored.contradiction,unknown:scored.unknown,
   generatorSupported:!unsupported.length,unsupportedElements:unsupported,searched:false,sizeConfirmed:basis!=='NONE',symmetryMultiple};
 }
+/** v1.4.7: does a formula agree with the molecular weight the user typed? An integer is compared with the nominal mass or the rounded average mass, a decimal number with the monoisotopic or average mass (0.1). */
+/** Hetero atoms tried when the molecular weight is typed (the mass, not the lack of evidence, limits the list). 工程判斷. */
+const USER_MASS_CAPS={N:6,O:8,S:1};
+const AVERAGE_MASS:Record<string,number>={C:12.011,H:1.008,N:14.007,O:15.999,S:32.06,F:18.998,Cl:35.45,Br:79.904,I:126.904,P:30.974,Si:28.085};
+export function matchesUserMass(counts:ElementCounts,monoisotopic:number,weight:number):boolean{
+ const average=Object.entries(counts).reduce((s,[e,n])=>s+(AVERAGE_MASS[e]??0)*(n??0),0);
+ return Number.isInteger(weight)?Math.round(monoisotopic)===weight||Math.round(average)===weight:Math.abs(monoisotopic-weight)<=.1||Math.abs(average-weight)<=.1;
+}
 interface Candidate {formula:string;counts:ElementCounts;mass:number;ion:IonHypothesis|null;basis:MassBasis;score:number;massErrorDa:number|null;k:number|null}
 const order=(a:{score:number;massErrorDa:number|null;formula:string},b:{score:number;massErrorDa:number|null;formula:string})=>b.score-a.score||Math.abs(a.massErrorDa??0)-Math.abs(b.massErrorDa??0)||a.formula.localeCompare(b.formula);
 /** v1.2.1: equal scores are ordered by the element counts (C, then H, then the others, ascending) instead of by the formula string, where C10 would precede C4. */
@@ -59,7 +68,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
  const spectra=sourceSpectra(bundle);
  const ms=extractMsEvidence(observations,spectra.MS);
  const nmr=extractNmrEvidence(observations,spectra as Record<string,never>);
- const nitrogen=input.nitrogen??assessNitrogenEvidence({observations,spectra,userFormula:input.userFormula});
+ const nitrogen=input.nitrogen??assessNitrogenEvidence({observations,spectra,userFormula:input.userFormula,userMolecularWeight:bundle.userMolecularWeight});
  const features=functionalGroupFeatures(observations,bundle.irFindings??[],nmr,nitrogen.allowed);
  const elementEvidence=[...(ms?.elementEvidence??[]),...nmr.elementEvidence];
  const hasEvidence=(e:CompositionElement)=>elementEvidence.some(x=>x.element===e);
@@ -111,7 +120,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
  const h1Only=!usableIons.length&&!c13Count&&Boolean(S)&&visibleCarbonEnvironments>0;
  // v1.2.1: planning on → S needs S-specific evidence (hasEvidence), and without a mass the O count follows the IR evidence floor (A1, A2).
  const v121=planningActive();
- const sulfurAllowed=!v121||hasEvidence('S');
+ const userMass=v147Active()&&Boolean(bundle.userMolecularWeight),sulfurAllowed=!v121||hasEvidence('S')||userMass;
  const oxygenFloor=v121&&!usableIons.length?oxygenEvidenceFloor(observations,nitrogen.allowed):null;
  if(oxygenFloor)ctx.oxygenFloor=oxygenFloor;
  if(v121&&!usableIons.length)ctx.ignoreRangeMatchedSoftBounds=true;
@@ -174,13 +183,15 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
    const capBase:ElementCounts=v121&&!relaxed?{...combineBounds(features).mins}:hetero;delete capBase.C;
    if(oxygenFloor)capBase.O=Math.max(capBase.O??0,oxygenFloor.floor);
    const caps:ElementCounts={N:nitrogen.allowed?(capBase.N??0)+CFG.noMassExtra.N:0,O:(capBase.O??0)+CFG.noMassExtra.O,S:sulfurAllowed?(capBase.S??0)+CFG.noMassExtra.S:0,...Object.fromEntries(Object.entries(rareCaps).filter(([e])=>e==='F'||e==='Si'))};
+   if(userMass){caps.N=Math.max(caps.N??0,USER_MASS_CAPS.N);caps.O=Math.max(caps.O??0,USER_MASS_CAPS.O);caps.S=Math.max(caps.S??0,USER_MASS_CAPS.S);}
    excluded.set('Cl','沒有質量／同位素資料，無法判斷 Cl');excluded.set('Br','沒有質量／同位素資料，無法判斷 Br');
    if(!excluded.has('I'))excluded.set('I','沒有質量資料時不枚舉 I');
    const cs:number[]=[];
    // Per-signal carbon estimate (v1.1.7-hotfix.1): h = k·a_i H on ≥ ceil(h/3) and ≤ h carbons; exchangeable signals carry no C.
    const ratioById=new Map((nmr.h1?.integralIds??[]).map((id,i)=>[id,nmr.h1!.ratio![i]]));
    const visibleSignals=observations.filter(o=>o.modality==='1H_NMR'&&!o.optional&&o.shape!=='BROAD'&&o.multiplicity!=='br'&&o.multiplicity!=='br s');
-   for(let k=1;k<=CFG.h1OnlyMaxMultiple;k++){
+   /* v1.4.7: a table with one or two signals has a tiny unit (acetone: 1), so 3 copies cannot reach the molecule; with a typed weight the mass ends the list */ const kMax=!v147Active()?CFG.h1OnlyMaxMultiple:bundle.userMolecularWeight?12:S!==null&&S<=4?6:CFG.h1OnlyMaxMultiple;
+   for(let k=1;k<=kMax;k++){
     let cLo=0,cHi=0;
     for(const o of visibleSignals){
      const a=ratioById.get(o.id);
@@ -193,17 +204,24 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
     const oCap=oxygenFloor?Math.max(caps.O??0,k*oxygenFloor.floor+V12_CONFIG.planning.oxygenAllowedAboveFloor):caps.O;
     push({caps:{...caps,C:cHi,...(oCap!==undefined?{O:oCap}:{})},mins:hetero,carbonRange:[cLo,cHi],hydrogenSet:hs,hydrogenMin:hMin,dbeMin:bounds.dbeMin},null,'NONE',k);
    }
+   // v1.4.7: a typed molecular weight keeps the formulas whose monoisotopic, nominal or average mass agrees with it.
+   if(v147Active()&&bundle.userMolecularWeight){
+    const w=bundle.userMolecularWeight,before=best.size;
+    for(const [f,c] of [...best])if(!matchesUserMass(c.counts,c.mass,w))best.delete(f);
+    limitations.push(`使用者輸入的分子量 ${w}：${before} 個分子式中保留 ${best.size} 個。${best.size?'':'沒有任何分子式相符，請檢查分子量、¹H 積分或漏標的訊號。'}`);
+   }
    // Cap the enumerated formulas; rank by prior plausibility (Golden Rules common-range violations, then DBE excess).
-   if(best.size>CFG.h1OnlyMaxCandidateFormulas){
+   const maxListed=v147Active()&&nitrogen.mode==='EVIDENCE'?V12_CONFIG.planning.h1OnlyKeep.enumerated:CFG.h1OnlyMaxCandidateFormulas;
+   if(best.size>maxListed){
     const prior=(c:Candidate)=>{const C=c.counts.C??0,dbe=dbeOf(c.counts);return commonRangeViolations(c.counts).length+Math.max(0,dbe-(v146Active()?0.75*C+0.5:C/2+1))*0.25;};
     const ranked=[...best.values()].sort((a,b)=>prior(a)-prior(b)||(v121?elementOrder(a,b):0)||a.formula.localeCompare(b.formula));
-    const cut=ranked.length-CFG.h1OnlyMaxCandidateFormulas;
-    for(const c of ranked.slice(CFG.h1OnlyMaxCandidateFormulas))best.delete(c.formula);
+    const cut=ranked.length-maxListed;
+    for(const c of ranked.slice(maxListed))best.delete(c.formula);
     result.enumeration.droppedByKeepLimit+=cut;
-    limitations.push(`¹H-only 列舉出 ${ranked.length} 個分子式，超過上限 ${CFG.h1OnlyMaxCandidateFormulas}；依先驗合理性（Golden Rules 常見範圍、DBE）保留 ${CFG.h1OnlyMaxCandidateFormulas} 個，截斷 ${cut} 個。`);
+    limitations.push(`¹H-only 列舉出 ${ranked.length} 個分子式，超過上限 ${maxListed}；依先驗合理性（Golden Rules 常見範圍、DBE）保留 ${maxListed} 個，截斷 ${cut} 個。`);
    }
    result.bounds.carbon=[Math.min(...cs),Math.max(...cs)];
-   result.bounds.hydrogenMultiples=Array.from({length:CFG.h1OnlyMaxMultiple},(_,i)=>(i+1)*S!);
+   result.bounds.hydrogenMultiples=Array.from({length:kMax},(_,i)=>(i+1)*S!);
    limitations.push(`無質量依據，分子大小未確認：只有 ¹H${observations.some(o=>o.modality==='IR')?'與 IR':''}，分子式由 H = k×${S}（＋最多 ${CFG.maxExchangeableMissing} 個可能缺失的可交換氫）、C = 各非交換訊號估計的帶 H 碳數（每訊號 ceil(h/3)～h，共 ${visibleCarbonEnvironments} 個訊號）＋0–${CFG.h1OnlyInvisibleCarbonMax} 個不可見碳列舉，k=1–${CFG.h1OnlyMaxMultiple}；雜原子下限來自 IR／¹H 證據。`);
   }else{
    const cMax=c13Count*CFG.noMassCarbonFactor+CFG.noMassCarbonOffset;
@@ -227,8 +245,9 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
   list=run(true);
  }
  list.sort(v121?orderV121:order);
- result.enumeration.droppedByKeepLimit+=Math.max(0,list.length-CFG.maxHypotheses);
- const kept=list.slice(0,CFG.maxHypotheses).map(c=>{
+ const maxKept=v147Active()&&h1Only&&nitrogen.mode==='EVIDENCE'?V12_CONFIG.planning.h1OnlyKeep.kept:CFG.maxHypotheses;
+ result.enumeration.droppedByKeepLimit+=Math.max(0,list.length-maxKept);
+ const kept=list.slice(0,maxKept).map(c=>{
   const h=hypothesis(c.counts,c.mass,c.ion,c.basis,scoreComposition(c.counts,c.mass,c.ion,ctx,true,c.k),c.k);
   // v1.2.1c: on the planned 1H-only route k is exact (every formula was enumerated for its own k), so e = H − k·S is exact too.
   if(v121&&h1Only&&S&&c.k)h.extraExchangeable=(c.counts.H??0)-c.k*S;
@@ -238,7 +257,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
  result.hypotheses=kept;result.enumeration.returned=kept.length;
  result.elementsExcluded=[...excluded].map(([element,reason])=>({element,reason})).sort((a,b)=>a.element.localeCompare(b.element));
  if(result.enumeration.truncatedByNodes)limitations.push(`枚舉達節點上限 ${CFG.maxNodes}，候選集合不完整。`);
- if(result.enumeration.droppedByKeepLimit)limitations.push(`通過篩選的分子式有 ${list.length} 個，只保留信心最高的 ${CFG.maxHypotheses} 個，捨棄 ${result.enumeration.droppedByKeepLimit} 個。`);
+ if(result.enumeration.droppedByKeepLimit)limitations.push(`通過篩選的分子式有 ${list.length} 個，只保留信心最高的 ${maxKept} 個，捨棄 ${result.enumeration.droppedByKeepLimit} 個。`);
  if(!kept.length){result.status='INSUFFICIENT_DATA';limitations.push('在目前的元素與範圍限制下沒有分子式通過篩選。');}
  if(!nitrogen.allowed)limitations.push(nitrogen.note);
  limitations.push('相對信心是未校準的模型相容度，不是分子式正確的機率。');

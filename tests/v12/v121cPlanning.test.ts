@@ -11,6 +11,9 @@ import {V12_CONFIG} from '../../src/engines/constraints/v12Config';
 import type {CompositionHypothesis} from '../../src/engines/composition/types';
 import {canonNoStereo, fixtureSpectra, inferFixture, loadFixture, SHAPE_BUDGET, type V121Fixture} from '../helpers/v121Golden';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // v1.2.1 stage 1c: S2 (OH peak missing, e = 2), D1 with its solvent declared, the two grades of round 2, the two-pass choice of the names. SYNTHETIC generic shapes only.
 beforeAll(() => initializeRDKit(), 60000);
 const planning = V12_CONFIG.planning;

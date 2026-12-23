@@ -78,6 +78,11 @@ export function CandidateEvidence({cand, graphInfo, modalityCount, evidence, obs
           <EvidenceTable entries={entries} observations={observations} />
         </details>
       )}
+      {cand.oddityPrior && cand.oddityPrior.penalty > 0 && (
+        <div className="text-xs text-slate-400" data-testid="candidate-oddity-note">
+          少見結構：含有{cand.oddityPrior.labels.join('、')}，圖譜沒有對應的證據，所以總分扣 {cand.oddityPrior.penalty} 分（工程判斷）。
+        </div>
+      )}
       {cand.parsimonyPrior && cand.parsimonyPrior.penalty > 0 && (
         <div className="text-xs text-slate-400" data-testid="candidate-parsimony-note">
           簡約先驗：分數與較小的候選接近，而這個候選是它的 {cand.parsimonyPrior.multiple} 倍數式，沒有額外證據只有這個候選能解釋，所以總分扣 {cand.parsimonyPrior.penalty} 分（只用來打破近分；工程判斷）。

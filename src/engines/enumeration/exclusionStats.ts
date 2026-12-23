@@ -1,4 +1,5 @@
 import {FORBIDDEN_SOURCE, forbiddenById} from '../constraints/forbiddenFragments';
+import {v147Active} from '../constraints/v147Gate';
 import type {EnumerationRunDiagnostic, IncompleteReason} from './types';
 
 /**
@@ -93,6 +94,7 @@ export function zeroCandidateExplanation(input: ZeroCandidateInput): ZeroCandida
   });
   const suggestions: string[] = [];
   if (!input.userFormula) suggestions.push('填入分子式可縮小搜尋範圍');
+  if (!input.userFormula && v147Active()) suggestions.push('不知道分子式時，也可以只填分子量');
   if (used.some(e => e.v12!.path === 'FLEX_NO_INTEGRALS')) suggestions.push('有 1H 訊號缺少積分，補上積分才能建立原子清單');
   if (input.coverageUnconfirmed) suggestions.push('1H 涵蓋尚未確認完整；確認訊號都已列出，才能比較預測多出的環境');
   if (used.some(e => !e.complete)) suggestions.push('預算內沒有跑完的部分可以在較長的預算或較少的分子式假設下再試');

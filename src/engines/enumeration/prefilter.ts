@@ -1,4 +1,7 @@
 import {StructureParserAdapter} from '../chemistryEngine';
+import {oddityOf} from '../scientificEngines/oddityPrior';
+import {V12_CONFIG} from '../constraints/v12Config';
+import {v147Active} from '../constraints/v147Gate';
 import {plausibilityViolations, type PlausibilityEvidence} from '../scientificEngines/structurePlausibility';
 import {ENUMERATION_CONFIG as CFG} from './enumerationConfig';
 import type {EnumerationDiagnostics} from './types';
@@ -41,7 +44,7 @@ export function topologyClasses(smiles: string): {hClasses: number; cClasses: nu
  * nothing is deleted. This is a SCREENING HEURISTIC, NOT A SCORE (rules and weights: ENUMERATION_CONFIG.prefilter). Inside the passing part, candidates whose number of environments is closest to the number of observed signals come
  * first (more environments than observed signals means unobserved or overlapped signals); ties keep the incoming order.
  */
-export function capScored(smiles: string[], observed: {h1: number | null | undefined; c13: number | null | undefined}, maxScored: number, plausibility?: PlausibilityEvidence): {scored: string[]; deferred: string[]; prefilter: NonNullable<EnumerationDiagnostics['deferred']['prefilter']> | null} {
+export function capScored(smiles: string[], observed: {h1: number | null | undefined; c13: number | null | undefined}, maxScored: number, plausibility?: PlausibilityEvidence, irPositions: readonly number[] = []): {scored: string[]; deferred: string[]; prefilter: NonNullable<EnumerationDiagnostics['deferred']['prefilter']> | null} {
   if (smiles.length <= maxScored) return {scored: smiles, deferred: [], prefilter: null};
   const P = CFG.prefilter;
   const h1 = observed.h1 && observed.h1 > 0 ? observed.h1 : null, c13 = observed.c13 && observed.c13 > 0 ? observed.c13 : null;
@@ -51,7 +54,9 @@ export function capScored(smiles: string[], observed: {h1: number | null | undef
     const countsOk = !t || ((h1 === null || !P.requireH1Classes || t.hClasses >= h1) && (c13 === null || !P.requireC13Classes || t.cClasses >= c13));
     // Linkages the plausibility gate would reject anyway are ranked last (they stay in the list; the gate records them if scored).
     const ok = countsOk && (!P.plausibleFirst || !plausibility || plausibilityViolations(s, plausibility).length === 0);
-    if (ok) passing.push({s, gap: t ? (h1 === null ? 0 : P.closenessWeightH1 * (t.hClasses - h1)) + (c13 === null ? 0 : P.closenessWeightC13 * (t.cClasses - c13)) : 0, i}); else failing.push(s);
+    // v1.4.7: ordinary molecules first, rare linkages after them.
+    const odd = ok && v147Active() ? V12_CONFIG.oddity.prefilterWeight * oddityOf(s, irPositions).penalty : 0;
+    if (ok) passing.push({s, gap: odd + (t ? (h1 === null ? 0 : P.closenessWeightH1 * (t.hClasses - h1)) + (c13 === null ? 0 : P.closenessWeightC13 * (t.cClasses - c13)) : 0), i}); else failing.push(s);
   });
   passing.sort((a, b) => a.gap - b.gap || a.i - b.i);
   const ordered = [...passing.map(x => x.s), ...failing];

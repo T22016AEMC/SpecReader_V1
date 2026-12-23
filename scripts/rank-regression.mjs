@@ -33,7 +33,7 @@ if (cmd === 'diff') {
   for (const r of rows) console.log(JSON.stringify(r));
 } else if (cmd === 'build') {
   const name = a3, commit = a4;
-  const jobs = load(outDir), meta = JSON.parse(fs.readFileSync(path.join(outDir, '_meta.json'), 'utf8'));
+  const jobs = load(outDir), meta = JSON.parse(fs.readFileSync(path.join(outDir, fs.existsSync(path.join(outDir, '_meta.shard0.json')) ? '_meta.shard0.json' : '_meta.json'), 'utf8')) /* one file per shard since v1.4.7 */;
   const dest = path.join(root, 'tests', 'goldens', name); fs.mkdirSync(dest, {recursive: true});
   const old = baselineName();
   for (const f of FILES) {

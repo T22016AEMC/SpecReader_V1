@@ -343,6 +343,8 @@ export interface UncalibratedSignalRecord {
 export interface ExtraChemicalEvidenceInput {
   userSuppliedFormula?: string;
   molecularFormula?: string;
+  /** v1.4.7: molecular weight typed by the user (nominal, monoisotopic or average), optional. Ignored when a formula is typed. */
+  molecularWeight?: number;
   chemicalNotes?: string;
   msmsSpectrum?: ExperimentalSpectrumData;
   tofSimsSpectrum?: ExperimentalSpectrumData;
@@ -365,6 +367,8 @@ export interface IntegratedAnalysisBundle {
   calibratedSpectra?: Partial<Record<SpectrumModality, ExperimentalSpectrumData>>;
   uncalibratedSignals?: UncalibratedSignalRecord[];
   userSuppliedFormula?: string;
+  /** v1.4.7 */
+  userMolecularWeight?: number;
   userChemicalNotes?: string;
   constraints: StructuralConstraints;
   independentConstraints: Partial<Record<SpectrumModality, StructuralConstraints>>;
@@ -1431,6 +1435,7 @@ export class ChemicalFeatureEngine {
       calibratedSpectra: spectra,
       uncalibratedSignals,
       userSuppliedFormula: parsedUserFormula?.cleanFormula,
+      userMolecularWeight: !parsedUserFormula && Number.isFinite(extraInput?.molecularWeight) && extraInput!.molecularWeight! > 0 ? extraInput!.molecularWeight : undefined,
       userChemicalNotes: extraInput?.chemicalNotes?.trim() || undefined,
       constraints,
       independentConstraints,

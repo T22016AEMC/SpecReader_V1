@@ -6,14 +6,14 @@ import {EvidenceCenter, ExplainBlock, StatusLine, type EvidenceCenterProps} from
 import {BulkUploadZone} from '../../src/components/BulkUploadZone';
 
 const noop = () => undefined;
-const base: EvidenceCenterProps = {variant: 'summary', formula: '', onFormula: noop, notes: '', onNotes: noop, hasFormula: false, modalities: [], onReset: noop, resetActive: true};
+const base: EvidenceCenterProps = {variant: 'summary', formula: '', onFormula: noop, weight: '', onWeight: noop, notes: '', onNotes: noop, hasFormula: false, modalities: [], onReset: noop, resetActive: true};
 const html = (props: Partial<EvidenceCenterProps>) => renderToStaticMarkup(React.createElement(EvidenceCenter, {...base, ...props}));
 const text = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 
 describe('EvidenceCenter', () => {
-  it('summary: one line 「分子式：未提供｜備註：無」 and an 「編輯」 button', () => {
+  it('summary: one line 「分子式：未提供｜分子量：未提供｜備註：無」 and an 「編輯」 button', () => {
     const h = html({});
-    expect(text(h)).toContain('分子式：未提供 ｜ 備註：無');
+    expect(text(h)).toContain('分子式：未提供 ｜ 分子量：未提供 ｜ 備註：無');
     expect(h).toContain('data-testid="evidence-edit"');
     expect(text(h)).toContain('編輯');
     expect(h).toContain('aria-expanded="false"');
@@ -38,6 +38,13 @@ describe('EvidenceCenter', () => {
     expect(text(h)).toContain('○ 分子式未提供');
     expect(text(h)).toContain('光譜：IR');
     expect(h).not.toContain('evidence-edit');
+  });
+  it('v1.4.7: the weight box is next to the formula box; the summary shows the weight, says when it is not used, and unreadable text is explained', () => {
+    for (const variant of ['card', 'summary'] as const) expect(html({variant})).toContain('aria-label="分子量（選填）"');
+    expect(text(html({weight: '228'}))).toContain('分子量：228');
+    expect(text(html({weight: '228', formula: 'C15H16O2', hasFormula: true}))).toContain('228（已填分子式，不使用）');
+    expect(html({variant: 'card', weight: '約 228'})).toContain('data-testid="weight-problem"');
+    expect(html({variant: 'card', weight: '228'})).not.toContain('weight-problem');
   });
   it('the title text appears once per variant (E2E finds it with getByText)', () => {
     expect((text(html({variant: 'card'})).match(/Mode A 輸入證據中心/g) ?? []).length).toBe(1);

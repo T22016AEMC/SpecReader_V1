@@ -1,3 +1,4 @@
+import {activeRingTemplates, v147Active} from './v147Gate';
 import {v146Active} from './v146Gate';
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
@@ -52,6 +53,10 @@ export interface AppliedConstraint {id: string; detail: string; observationIds: 
 export interface InventoryAlternative {
   id: string;
   k: number;
+  /** v1.4.7: how many of the extra exchangeable H sit on a ring N (pyrrole type). */
+  ringExtra?: number;
+  /** v1.4.7: the two extra exchangeable H are one unlisted NH2. */
+  extraPerAtom?: 2;
   extraExchangeable: number;
   extraElement: 'O' | 'N' | 'S' | null;
   groups: InventoryGroup[];
@@ -322,7 +327,7 @@ function addDiastereotopicReadings(input: AtomInventoryInput, base: AtomInventor
 function classifyContextOf(input: AtomInventoryInput): Parameters<typeof classifySignal>[1] {
   const formulaElements = new Set(Object.entries(input.formula).filter(([, n]) => n > 0).map(([e]) => e));
   const ir = input.ir ?? NO_IR;
-  return {solvent: input.solvent, formulaElements, nitrogenAllowed: Boolean(input.nitrogenAllowed), ir, vinylWindows: input.vinylWindows, ...(input.esterMethine ? {esterMethine: true, oxygenCount: input.formula.O ?? 0, ...(input.esterPlainOnly ? {esterPlainOnly: true} : {})} : {})};
+  return {solvent: input.solvent, carbonCount: input.formula.C ?? 0, formulaElements, nitrogenAllowed: Boolean(input.nitrogenAllowed), ir, vinylWindows: input.vinylWindows, ...(input.esterMethine ? {esterMethine: true, oxygenCount: input.formula.O ?? 0, ...(input.esterPlainOnly ? {esterPlainOnly: true} : {})} : {})};
 }
 
 function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult {
@@ -343,7 +348,7 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
   const seenReading = new Set<string>();
   for (const ratio of cfg.inventoryRatioReadings === 'SIMPLEST' ? [simplest] : admissibleRatios(signals.map(s => s.relativeIntegral!))) {
     const S = ratio.reduce((a, b) => a + b, 0);
-    for (let e = 0; e <= cfg.maxExtraExchangeable; e++) for (let k = 1; k <= cfg.maxK; k++) {
+    for (let e = 0; e <= cfg.maxExtraExchangeable; e++) for (let k = 1; k <= (v147Active() ? cfg.maxKKnownFormula : cfg.maxK); k++) {
       if (H - e !== k * S) continue;
       const key = `${e}|${ratio.map(r => r * k).join(',')}`;
       if (seenReading.has(key)) continue;
@@ -373,7 +378,7 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
     return result;
   }
 
-  const templates = cfg.ringTemplates.filter(t => !t.requiresN || (nitrogenAllowed && (input.formula.N ?? 0) >= 1));
+  const templates = activeRingTemplates().filter(t => (!t.requiresN || (nitrogenAllowed && (input.formula.N ?? 0) >= 1)) && (!t.v147 || Object.entries(templateCost(t)).every(([el, n]) => n <= (input.formula[el] ?? 0))));
   const heavyTotal = Object.entries(input.formula).reduce((s, [e, n]) => s + (e === 'H' ? 0 : n), 0);
   const ringCache = new Map<number, RingInstance[][]>();
   const classOrder = (id: ShiftClassId) => { const i = cfg.shiftClasses.findIndex(c => c.id === id); return i < 0 ? cfg.shiftClasses.length + cfg.esterMethine.classes.findIndex(c => c.id === id) : i; };
@@ -407,7 +412,7 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
           continue;
         }
         const elements: ('C' | 'O' | 'N' | 'S')[] = def.exchangeable ? exchangeElements() : ['C'];
-        for (const element of elements) for (const h of m.hPerAtom ?? def.hPerAtom) {
+        for (const element of elements) for (const h of m.hPerAtom ?? (v147Active() && def.exchangeable && element === 'N' ? [1, 2] : def.hPerAtom)) {   // v1.4.7: an NH2 is one N with two H
           if (n % h !== 0) continue;
           if (dt && h !== 2) continue;
           const key = `${element}|${h}|${def.exchangeable ? 'x' : 'c'}`;
@@ -440,7 +445,15 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
     let examined = 0, cut = false;
     const maxLevel = optionsPer.reduce((s, l) => s + l.length - 1, 0);
     const chosen: Option[] = [];
-    const makeAlternatives = (combo: Option[]): InventoryAlternative[] => {
+    // v1.4.7: the H on the ring N of a plan (pyrrole, indole, imidazole ...): taken from a signal read as N-H, else from the extra exchangeable H. null = the reading has no such H. `freed` = the atoms that no longer need a place outside the ring.
+    const ringHydrogens = (plan: RingInstance[], combo: Option[], extra: number, extraElement: 'O' | 'N' | 'S' | null): {count: number; group: number | null; freed: Record<string, number>} | null => {
+      const count = plan.reduce((s, it) => s + (templates[it.tIndex].ringH?.length ?? 0), 0);
+      if (!count) return {count: 0, group: null, freed: {}};
+      const group = combo.findIndex(o => o.exchangeable && o.element === 'N' && o.hPerAtom === 1 && o.atomCount >= count);
+      if (group >= 0) return {count, group, freed: {N: count}};
+      return extra >= count && extraElement ? {count, group: null, freed: {[extraElement]: count}} : null;
+    };
+    const makeAlternatives = (combo: Option[], ePer: 1 | 2 = 1): InventoryAlternative[] => {
       examined++;
       const need: Record<string, number> = {};
       const add = (el: string, n: number) => { need[el] = (need[el] ?? 0) + n; };
@@ -449,19 +462,24 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
       let extraElement: 'O' | 'N' | 'S' | null = null;
       if (e > 0) {
         const els = exchangeElements();
-        const usable = els.find(el => (input.formula[el] ?? 0) - (need[el] ?? 0) >= e);
+        const usable = ePer === 2 ? (els.includes('N') && (input.formula.N ?? 0) - (need.N ?? 0) >= 1 ? 'N' : undefined) : els.find(el => (input.formula[el] ?? 0) - (need[el] ?? 0) >= e);
         if (!usable) { runVoid('EXCHANGEABLE_ATOM_SHORTAGE', `額外 ${e} 個可交換 H 沒有足夠的 O／N 原子可放`); return []; }
-        extraElement = usable; add(usable, e);
+        extraElement = usable; add(usable, e / ePer);
       }
       for (const [el, n] of Object.entries(need)) if (n > (input.formula[el] ?? 0)) { runVoid('ELEMENT_SHORTAGE', `原子清單需要 ${n} 個 ${el}，分子式只有 ${input.formula[el] ?? 0} 個`); return []; }
       // Ring combinations for the aromatic CH.
       let plans: RingInstance[][] = [[]];
       let limited = false;
+      // v1.4.7: a fully substituted triazine has no H on the ring, so no signal announces it; it is offered whenever the free atoms can hold it (melamine resins, triazine cross-linkers).
+      if (A === 0 && v147Active()) {
+        const tri = templates.findIndex(t => t.id === 'triazine');
+        if (tri >= 0 && (['C', 'N'] as const).every(el => (input.formula[el] ?? 0) - (need[el] ?? 0) >= 3)) plans = [[{tIndex: tri, ch: 0}], []];
+      }
       if (A > 0) {
         if (!ringCache.has(A)) ringCache.set(A, ringCombinations(A, templates, cfg.maxAromaticRings));
         const all = ringCache.get(A)!;
         // The library explains A only by combinations in which every ring has an attachment site (or the single ring is all there is).
-        const isFull = (it: RingInstance) => it.ch === templates[it.tIndex].peripheral.length;
+        const isFull = (it: RingInstance) => it.ch === templates[it.tIndex].peripheral.length && !templates[it.tIndex].alwaysOpen?.length;
         if (!all.some(p => p.length === 1 || !p.some(isFull))) {
           limited = true;
           plans = [];
@@ -469,9 +487,11 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
           plans = all.filter(p => {
             const cost: Record<string, number> = {};
             for (const it of p) for (const [el, n] of Object.entries(templateCost(templates[it.tIndex]))) cost[el] = (cost[el] ?? 0) + n;
-            if (!Object.entries(cost).every(([el, n]) => n + (need[el] ?? 0) <= (input.formula[el] ?? 0))) return false;
+            const rh = ringHydrogens(p, combo, ePer === 1 ? e : 0, extraElement);
+            if (rh === null) return false;
+            if (!Object.entries(cost).every(([el, n]) => n + (need[el] ?? 0) - (rh.freed[el] ?? 0) <= (input.formula[el] ?? 0))) return false;
             // A ring with no substituent position cannot be joined to anything: only valid when it is the whole molecule.
-            if (p.some(it => it.ch === templates[it.tIndex].peripheral.length)) return p.length === 1 && Object.values(cost).reduce((a, b) => a + b, 0) === heavyTotal;
+            if (p.some(isFull)) return p.length === 1 && Object.values(cost).reduce((a, b) => a + b, 0) === heavyTotal;
             return true;
           });
         }
@@ -492,10 +512,11 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
       for (const plan of plans) {
         const ringNeed: Record<string, number> = {};
         for (const it of plan) for (const [el, n] of Object.entries(templateCost(templates[it.tIndex]))) ringNeed[el] = (ringNeed[el] ?? 0) + n;
+        const rh = ringHydrogens(plan, combo, ePer === 1 ? e : 0, extraElement)!;
         const zero: Record<string, number> = {};
         for (const [el, n] of Object.entries(input.formula)) {
           if (el === 'H') continue;
-          const left = n - (need[el] ?? 0) - (ringNeed[el] ?? 0);
+          const left = n - (need[el] ?? 0) + (rh.freed[el] ?? 0) - (ringNeed[el] ?? 0);
           if (left > 0) zero[el] = left;
         }
         // Rings need an attachment site unless they are all there is: checked by the enumerator (CLOSED/connectivity), not here.
@@ -514,9 +535,14 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
           if (g.equivalent && g.atomCount > 1) applied.push({id: 'EQUIVALENT_ATOMS', detail: `${g.groupId}：${g.atomCount} 個原子必須拓樸等價`, observationIds: [g.observationId]});
         }
         const hSum = groups.reduce((s, g) => s + g.hTotal, 0) + e;
+        if (rh.count) {
+          // The N-H of the ring is part of the ring fragment: its atoms leave the group (or the extra H) they were read from.
+          if (rh.group !== null) { groups[rh.group].atomCount -= rh.count; }
+          applied.push({id: 'RING_NH', detail: `${rh.count} 個可交換 H 位於芳香環的 N 上`, observationIds: rh.group !== null ? [groups[rh.group].observationId] : []});
+        }
         if (hSum !== H) { runVoid('HYDROGEN_MISMATCH', `清單 H 總和 ${hSum} 不等於分子式 H ${H}`); continue; }
         if (groups.some(g => g.alkene)) applied.push({id: 'ALKENE_CH', detail: `${groups.filter(g => g.alkene).map(g => g.groupId).join('、')}：烯基 CH 必須恰有一個非芳香 C=C 雙鍵`, observationIds: groups.filter(g => g.alkene).map(g => g.observationId)});
-        out.push({id: '', k, extraExchangeable: e, extraElement, groups, rings, zeroHAtoms: zero, hasVinyl: groups.some(g => g.alkene || g.deferred), applied, notes: [...classNotes]});
+        out.push({id: '', k, extraExchangeable: e, extraElement, ...(rh.count && rh.group === null ? {ringExtra: rh.count} : {}), ...(ePer === 2 ? {extraPerAtom: 2 as const} : {}), groups: groups.filter(g => g.atomCount > 0), rings, zeroHAtoms: zero, hasVinyl: groups.some(g => g.alkene || g.deferred), applied, notes: [...classNotes]});
       }
       return out;
     };
@@ -526,6 +552,7 @@ function buildAtomInventoryCore(input: AtomInventoryInput): AtomInventoryResult 
         if (level !== 0) return;
         if (examined >= cfg.maxCombinationsExamined) { cut = true; return; }
         levelBuffer.push(...makeAlternatives(chosen.slice()));
+        if (v147Active() && e === 2 && nitrogenAllowed && (input.formula.N ?? 0) >= 1) levelBuffer.push(...makeAlternatives(chosen.slice(), 2));
         return;
       }
       const lim = Math.min(level, optionsPer[i].length - 1);
