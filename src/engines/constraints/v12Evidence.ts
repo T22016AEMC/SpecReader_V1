@@ -11,6 +11,8 @@ export interface V12Evidence {
   irCoversAldehydeRegion: boolean;
   /** N-specific evidence exists (nitrogen gating of v1.1.6). */
   nitrogenAllowed: boolean;
+  /** v1.4.7: the user typed a molecular weight, so the formula list is already cut by mass. */
+  userMass?: boolean;
   /**
    * v1.2.1 (B3): what kind of IR spectrum the observations came from. Absent / isImage false (peak table or numeric spectrum) = the conjugated-C=O context is null.
    * calibrationTrusted: irCalibrationTrusted() over the conjugated-C=O window (image IR only).

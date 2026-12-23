@@ -41,6 +41,12 @@ export interface RingTemplateDef {
   symmetries: number[][];
   /** Needs nitrogen evidence (and N in the formula). */
   requiresN?: boolean;
+  /** v1.4.7: ring atoms that carry one H of their own (pyrrole-type N-H); the H comes from the exchangeable H of the table. */
+  ringH?: number[];
+  /** v1.4.7: ring atoms that always hold a substituent (N of an N-alkyl pyrrole). */
+  alwaysOpen?: number[];
+  /** v1.4.7: part of the extended library (v147RingTemplates.ts), used only while v147Active(). */
+  v147?: boolean;
 }
 
 const benzeneSymmetries = (): number[][] => {
@@ -226,6 +232,39 @@ export const V12_CONFIG = {
    * Known limit: a sharp phenol OH at 4-6 ppm in CDCl3 does not count as listed (it overlaps ordinary C-H classes), so the v1.4.2 behaviour stays there.
    */
   useV143Select: true as boolean,
+  /** v1.4.6: total switch of the "no correct answer deleted" rules (aromatic valence, fused-ring 1H shifts, peri H, overlapped aromatic multiplets, =CH2 singlets, unknown IR intensity, auto-calibrated curve, nitro look-alikes, lower-O names, DBE prior, peri bridge). DEFAULT ON. Read through v146Active() (v146Gate.ts). false = v1.4.5. */
+  useV146: true as boolean,
+  /** v1.4.7: total switch of the "find the right formula" rules (extended ring library, ...). DEFAULT ON. Read through v147Active() (v147Gate.ts). false = v1.4.6. */
+  useV147: true as boolean,
+  /** v1.4.7: rare linkages and the points they cost (scientificEngines/oddityPrior.ts). irRange: a band there is the evidence for the linkage and cancels the cost. */
+  formylPpm: [7.8, 8.4] as [number, number],
+  oddity: {
+    maxPoints: 24,
+    rules: [
+      {smarts: '[#6]#[#6]', points: 8, label: 'C≡C（IR 沒有 2090–2270 的帶）', irRange: [2090, 2270]},
+      {smarts: '[#6]#[#6]-[#7,#8,#16]', points: 8, label: 'C≡C 直接接 O／N／S'},
+      {smarts: '[#6]=[#6]=[#6]', points: 10, label: '丙二烯 C=C=C', irRange: [1900, 2000]},
+      {smarts: '[#6,#7]=[#6]=[#7,#8,#16]', points: 10, label: '異氰酸酯／烯酮亞胺類累積雙鍵', irRange: [2100, 2290]},
+      {smarts: '[#7,#8,#16]-[#6]#[#7]', points: 8, label: 'O／N／S 直接接 C≡N', irRange: [2100, 2270]},
+      {smarts: '[NX2]=[OX1]', points: 12, label: '亞硝基 N=O'},
+      {smarts: '[#7;!a]-[#7]', points: 6, label: 'N–N 鍵'},
+      {smarts: '[#7;+0]-[OX2;!a]', points: 6, label: 'N–O 鍵'},
+      {smarts: '[#8;!a]-[#8;!a]', points: 12, label: 'O–O 鍵'},
+      {smarts: '[#16]-[#7,#8,#16]', points: 5, label: 'S 接雜原子'},
+      {smarts: '[r3]=[r3]', points: 15, label: '三員環內雙鍵'},
+      {smarts: '[r3]=[!r3]', points: 10, label: '三員環上的環外雙鍵'},
+      {smarts: '[r4]=[r4]', points: 10, label: '四員環內雙鍵'},
+      {smarts: '[r4]=[!r4]', points: 4, label: '四員環上的環外雙鍵'},
+      {smarts: '[CX3;!a]=[CX3;!a]-[OX2;!a]', points: 4, label: '烯醇醚／烯醇酯'},
+      {smarts: '[CX3;!a]=[CX3;!a]-[NX3;!$(N-C=O);!a]', points: 5, label: '烯胺'},
+      {smarts: '[CX3;!a]=[NX2H]', points: 8, label: 'C=N–H 亞胺'},
+      {smarts: '[CX3;!a]=[NX2;H0;!a]', points: 3, label: 'C=N 亞胺'},
+    ] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
+    /** Weight of the points in the pre-ranking before the scoring cap (points × this is added to the gap in hydrogen classes). */
+    prefilterWeight: 0.25,
+  },
+  /** v1.4.7: second try with one changed number of the 1H table (reasoning/inputRepair.ts), only with a typed formula or weight and no candidate at or above belowScore. */
+  inputRepair: {belowScore: 62, minGain: 6, maxSignals: 10, timeMsPerTry: 5000, totalTimeMs: 40000, irBroadOH: [3100, 3650] as [number, number], ohWindow: [3.5, 6.5] as [number, number]},
   v142IR: {alkeneOOP: true as boolean, negativeEvidence: false as boolean, bandUncertaintyCm1: 10,
     /** stop 30: the negative-evidence rule of ONE group (nitrile / C-nitro / terminal alkyne C-H), each DEFAULT FALSE. A rule is on when useV142IR AND (negativeEvidence OR its own flag): negativeEvidence keeps its meaning "all three together" (?exp=ir2neg is unchanged). */
     negNitrile: false as boolean, negNitro: false as boolean, negAlkyne: false as boolean,
@@ -451,10 +490,10 @@ export const V12_CONFIG = {
   gemDimethylReading: {enabled: true as boolean, windowPpm: [1.5, 2.0] as [number, number], integralTolerance: 0.15, multiplicities: ['s', 'br s', 'unresolved'] as string[]},
   /**
    * v1.4.0 stop 2 (useV140H1): two 1H signals that can be the two hydrogens of ONE terminal =CH2 are also offered as one =CH2 carbon (an extra alternative reading of the atom inventory; the readings with two separate =CH stay).
-   * Conditions (工程判斷): both in the =CH2 window, no broad / exchangeable / singlet, equal integrals, shifts at most maxDeltaPpm apart. maxDeltaPpm 0.70 = the largest |cis − trans| difference among the common substituents of the
+   * Conditions (工程判斷): both in the =CH2 window, no broad / exchangeable, equal integrals (v1.4.6: singlets are allowed, the geminal J of 0-2 Hz is often not resolved), shifts at most maxDeltaPpm apart. maxDeltaPpm 0.70 = the largest |cis − trans| difference among the common substituents of the
    * Ambit-HNMR ALKENES block (e.g. -COOH 1.41 / 0.71, -NO2 1.30 / 0.62), i.e. a geminal pair can differ by that much; alkyl and aryl substituents differ by 0.06–0.43.
    */
-  geminalVinylPair: {windowPpm: [4.5, 6.5] as [number, number], maxDeltaPpm: 0.7, multiplicities: ['d', 'dd', 'm', 'br d', 'dt', 'ddd'] as string[]},
+  geminalVinylPair: {windowPpm: [4.5, 6.5] as [number, number], maxDeltaPpm: 0.7, multiplicities: ['d', 'dd', 'm', 'br d', 'dt', 'ddd'] as string[], v146Multiplicities: ['s', 'unresolved'] as string[]},
   /**
    * v1.4.5 (diastereotopic CH2, docs/V145_DIASTEREOTOPIC_DESIGN.md as amended by the planner's decisions of 2026-12-21): two 1H signals that can be the two hydrogens of CH2 carbons whose H are diastereotopic (replacement test,
    * src/engines/scientificEngines/diastereotopicCh2.ts) are also offered as ONE signal (extra alternative readings, ids prefixed "dt:"); the reading without the merge always stays.
@@ -540,6 +579,23 @@ export const V12_CONFIG = {
     oxygenAllowedAboveFloor: 1,
     /** Formulas that get a round-1 run; the k round-robin order decides which ones. */
     maxRound1Formulas: 12,
+    /** v1.4.6 (B4): when the O floor comes from a COMBINATION of IR bands (floor >= 2), this many of the round-1 names go to formulas with fewer O (down to 1): the combination may be a misreading (aromatic C-H bands taken for C-O), so it orders the search but does not exclude. */
+    lowerOxygenNames: 3,
+    /** v1.4.7: names of round 1 when the molecular weight is typed (the list is short already, so nearly all of it is searched). */
+    userMassFormulas: 30,
+    /**
+     * v1.4.7: extra names of round 1 for SMALL formulas (no formula, no weight typed). A formula with at most smallFormulaMaxHeavy heavy atoms is searched completely in a few milliseconds,
+     * so it costs nothing to try it even when it is not among the 12 names; the O window is wider by smallFormulaExtraOxygen (GBL, THF, methyl 4-hydroxybenzoate were never searched before).
+     */
+    smallFormulaNames: 40,
+    /** v1.4.7: the 12 ordinary names go to formulas a benzene / naphthalene reading (the templates of v1.4.6) can hold; formulas only the new rings can hold (anthracene, furans) get these names after them. */
+    newRingNames: 6,
+    smallFormulaMaxHeavy: 11,
+    smallFormulaExtraOxygen: 2,
+    /** Steps one small formula may use; the small formulas run first, so the names after them keep the rest of the pool. */
+    smallFormulaMaxStates: 30_000,
+    /** v1.4.7: how many formulas of the 1H-only list are kept (v1.2: 300 enumerated, 200 kept): with N evidence the true formula of a small molecule could fall out of the list before any search. */
+    h1OnlyKeep: {enumerated: 1500, kept: 500},
     /**
      * v1.2.1c name order. 'ONE_PASS': one queue per k (score, DBE excess, C, H, O), k round-robin. 'TWO_PASS': pass 1 takes one representative per (k, C) in k round-robin
      * order, pass 2 fills the remaining names with the other O / e variants (the names widen over C first). The default stays ONE_PASS: with TWO_PASS and
@@ -567,6 +623,8 @@ export const V12_CONFIG = {
   // ---------------------------------------------------------------- inventory (W1), D8
   /** k = H_total / (sum of the simplest integer ratio), tried for 1…maxK. */
   maxK: 3,
+  /** v1.4.7: the formula is fixed where the inventory is built (H = k·S + e), so k may be larger: 2,4,6-tris[bis(methoxymethyl)amino]triazine is 2:3 with k = 6. */
+  maxKKnownFormula: 12,
   /** Exchangeable hydrogens that are not observed (OH/NH missing from the integrals): 0…maxExtraExchangeable. */
   maxExtraExchangeable: 2,
   /** More inventory alternatives than this are cut (best first) and the run is marked INVENTORY_ALTERNATIVES_TRUNCATED. */
@@ -599,6 +657,15 @@ export const V12_CONFIG = {
   equivalenceRelaxedWhenMultiplicityUnknown: true as boolean,
 
   // ---------------------------------------------------------------- shift classes (D5)
+  /** v1.4.6 (A3): an aromatic CH next to a ring-fusion position and a carbonyl (peri H, e.g. H-8 of 1-naphthaldehyde, 9.26 ppm) lies above the ARO_CH window; a signal that is not a singlet is also read as ARO_CH up to here. 工程判斷. */
+  aromaticPeriMaxPpm: 9.5 as number,
+  /** v1.4.7: the beta H of a pyrrole or furan (6.2 ppm) lies below the ARO_CH window; read only when the formula has N or S. */
+  aromaticHeteroMinPpm: 5.9 as number,
+  /** v1.4.7: CH2 / CH between two aromatic rings (diphenylmethane 3.98, fluorene 3.9, triphenylmethane 5.5) lies above the ALPHA_CH window. Only when the formula has no hetero atom (otherwise O_CH / N_CH read it). */
+  diarylMethaneMinCarbon: 13 as number,
+  diarylMethaneMaxPpm: 4.3 as number,
+  /** v1.4.7: upper end for an O-CH2 that also sits on N, O or an aromatic ring. 工程判斷. */
+  oxygenCh2MaxPpm: 5.5 as number,
   shiftClasses: [
     {id: 'ARO_CH', rangePpm: [6.3, 8.5], hPerAtom: [1], hybrid: 'AR', exchangeable: false, basis: '芳香 CH；上限沿用 h1AromaticRange、下限沿用 graphSearchHints'},
     {

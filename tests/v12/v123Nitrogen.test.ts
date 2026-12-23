@@ -12,6 +12,9 @@ import type {CompositionHypothesis, ElementCounts} from '../../src/engines/compo
 import type {V12Evidence} from '../../src/engines/constraints/v12Evidence';
 import type {ExperimentalSpectrumData, SpectralPeak} from '../../src/types/spectrum';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // v1.2.3 A2–A5 and the amide I display reading: nitrogen evidence that a broad O–H band, a ring band pair or a ring-explained nitro pair cannot give. SYNTHETIC IR peak tables only.
 beforeAll(() => initializeRDKit(), 60000);
 const wasTotal = V12_CONFIG.useV123;
@@ -71,8 +74,9 @@ describe('A4: a nitro pair that a ring band explains needs 1H support', () => {
   it('flag on: an aromatic doublet at 8.15 ppm (H ortho to NO2) supports it; 1525 / 1345 (outside the ring window) and 1550 / 1340 are untouched', () => {
     on();
     expect(nitrogen(flat, true).mode).toBe('EVIDENCE');
-    expect(nitrogen([{x: 3100, y: 20}, {x: 1525, y: 95}, {x: 1345, y: 90}, {x: 850, y: 40}]).mode).toBe('EVIDENCE');
-    expect(nitrogen([{x: 3100, y: 20}, {x: 1550, y: 95}, {x: 1340, y: 90}, {x: 850, y: 40}]).mode).toBe('EVIDENCE'); // aliphatic-type nitro pair, no ring band involved
+    // v1.4.6：1525 / 1345 在有芳香氫、但沒有 7.9 ppm 以上芳香氫時，不再算硝基證據（原：EVIDENCE）
+    expect(nitrogen([{x: 3100, y: 20}, {x: 1525, y: 95}, {x: 1345, y: 90}, {x: 850, y: 40}]).mode).toBe('NONE');
+    expect(nitrogen([{x: 3100, y: 20}, {x: 1550, y: 95}, {x: 1340, y: 90}, {x: 850, y: 40}]).mode).toBe('NONE'); // v1.4.6：同一個 B3 規則（有芳香氫但無 7.9 ppm 以上），1550 / 1340 也不算（原：EVIDENCE，「脂肪族型硝基對、沒有環帶」）
   });
 });
 

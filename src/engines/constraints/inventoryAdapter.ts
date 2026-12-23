@@ -1,5 +1,6 @@
+import {ringTemplateById, v147Active} from './v147Gate';
 import type {FragmentAlternativeSet, FragmentAtomSpec, FragmentBondSpec, FragmentSpec, RequiredSubstructureSpec} from '../enumeration/types';
-import type {InventoryAlternative, RingInstancePlan} from './atomInventory';
+import type {InventoryAlternative, InventoryGroup, RingInstancePlan} from './atomInventory';
 import {V12_CONFIG, type RingTemplateDef} from './v12Config';
 import {v140CoverageActive} from '../composition/planningGate';
 
@@ -20,7 +21,7 @@ export interface AdaptedInventory {
 }
 
 const templateOf = (id: string): RingTemplateDef => {
-  const t = V12_CONFIG.ringTemplates.find(x => x.id === id);
+  const t = ringTemplateById(id);
   if (!t) throw new Error(`unknown ring template ${id}`);
   return t;
 };
@@ -36,11 +37,45 @@ function ringFragment(id: string, t: RingTemplateDef, substituents: number[], co
   const sub = new Set(substituents);
   const peripheral = new Set(t.peripheral);
   const atoms: FragmentAtomSpec[] = t.elements.map((element, i) => {
+    if (t.ringH?.includes(i)) return {element, fixedH: 1, aromatic: true};
+    if (t.alwaysOpen?.includes(i)) return {element, open: true, aromatic: true};
     if (!peripheral.has(i)) return {element, aromatic: true};
     return sub.has(i) ? {element, open: true, aromatic: true} : {element, fixedH: 1, aromatic: true, ...(pooled ? {group: AROMATIC_CH_POOL} : {})};
   });
   const bonds: FragmentBondSpec[] = t.bonds.map(([a, b, order]) => ({a, b, order, aromatic: true}));
   return {id, atoms, bonds, count};
+}
+
+/**
+ * v1.4.7: k >= 4 equal arms. When every signal is k equal atoms (hexakis(methoxymethyl)melamine: 6 CH2 and 6 CH3), attaching them one by one has a huge number of equivalent orders and the search ran out of steps with nothing.
+ * One arm holds one atom of each signal and an equal share of the free O; every order of its atoms is one fragment with a single open end, used k times. `rest` = the inventory without the arm atoms.
+ * The plain sets are searched after the arm sets, so nothing is lost when the arms are not the answer.
+ */
+function symmetricArms(alt: InventoryAlternative): {rest: InventoryAlternative; fragment: FragmentSpec}[] {
+  const k = alt.k;
+  if (k < 4 || alt.extraExchangeable > 0 || !alt.groups.length || alt.groups.some(g => g.aromatic || g.alkene || g.atomCount !== k || !g.equivalent)) return [];
+  const valence: Record<string, number> = {C: 4, N: 3, O: 2, S: 2};
+  const ends = alt.groups.filter(g => valence[g.element] - g.hPerAtom === 1), mids = alt.groups.filter(g => valence[g.element] - g.hPerAtom === 2);
+  if (ends.length !== 1 || mids.length !== alt.groups.length - 1) return [];
+  const out: {rest: InventoryAlternative; fragment: FragmentSpec}[] = [];
+  for (let share = Math.min(2, Math.floor((alt.zeroHAtoms.O ?? 0) / k)); share >= 0; share--) {
+    const items: (InventoryGroup | 'O')[] = [...mids, ...Array.from({length: share}, () => 'O' as const)];
+    if (items.length > 4 || !items.length) continue;
+    const zero = {...alt.zeroHAtoms};
+    if (share) { zero.O -= share * k; if (zero.O <= 0) delete zero.O; }
+    const seen = new Set<string>();
+    const rec = (left: (InventoryGroup | 'O')[], chain: (InventoryGroup | 'O')[]): void => {
+      if (left.length) { left.forEach((x, i) => { if (!(x === 'O' && chain[chain.length - 1] === 'O')) rec([...left.slice(0, i), ...left.slice(i + 1)], [...chain, x]); }); return; }
+      const key = chain.map(x => (x === 'O' ? 'O' : x.groupId)).join('-');
+      if (seen.has(key)) return;
+      seen.add(key);
+      const all: (InventoryGroup | 'O')[] = [...chain, ends[0]];
+      const atoms: FragmentAtomSpec[] = all.map((x, i) => ({...(x === 'O' ? {element: 'O', fixedH: 0} : {element: x.element, fixedH: x.hPerAtom, group: x.groupId}), ...(i === 0 ? {open: true} : {})}));
+      out.push({rest: {...alt, groups: [], zeroHAtoms: zero}, fragment: {id: `arm:${key}-${ends[0].groupId}`, count: k, atoms, bonds: all.slice(1).map((_, i) => ({a: i, b: i + 1, order: 1 as const}))}});
+    };
+    rec(items, []);
+  }
+  return out;
 }
 
 /** Multisets of `m` items out of `n` (indices, non-decreasing). */
@@ -59,10 +94,20 @@ function multisets(n: number, m: number): number[][] {
  * InventoryAlternative → fragment sets for the enumerator: one single-atom open fragment (fixed H) per kind of atom, the remaining formula
  * atoms as H = 0 open atoms, and the aromatic CH as ring templates. Every substitution pattern of the rings is its own set (docs/P1C_DESIGN.md D4).
  */
-export function inventoryToFragmentSets(alt: InventoryAlternative, options: {required?: RequiredSubstructureSpec[]; nitroVariant?: boolean} = {}): AdaptedInventory {
+export function inventoryToFragmentSets(alt: InventoryAlternative, options: {required?: RequiredSubstructureSpec[]; nitroVariant?: boolean; arms?: FragmentSpec | null} = {}): AdaptedInventory {
+  if (options.arms === undefined && v147Active()) {
+    const arms = symmetricArms(alt);
+    if (arms.length) {
+      const out: AdaptedInventory = {sets: [], info: {}, truncated: false};
+      const join = (a: AdaptedInventory, tag: string) => { for (const s of a.sets) { const id = tag ? `${s.id}/${tag}` : s.id; out.sets.push({...s, id}); out.info[id] = {...a.info[s.id], patternLabel: [a.info[s.id].patternLabel, tag].filter(Boolean).join(' + ')}; } out.truncated ||= a.truncated; };
+      arms.forEach((arm, i) => join(inventoryToFragmentSets(arm.rest, {...options, arms: arm.fragment}), `arm${i + 1}`));
+      join(inventoryToFragmentSets(alt, {...options, arms: null}), '');
+      return out;
+    }
+  }
   // v1.4.0 stop 10 (v140.coverage): the atoms of the inventory are free and neutral, so a nitro group (R-[N+](=O)[O-], charged) could never be built from them; nitromethane (CH3NO2, 4.33 s) therefore had no candidate at all.
   // When a signal is read as a nitroalkane C-H (class NITRO_CH) and the unassigned atoms hold one N and two O, the alternative is ALSO offered with a fixed nitro fragment (the same charged form as CHARGED_GROUPS 'NITRO' of the adapter).
-  if (options.nitroVariant === undefined && v140CoverageActive() && alt.groups.some(g => g.shiftClasses.includes('NITRO_CH')) && (alt.zeroHAtoms.N ?? 0) >= 1 && (alt.zeroHAtoms.O ?? 0) >= 2) {
+  if (options.nitroVariant === undefined && v140CoverageActive() && (alt.groups.some(g => g.shiftClasses.includes('NITRO_CH')) || (v147Active() && alt.rings.rings.length > 0)) && (alt.zeroHAtoms.N ?? 0) >= 1 && (alt.zeroHAtoms.O ?? 0) >= 2) {
     const plain = inventoryToFragmentSets(alt, {...options, nitroVariant: false});
     const zero: Record<string, number> = {...alt.zeroHAtoms, N: alt.zeroHAtoms.N - 1, O: alt.zeroHAtoms.O - 2};
     for (const el of Object.keys(zero)) if (zero[el] <= 0) delete zero[el];
@@ -91,11 +136,16 @@ export function inventoryToFragmentSets(alt: InventoryAlternative, options: {req
     if (group) equivalentGroups.push(group);
     addKind(g.element, g.hPerAtom, g.atomCount, g.singletNoHNeighbors, group, g.alkene, Boolean(g.dtPair));
   }
-  if (alt.extraExchangeable > 0 && alt.extraElement) addKind(alt.extraElement, 1, alt.extraExchangeable);
+  const freeExtra = alt.extraExchangeable - (alt.ringExtra ?? 0);   // v1.4.7: ringExtra = the missing H that sit on a ring N
+  if (freeExtra > 0 && alt.extraElement) addKind(alt.extraElement, alt.extraPerAtom ?? 1, freeExtra / (alt.extraPerAtom ?? 1));
   for (const [el, n] of Object.entries(alt.zeroHAtoms)) addKind(el, 0, n);
   for (const [key, kind] of atomKinds) {
     const atom: FragmentAtomSpec = {element: kind.element, fixedH: kind.h, open: true, ...(kind.group ? {group: kind.group} : {}), ...(kind.noHC ? {noHCarbonNeighbors: true} : {}), ...(kind.alkene ? {alkeneCH: true} : {}), ...(kind.dt ? {diastereoCH2: true} : {})};
     frags.push({id: `atoms:${key}`, count: kind.count, atoms: [atom], bonds: []});
+  }
+  if (options.arms) {
+    frags.push(options.arms);
+    for (const a of options.arms.atoms) if (a.group) equivalentGroups.push(a.group);
   }
   const pooled = demands.length > 0;
   // Rings: instances of the same (template, ch) are interchangeable, so their patterns are chosen as a multiset.

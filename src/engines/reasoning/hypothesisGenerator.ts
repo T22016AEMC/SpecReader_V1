@@ -66,7 +66,7 @@ export function generateChemicalHypotheses(bundle:IntegratedAnalysisBundle,obs:O
 }
 export function createReasoningPlan(bundle:IntegratedAnalysisBundle):ReasoningPlan {
  const observations=collectObservedEvidence(bundle),userFormula=bundle.userSuppliedFormula??null;
- const nitrogenEvidence=assessNitrogenEvidence({observations,spectra:sourceSpectra(bundle),userFormula});
+ const nitrogenEvidence=assessNitrogenEvidence({observations,spectra:sourceSpectra(bundle),userFormula,userMolecularWeight:bundle.userMolecularWeight});
  const hypotheses=generateChemicalHypotheses(bundle,observations,nitrogenEvidence);
  return {observations,hypotheses,localStructures:inferLocalStructures(hypotheses),userFormula,nitrogenEvidence,unknown:['部分人工峰表不表示其餘區域無訊號','無獨立絕對積分校準；無2D直接連接資料',...(nitrogenEvidence.allowed?[]:[nitrogenEvidence.note])]};
 }

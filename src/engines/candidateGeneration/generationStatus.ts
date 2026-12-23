@@ -28,6 +28,7 @@ export function generationStatus(c:StructuralConstraints,count:number,logs:strin
  if(search?.termination==='STATE_BUDGET')return {...base,code:'STATE_BUDGET',message:'搜尋達到狀態預算，尚未完成；保留局部證據。'};
  if(search?.termination==='BEAM_PRUNED'||search?.termination==='OUTPUT_BUDGET')return {...base,code:'SEARCH_INCOMPLETE',message:'有界圖搜尋曾剪枝或達輸出上限，尚未完整搜尋；未取得可報告的完整候選。'};
  if(search?.rejectedByComposition)return {...base,code:'HARD_CONSTRAINT_CONFLICT',message:'已生成的圖與指定組成或可靠質量約束衝突；保留輸入及局部證據，不忽略硬限制。'};
+ if(search?.termination==='INSUFFICIENT_CONSTRAINTS'&&/^(資料不足|沒有任何分子式同時符合)/.test(search.note))return {...base,code:'LOCAL_HYPOTHESES_ONLY',message:search.note};
  if(search?.termination==='INSUFFICIENT_CONSTRAINTS')return {...base,code:'LOCAL_HYPOTHESES_ONLY',message:'目前只支持局部環境／片段；未確認完整組成，不強迫猜測小分子式或完整結構。'};
  if(logs.some(s=>/已達資源界限/.test(s)))return {...base,code:'SEARCH_LIMIT',message:'搜尋達資源界限，尚未完成。'};
  if(!raw&&!search)return {...base,code:'FORMULA_NOT_PROVIDED',message:'分子式為選填；目前保留已提供的局部證據，沒有足夠資訊形成完整候選。'};

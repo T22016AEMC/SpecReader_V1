@@ -1,3 +1,4 @@
+import {v146Active} from '../constraints/v146Gate';
 import {v140AlkeneActive, v140Calibration2Active, v140CoverageActive, v140OxygenActive, v140Round3Active, v140SolventActive, v145DiastereotopicActive} from '../composition/planningGate';
 import {annotateDiastereotopic} from './diastereotopicReading';
 import {V12_CONFIG} from '../constraints/v12Config';
@@ -1496,6 +1497,63 @@ class BaseEnvironmentPredictor {
     return labels;
   }
 
+  /** v1.4.6 (A2): true when the bond u-v is part of an aromatic ring (v can be reached from u through aromatic atoms without this bond). */
+  private static isAromaticRingBond(graph: ParsedSmilesGraph, u: number, v: number): boolean {
+    const seen = new Set<number>([u]), queue = [u];
+    while (queue.length > 0) {
+      const x = queue.shift()!;
+      for (const nb of graph.atoms[x].neighbors) {
+        if (!graph.atoms[nb.toAtom].isAromatic || seen.has(nb.toAtom) || (x === u && nb.toAtom === v)) continue;
+        if (nb.toAtom === v) return true;
+        seen.add(nb.toAtom);
+        queue.push(nb.toAtom);
+      }
+    }
+    return false;
+  }
+
+  /**
+   * v1.4.6 (A2): 1H shift of a C-H of a fused, all-carbon aromatic system (naphthalene, anthracene, phenanthrene ...). null = not such a system (the caller keeps its old value).
+   * Before this every such H was 7.45 ppm, so the isomers of a naphthalene could not be told apart. Base: position next to a fusion carbon (alpha) / not (beta) / between two fusion carbons (meso);
+   * plus the benzene substituent increments of the substituents on the same six-ring; plus a peri term for a carbonyl on the neighbouring ring position (H-8 of 1-naphthaldehyde).
+   * Naphthalene 7.84 / 7.48 is the CDCl3 value; meso and peri are engineering values, not calibrated.
+   */
+  private static fusedCarbocycleShift(graph: ParsedSmilesGraph, atomIdx: number, ring: RingSystemInfo | undefined, distMatrix: number[][]): {deltaPpm: number; label: string} | null {
+    if (!ring || ring.ringType !== "OTHER_RING" || ring.atomIndices.some((i) => graph.atoms[i].element !== "C")) return null;
+    const system = new Set(ring.atomIndices);
+    const ringNeighbors = (i: number) => graph.atoms[i].neighbors.map((nb) => nb.toAtom).filter((j) => system.has(j));
+    const fusion = (i: number) => ringNeighbors(i).length === 3;
+    const nextToFusion = ringNeighbors(atomIdx).filter(fusion);
+    let delta = nextToFusion.length === 2 ? 8.4 : nextToFusion.length === 1 ? 7.84 : 7.48;
+    const sixRings: number[][] = [], keys = new Set<string>();
+    const walk = (path: number[]) => {
+      const last = path[path.length - 1];
+      if (path.length === 6) {
+        const key = [...path].sort((a, b) => a - b).join();
+        if (ringNeighbors(last).includes(path[0]) && !keys.has(key)) { keys.add(key); sixRings.push(path); }
+        return;
+      }
+      for (const n of ringNeighbors(last)) if (!path.includes(n)) walk([...path, n]);
+    };
+    walk([atomIdx]);
+    for (const members of sixRings) {
+      for (const k of members) {
+        if (k === atomIdx || fusion(k)) continue;
+        const sub = this.classifyRingSubstituent(graph, k, system);
+        if (!sub) continue;
+        const inc = AROMATIC_SUBSTITUENT_INCREMENTS[sub.subClass], d = distMatrix[atomIdx][k];
+        delta += d === 1 ? inc.h1Ortho : d === 2 ? inc.h1Meta : inc.h1Para;
+      }
+    }
+    for (const f of nextToFusion) for (const p of ringNeighbors(f)) {
+      if (p === atomIdx || fusion(p)) continue;
+      const exo = graph.atoms[p].neighbors.find((nb) => !system.has(nb.toAtom));
+      if (exo && graph.atoms[exo.toAtom].element === "C" && graph.atoms[exo.toAtom].neighbors.some((nb) => nb.order === 2 && graph.atoms[nb.toAtom].element === "O")) delta += 1.2;
+    }
+    const label = nextToFusion.length ? "稠合芳環 α-H" : "稠合芳環 β-H";
+    return {deltaPpm: Number(delta.toFixed(2)), label};
+  }
+
   /**
    * 偵測分子圖中的環系統 (芳香苯環、吡啶環、五元雜芳環、脂環)
    */
@@ -1515,7 +1573,8 @@ class BaseEnvironmentPredictor {
           const u = q.shift()!;
           comp.push(u);
           for (const nb of graph.atoms[u].neighbors) {
-            if (graph.atoms[nb.toAtom].isAromatic && !visited.has(nb.toAtom)) {
+            // v1.4.6 (A2): a single bond between two separate aromatic rings (biphenyl) does not make them one ring system
+            if (graph.atoms[nb.toAtom].isAromatic && !visited.has(nb.toAtom) && (!v146Active() || this.isAromaticRingBond(graph, u, nb.toAtom))) {
               visited.add(nb.toAtom);
               q.push(nb.toAtom);
             }
@@ -2154,8 +2213,9 @@ class BaseEnvironmentPredictor {
             baseDelta = hasHeteroNeighbor ? 6.82 : 6.26;
             envLabelZh = hasHeteroNeighbor ? "吡咯環 α-H (H-2/5)" : "吡咯環 β-H (H-3/4)";
           } else {
-            baseDelta = hasHeteroNeighbor ? 8.55 : 7.45;
-            envLabelZh = "芳香雜環 C-H 質子";
+            const fused = v146Active() ? this.fusedCarbocycleShift(graph, atom.index, otherRing, distMatrix) : null;
+            baseDelta = fused?.deltaPpm ?? (hasHeteroNeighbor ? 8.55 : 7.45);
+            envLabelZh = fused?.label ?? "芳香雜環 C-H 質子";
           }
           corrections.push({
             termName: "Heteroaromatic Ring Base Shift",

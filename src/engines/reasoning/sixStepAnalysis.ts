@@ -8,6 +8,7 @@ import {buildPlausibilityEvidence} from '../scientificEngines/structurePlausibil
 import {V12_CONFIG} from '../constraints/v12Config';
 import {irCalibrationTrusted,irRangeCovered} from '../scientificEngines/irSignalProcessing';
 import {sourceSpectra} from '../scientificEngines/evidenceLedger';
+import {acceptRepair,needsRepair,repairText,repairVariants} from './inputRepair';
 import type {AnalysisInput,ModeAResult} from '../analysisSession';
 import type {AnalysisProgress,ReasoningPlan} from './types';
 export function planningSearchHints(plan:ReasoningPlan,base:ReturnType<typeof graphSearchHints>):ReturnType<typeof graphSearchHints>{
@@ -15,7 +16,23 @@ export function planningSearchHints(plan:ReasoningPlan,base:ReturnType<typeof gr
  // v1.1.6: without N-specific evidence the search alphabet excludes N (a mass alone no longer opens it).
  return plan.nitrogenEvidence?.mode==='NONE'?{...hints,nitrogen:false,nitrogenForbidden:true}:hints;
 }
+/** v1.4.7: the analysis, and when it finds nothing sensible for a typed formula or weight, the same analysis with one number of the 1H table changed (see inputRepair.ts). */
 export async function executeSixStepAnalysis(input:AnalysisInput,options:{shouldCancel?:()=>boolean;onProgress?:(p:AnalysisProgress)=>void;timeMs?:number;maxStates?:number}={}):Promise<ModeAResult>{
+ const first=await analyseOnce(input,options);
+ if(!needsRepair(input,first))return first;
+ const started=performance.now(),R=V12_CONFIG.inputRepair;
+ let best=first,text='',tried=0;
+ for(const v of repairVariants(input)){
+  if(options.shouldCancel?.()||performance.now()-started>R.totalTimeMs)break;
+  tried++;
+  options.onProgress?.({step:4,stage:`照原表找不到合理結構，改試：${v.text}`});
+  const r=await analyseOnce({...input,spectra:v.spectra},{...options,onProgress:undefined,timeMs:Math.min(options.timeMs??R.timeMsPerTry,R.timeMsPerTry)});
+  if(acceptRepair(first,r)&&(best===first||topScore(r)>topScore(best))){best=r;text=v.text;}
+ }
+ return best===first?first:{...best,inputSpectra:input.spectra,inputRepair:{text:repairText(text),tried}};
+}
+const topScore=(r:ModeAResult)=>r.rankedCandidates[0]?.scoreBreakdown.totalScore??0;
+async function analyseOnce(input:AnalysisInput,options:{shouldCancel?:()=>boolean;onProgress?:(p:AnalysisProgress)=>void;timeMs?:number;maxStates?:number}={}):Promise<ModeAResult>{
  const tick=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
  options.onProgress?.({step:1,stage:'讀取使用者觀測與實驗條件'});await tick();
  const prepared=WorkbenchOrchestrator.prepareModeAEvidence(input.spectra,input.extraInput);
@@ -31,7 +48,7 @@ export async function executeSixStepAnalysis(input:AnalysisInput,options:{should
  // Composition inference (P1a) belongs to progress step 3; the generator bridge keeps the original total budget.
  // v1.2: only built when the flag is on (with the flag off nothing below differs from v1.1.8).
  const ir=V12_CONFIG.useV12Constraints?sourceSpectra(prepared.bundle).IR:undefined;
- const constraintEvidence=V12_CONFIG.useV12Constraints?{observations:plan.observations,irCoversAldehydeRegion:Boolean(ir)&&irRangeCovered(ir!,V12_CONFIG.aldehydeIr.rangeCm1[0],V12_CONFIG.aldehydeIr.rangeCm1[1]),nitrogenAllowed:plan.nitrogenEvidence?.mode==='EVIDENCE',...(ir?{irImage:{isImage:Boolean(ir.digitizedFromImage||ir.sourceType==='IMAGE_EXPERIMENTAL'||ir.sourceType==='IMAGE_DIGITIZED'),calibrationTrusted:irCalibrationTrusted(ir,V12_CONFIG.conjugatedCarbonylIr.rangeCm1[0],V12_CONFIG.conjugatedCarbonylIr.rangeCm1[1])}}:{})}:undefined;
+ const constraintEvidence=V12_CONFIG.useV12Constraints?{observations:plan.observations,irCoversAldehydeRegion:Boolean(ir)&&irRangeCovered(ir!,V12_CONFIG.aldehydeIr.rangeCm1[0],V12_CONFIG.aldehydeIr.rangeCm1[1]),nitrogenAllowed:plan.nitrogenEvidence?.mode==='EVIDENCE'||plan.nitrogenEvidence?.mode==='USER_MASS',...(plan.nitrogenEvidence?.mode==='USER_MASS'||prepared.bundle.userMolecularWeight?{userMass:true}:{}),...(ir?{irImage:{isImage:Boolean(ir.digitizedFromImage||ir.sourceType==='IMAGE_EXPERIMENTAL'||ir.sourceType==='IMAGE_DIGITIZED'),calibrationTrusted:irCalibrationTrusted(ir,V12_CONFIG.conjugatedCarbonylIr.rangeCm1[0],V12_CONFIG.conjugatedCarbonylIr.rangeCm1[1])}}:{})}:undefined;
  const outcome=await generateForCompositions({userFormula:plan.userFormula,composition:plan.composition??null,hints,constraintEvidence,
   plausibility:buildPlausibilityEvidence({observations:plan.observations,userFormula:plan.userFormula,nitrogenEvidence:plan.nitrogenEvidence?.mode==='EVIDENCE'}),
   sharedPool:options.timeMs!==undefined||options.maxStates!==undefined,

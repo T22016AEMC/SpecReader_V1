@@ -44,6 +44,10 @@ export interface DiagnosticInput {
   dataCheck: DataCheckResult;
   h1Peaks: H1PeakLike[];
   irPeaks: IrPeakLike[];
+  /** v1.4.7 (optional; the line is printed only when given): the molecular weight the user typed and the analysis used. */
+  userWeight?: number;
+  /** v1.4.7 (optional): what was assumed about the 1H table to find the shown structures. */
+  inputRepair?: string;
   /**
    * v1.3.2 (optional; the line is printed only when given): the IR peaks the ANALYSIS used (the observations of the reasoning trace), not the page list, and how many of them are automatically
    * detected and not confirmed by the user. Built by `analysisPeakCounts`.
@@ -140,6 +144,8 @@ function build(input: DiagnosticInput, caps: Caps): string[] {
   section(SUMMARY_SECTION_TITLES[0], [
     ...input.dataCheck.items.map(i => `- ${i.text}${i.detail ? `｜${i.detail}` : ''}`),
     ...(input.dataCheck.unprovidedText ? [`- ${input.dataCheck.unprovidedText}`] : []),
+    ...(input.inputRepair ? [`- ${input.inputRepair}`] : []),
+    ...(input.userWeight ? [`- 使用者填的分子量：${input.userWeight}`] : []),
     ...(input.dataCheck.staleText ? [`- ${input.dataCheck.staleText}`] : []),
   ]);
   section(SUMMARY_SECTION_TITLES[1], input.h1Peaks.length ? h1Lines(input, caps.h1) : ['- 未提供 ¹H']);

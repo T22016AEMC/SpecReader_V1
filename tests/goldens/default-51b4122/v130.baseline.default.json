@@ -1,0 +1,3187 @@
+{
+ "note": "v1; regenerated for 1484c1b (see README; regenerated for 784cbd6 (see README; regenerated for 51b4122 (see README.md in this folder).",
+ "meta": {
+  "commit": "51b4122",
+  "config": {
+   "useV123": true,
+   "useV130": true,
+   "useV131": true,
+   "useV132": true,
+   "useV140H1": true,
+   "useV141IR": true,
+   "useV142IR": true,
+   "useV143Select": true,
+   "useV146": true,
+   "useV147": true,
+   "deferredSecondPass": true,
+   "v140": {
+    "alkene": true,
+    "oxygen": true,
+    "matching": true,
+    "plausibility": true,
+    "coverage": true,
+    "solvent": true,
+    "calibration2": true,
+    "round3": true
+   },
+   "v145": {
+    "diastereotopic": false
+   }
+  }
+ },
+ "samples": [
+  {
+   "id": "CR1",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 31,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(OC(=O)O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3541785,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132392,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 133358,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3658870,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "v130/CR1"
+  },
+  {
+   "id": "CR0",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 33,
+   "targetInCandidates": true,
+   "targetRank": 2,
+   "ranked": 17,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(Oc2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC1(C)c2ccc(cc2)Oc2ccc1cc2",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(Oc2ccc(OC)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C14H14O",
+     "termination": "STATE_BUDGET",
+     "visited": 2731568,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 7927,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 28460,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 28353,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 4820097,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "v130/CR0"
+  },
+  {
+   "id": "NITROX",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 31,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(OC(=O)O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3541785,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132392,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 133358,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3658870,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "v130/NITROX"
+  },
+  {
+   "id": "EST1",
+   "mode": "dense",
+   "formula": "C9H10O2",
+   "hypotheses": 200,
+   "targetHypothesisRank": 7,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 904837,
+   "candidateSet": 7,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 5,
+   "top5": [
+    {
+     "smiles": "CCOC(=O)c1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CCC(=O)Oc1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCC(=O)C(=O)c1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCOC(=O)Oc1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CCC(=O)c1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C8H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 470,
+     "candidates": 0,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C17H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 518270,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1355,
+     "candidates": 0,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C17H20O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 76132,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5861,
+     "candidates": 2,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C17H20O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H10O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4703,
+     "candidates": 3,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H20O2",
+     "termination": "STATE_BUDGET",
+     "visited": 125931,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C10H10O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 14362,
+     "candidates": 1,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 175,
+     "candidates": 0,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C17H20O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 5193,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C9H10O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 2032,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C9H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 353,
+     "candidates": 0,
+     "reasons": [],
+     "round": 1
+    }
+   ],
+   "typed": false,
+   "sample": "v130/EST1"
+  },
+  {
+   "id": "AMD1",
+   "mode": "dense",
+   "formula": "C8H9NO",
+   "hypotheses": 500,
+   "targetHypothesisRank": 5,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 2008782,
+   "candidateSet": 18,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 11,
+   "top5": [
+    {
+     "smiles": "CC(=O)Nc1ccccc1",
+     "n": true,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COC(=O)Nc1ccccc1",
+     "n": true,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CN(C(=O)O)c1ccccc1",
+     "n": true,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CNC(=O)Oc1ccccc1",
+     "n": true,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)C(=N)c1ccccc1",
+     "n": true,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 5,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "EVIDENCE",
+    "reasons": [
+     "IR 1665／1550 cm⁻¹（醯胺 I／II）與 3300 cm⁻¹ 窄 N–H 伸縮同時存在，與醯胺相容"
+    ]
+   },
+   "runs": [
+    {
+     "formula": "C7H9NO",
+     "termination": "STATE_BUDGET",
+     "visited": 30046,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H18O2",
+     "termination": "STATE_BUDGET",
+     "visited": 503235,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C24H27NO3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN",
+      "INVENTORY_ALTERNATIVES_TRUNCATED",
+      "AROMATIC_TEMPLATE_LIMITED"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H9NO2",
+     "termination": "STATE_BUDGET",
+     "visited": 30165,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H18O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 11314,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C24H27NO4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN",
+      "INVENTORY_ALTERNATIVES_TRUNCATED",
+      "AROMATIC_TEMPLATE_LIMITED"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H9NO",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 466491,
+     "candidates": 4,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C17H18O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 22009,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C25H27NO3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN",
+      "INVENTORY_ALTERNATIVES_TRUNCATED",
+      "AROMATIC_TEMPLATE_LIMITED"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H9NO2",
+     "termination": "STATE_BUDGET",
+     "visited": 30823,
+     "candidates": 11,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C17H18O3",
+     "termination": "STATE_BUDGET",
+     "visited": 19834,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C25H27NO4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN",
+      "INVENTORY_ALTERNATIVES_TRUNCATED",
+      "AROMATIC_TEMPLATE_LIMITED"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H9NO",
+     "termination": "STATE_BUDGET",
+     "visited": 33890,
+     "candidates": 3,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "INVENTORY_ALTERNATIVES_TRUNCATED",
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H10O2",
+     "termination": "STATE_BUDGET",
+     "visited": 17398,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H10O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30488,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H11NO",
+     "termination": "STATE_BUDGET",
+     "visited": 17234,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H11NO2",
+     "termination": "STATE_BUDGET",
+     "visited": 28214,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H11NO",
+     "termination": "STATE_BUDGET",
+     "visited": 30627,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H9NO3",
+     "termination": "STATE_BUDGET",
+     "visited": 22251,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H10N2O",
+     "termination": "STATE_BUDGET",
+     "visited": 30158,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H10N2O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30499,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H10N2O",
+     "termination": "STATE_BUDGET",
+     "visited": 30920,
+     "candidates": 0,
+     "reasons": [
+      "INVENTORY_ALTERNATIVES_TRUNCATED",
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H10O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23186,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "v130/AMD1"
+  },
+  {
+   "id": "HCA",
+   "mode": "dense",
+   "formula": "C9H10O2",
+   "hypotheses": 1,
+   "targetHypothesisRank": 1,
+   "targetSearched": false,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 300,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 129,
+   "top5": [
+    {
+     "smiles": "O=C(O)CCc1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "O=C(CO)Cc1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "O=C(CCO)c1ccccc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "C=C1C=CCC=C1CC(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "C=C1CC=CCC=C1C(=O)O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C9H10O2",
+     "termination": "STATE_BUDGET",
+     "visited": 8000000,
+     "candidates": 300,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": null
+    }
+   ],
+   "typed": true,
+   "sample": "v130/HCA"
+  },
+  {
+   "id": "ALK1",
+   "mode": "dense",
+   "formula": "C8H16",
+   "hypotheses": 1,
+   "targetHypothesisRank": 1,
+   "targetSearched": false,
+   "targetNotSearchedReason": null,
+   "steps": 2887,
+   "candidateSet": 1,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 1,
+   "top5": [
+    {
+     "smiles": "C=CCCCCCC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C8H16",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 2887,
+     "candidates": 1,
+     "reasons": [],
+     "round": null
+    }
+   ],
+   "typed": true,
+   "sample": "v130/ALK1"
+  },
+  {
+   "id": "ALK0",
+   "mode": "dense",
+   "formula": "C8H16",
+   "hypotheses": 1,
+   "targetHypothesisRank": 1,
+   "targetSearched": false,
+   "targetNotSearchedReason": null,
+   "steps": 2887,
+   "candidateSet": 1,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 1,
+   "top5": [
+    {
+     "smiles": "C=CCCCCCC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C8H16",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 2887,
+     "candidates": 1,
+     "reasons": [],
+     "round": null
+    }
+   ],
+   "typed": true,
+   "sample": "v130/ALK0"
+  },
+  {
+   "id": "M1",
+   "mode": "dense",
+   "formula": "C6H12O3",
+   "hypotheses": 200,
+   "targetHypothesisRank": 8,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 2161118,
+   "candidateSet": 300,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 265,
+   "top5": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C6H12O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10813,
+     "candidates": 18,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O2",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 339502,
+     "candidates": 46,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 339044,
+     "candidates": 150,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O4",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O6",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C6H12O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1759,
+     "candidates": 4,
+     "reasons": [],
+     "round": 1
+    },
+    {
+     "formula": "C12H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C18H36O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 20,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 14,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H12O3",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H12O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 4,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H14O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H14O3",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 13,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H14O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H14O3",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 27,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H14O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP"
+     ],
+     "round": 1
+    }
+   ],
+   "typed": false,
+   "sample": "M1"
+  },
+  {
+   "id": "P1",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 31,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3541785,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132392,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 133358,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3658870,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "P1"
+  },
+  {
+   "id": "P2",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 180,
+   "targetHypothesisRank": 1,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 65,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 29,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(C2OC2c2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(OCOc2ccc(C)cc2)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 16177,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 10092,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 52144,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30176,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 6947262,
+     "candidates": 4,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C22H24O2",
+     "termination": "STATE_BUDGET",
+     "visited": 61156,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 21981,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132490,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H24O3",
+     "termination": "STATE_BUDGET",
+     "visited": 80304,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 30853,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O",
+     "termination": "STATE_BUDGET",
+     "visited": 122197,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C23H24O",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H16O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 236,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H16O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1320,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 13220,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C15H18O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 23384,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 33127,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 46401,
+     "candidates": 11,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 40746,
+     "candidates": 4,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H10O2",
+     "termination": "STATE_BUDGET",
+     "visited": 17428,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H10O2",
+     "termination": "STATE_BUDGET",
+     "visited": 32142,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 30928,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 39782,
+     "candidates": 13,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H10O3",
+     "termination": "STATE_BUDGET",
+     "visited": 31680,
+     "candidates": 6,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 34774,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "P2"
+  },
+  {
+   "id": "P3",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 31,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3541785,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132392,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 133358,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3658870,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "P3"
+  },
+  {
+   "id": "P4",
+   "mode": "dense",
+   "formula": "C7H8O",
+   "hypotheses": 170,
+   "targetHypothesisRank": 38,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 31,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(OC(=O)O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3541785,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132392,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 133358,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3658870,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "P4"
+  },
+  {
+   "id": "B1",
+   "mode": "dense",
+   "formula": "C15H16O2",
+   "hypotheses": 170,
+   "targetHypothesisRank": 130,
+   "targetSearched": true,
+   "targetNotSearchedReason": null,
+   "steps": 8000000,
+   "candidateSet": 31,
+   "targetInCandidates": true,
+   "targetRank": 1,
+   "ranked": 13,
+   "top5": [
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": true
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "n": false,
+     "implausibleN": [],
+     "isTarget": false
+    }
+   ],
+   "nInTop5": 0,
+   "implausibleNInTop5": 0,
+   "nitrogen": {
+    "mode": "NONE",
+    "reasons": []
+   },
+   "runs": [
+    {
+     "formula": "C7H8O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 8511,
+     "candidates": 1,
+     "reasons": [],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 3541785,
+     "candidates": 2,
+     "reasons": [
+      "VINYL_READINGS_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C21H22O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1476,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C7H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 16225,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C15H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 132392,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O2",
+     "termination": "STATE_BUDGET",
+     "visited": 48688,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 17351,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O2",
+     "termination": "STATE_BUDGET",
+     "visited": 133358,
+     "candidates": 2,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C21H22O3",
+     "termination": "STATE_BUDGET",
+     "visited": 52936,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C8H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 29116,
+     "candidates": 2,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C16H16O3",
+     "termination": "STATE_BUDGET",
+     "visited": 150000,
+     "candidates": 0,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C22H22O",
+     "termination": "STATE_BUDGET",
+     "visited": 3658870,
+     "candidates": 1,
+     "reasons": [
+      "ROUND1_STEP_CAP",
+      "STATE_BUDGET"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C14H16O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 4638,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 234,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O2",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 630,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C13H14O3",
+     "termination": "GRAMMAR_EXHAUSTED",
+     "visited": 1808,
+     "candidates": 0,
+     "reasons": [
+      "VINYL_READINGS_NOT_RUN"
+     ],
+     "round": 1
+    },
+    {
+     "formula": "C9H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 31718,
+     "candidates": 1,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C9H8O2",
+     "termination": "STATE_BUDGET",
+     "visited": 38209,
+     "candidates": 4,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C10H8O",
+     "termination": "STATE_BUDGET",
+     "visited": 42674,
+     "candidates": 0,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 23752,
+     "candidates": 3,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C8H8O3",
+     "termination": "STATE_BUDGET",
+     "visited": 32545,
+     "candidates": 7,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    },
+    {
+     "formula": "C7H8O4",
+     "termination": "STATE_BUDGET",
+     "visited": 33084,
+     "candidates": 5,
+     "reasons": [
+      "ROUND2_EXPLORE_CAP"
+     ],
+     "round": 2
+    }
+   ],
+   "typed": false,
+   "sample": "B1"
+  }
+ ]
+}

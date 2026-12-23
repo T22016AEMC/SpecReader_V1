@@ -16,7 +16,7 @@ export interface ScoringContext {
  /** Whether the hard feature bounds were relaxed to soft because they removed every hypothesis (審核決定 4). */
  hardBoundsRelaxed:boolean;
  /** N gating mode (v1.1.6). */
- nitrogenMode:'EVIDENCE'|'EVEN_ION_ONLY'|'NONE';
+ nitrogenMode:'EVIDENCE'|'EVEN_ION_ONLY'|'USER_MASS'|'NONE';
  /** v1.2.3 (A5): N atoms the nitrogen evidence supports; each N beyond it is scored down (weights.nitrogenExcess). Absent = no such deduction. */
  nitrogenRequired?:number;
  /** v1.2.1 (A2): the O evidence floor; set only when useV121Planning is on, the route has no mass, and IR observations exist. */

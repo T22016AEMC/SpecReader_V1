@@ -8,6 +8,8 @@ import {StructureParserAdapter} from '../../src/engines/chemistryEngine';
 import {executeSixStepAnalysis} from '../../src/engines/reasoning/sixStepAnalysis';
 import {canonNoStereo, fixtureSpectra, SHAPE_BUDGET} from '../helpers/v121Golden';
 import {applySetting, clearEnvCache, evalTier1, evalTier2, hasLocalOnly, initTruthTools, type Item, loadTier1, loadTier1Full, loadTier2, localOnlyNote, mae, resolveAtoms, type Setting, SETTINGS, needFulmer} from '../helpers/v140Truth';
+// v1.4.6: this file pins the results of an earlier version, so the v1.4.6 total switch is off here (the new default is pinned by tests/rank-regression).
+V12_CONFIG.useV146 = false;
 // v1.4.2 stop 36 (F): the Fulmer 2010 files (tier 1, stop-7 spectra) are local-only; the tier-1 file checks, the coverage of the truth sets and the rule calibration skip without them (one-line note).
 const NEED_F = needFulmer('v140Coverage: the tier-1 file checks, the coverage of the truth sets and the rule calibration');
 // v1.4.2 stop 35: these tests read the grade-A entries of tier 2 (user-looked-up SDBS / ChemicalBook / RSC SI values), which are local-only; without them they are skipped.

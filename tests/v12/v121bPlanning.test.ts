@@ -7,6 +7,9 @@ import {COMPOSITION_CONFIG} from '../../src/engines/composition/compositionConfi
 import type {CompositionHypothesis} from '../../src/engines/composition/types';
 import {inferFixture} from '../helpers/v121Golden';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // SYNTHETIC logic tests for the v1.2.1b changes of the plan: DBE parsimony as the sort key, the O window that scales with k, N = 3 O variants for k ≥ 2.
 beforeAll(() => initializeRDKit(), 60000);
 const planning = V12_CONFIG.planning;
@@ -99,13 +102,16 @@ describe('the O window scales with k (1b-4)', () => {
     const k1 = ['C10H12O', 'C10H12O2', 'C10H12O3', 'C10H12O4'].map(f => hyp(f, 1));
     const r = planFormulaSearch([...k2, ...k1], {floor: 2, sources: [], strongCarbonyl: false}, evidence, () => feas(null));
     const chosenK2 = r.chosen.filter(x => x.hypothesis.symmetryMultiple === 2).map(x => x.hypothesis.formula).sort();
-    expect(chosenK2).toEqual(['C12H14O2', 'C12H14O3', 'C12H14O4']);
+    // v1.4.6：氧下限 ≥ 2 時，會多保留最多 3 個氧數低於下限的式子（總數仍不超過 12），所以 C12H14O（O = 1）也被選上。
+    expect(chosenK2).toEqual(['C12H14O', 'C12H14O2', 'C12H14O3', 'C12H14O4']);
     expect(r.notSearched.get('comp-C12H14O5')?.reason).toBe('OXYGEN_VARIANT_LIMIT');
-    expect(r.notSearched.get('comp-C12H14O')?.reason).toBe('OXYGEN_OUTSIDE_RANGE');
+    // v1.4.6：C12H14O 改為保留名額，不再列為視窗外
+    expect(r.notSearched.has('comp-C12H14O')).toBe(false);
     expect(r.notSearched.get('comp-C12H14O6')?.reason).toBe('OXYGEN_OUTSIDE_RANGE');
     expect(r.notSearched.get('comp-C12H14O6')?.text).toContain('視窗上緣 5');
     const chosenK1 = r.chosen.filter(x => x.hypothesis.symmetryMultiple === 1).map(x => x.hypothesis.formula).sort();
-    expect(chosenK1).toEqual(['C10H12O2', 'C10H12O3']);
+    // v1.4.6：k = 1 也多保留 C10H12O（O = 1，低於下限 2）
+    expect(chosenK1).toEqual(['C10H12O', 'C10H12O2', 'C10H12O3']);
     expect(r.notSearched.get('comp-C10H12O4')?.reason).toBe('OXYGEN_OUTSIDE_RANGE');
   });
   it('the priority beats the score: O = floor and O = k × floor are kept even when other O variants score higher', () => {

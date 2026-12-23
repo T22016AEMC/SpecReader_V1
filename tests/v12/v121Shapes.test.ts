@@ -5,6 +5,9 @@ import {ENUMERATION_CONFIG} from '../../src/engines/enumeration/enumerationConfi
 import {V12_CONFIG} from '../../src/engines/constraints/v12Config';
 import {canonNoStereo, fixtureSpectra, loadFixture, SHAPE_BUDGET, type V121Fixture} from '../helpers/v121Golden';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // ACCEPTANCE of the A class on six hand-written generic shapes (S1, G1, E1, G3, S2 and the observation case D1) (tests/fixtures/v121; not predictor output, not any measured spectrum).
 // With NO formula given, the formula of the shape must be searched and the shape's structure must appear in the output. Only "appears" is checked:
 // nothing here says anything about ranking or accuracy. D1 is an observation case: its facts are recorded, nothing is asserted about its target.

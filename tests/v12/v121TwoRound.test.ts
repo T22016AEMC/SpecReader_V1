@@ -9,6 +9,9 @@ import {REASON_LABEL} from '../../src/engines/enumeration/compositionPanelModel'
 import {buildCompositionPanel} from '../../src/engines/enumeration/compositionPanelModel';
 import {canonNoStereo, fixtureSpectra, inferFixture, loadFixture, SHAPE_BUDGET} from '../helpers/v121Golden';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // SYNTHETIC logic tests for the two-round search (A4): round 1 = readings without an alkene CH under a step cap, never a fallback;
 // round 2 = the alkene readings; honest completeness. Budgets are steps only (timeMs is far away), so every number here is reproducible.
 beforeAll(() => initializeRDKit(), 60000);

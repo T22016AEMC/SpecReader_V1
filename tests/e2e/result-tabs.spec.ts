@@ -130,7 +130,7 @@ test('預設分頁：分析中與取消後停在「預測結構」並看到分�
   expect(errors).toEqual([]);
 });
 
-test('預測結構：前 3 名結論卡、其餘精簡列、最重要的一則警告、原地展開支持與矛盾、沒有 3 位以上小數', async ({page}) => {
+test('預測結構：前 5 名結論卡、其餘精簡列（預設收合）、最重要的一則警告、原地展開支持與矛盾、沒有 3 位以上小數', async ({page}) => {
   test.setTimeout(150000); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
   await page.locator('input[type=file]').nth(0).setInputFiles({name: 'conclusion-ir.csv', mimeType: 'text/csv', buffer: Buffer.from(irPhenol)});
@@ -146,11 +146,11 @@ test('預測結構：前 3 名結論卡、其餘精簡列、最重要的一則�
   const panel = page.getByTestId('result-panel-pred');
   // the tab badge carries the candidate count and a ⚠ while a warning is open
   const total = Number((await page.getByRole('tab', {name: /預測結構/}).innerText()).match(/\d+/)![0]);
-  expect(total).toBeGreaterThan(3);
+  expect(total).toBeGreaterThan(5);  // v1.4.6：大卡片由 3 改 5
   await expect(page.getByRole('tab', {name: /預測結構/})).toContainText('⚠');
-  // exactly three conclusion cards, the rest are compact rows
-  await expect(panel.getByTestId('conclusion-card')).toHaveCount(3);
-  await expect(panel.getByTestId('compact-candidate')).toHaveCount(total - 3);
+  // v1.4.6：exactly five conclusion cards (was three), the rest are compact rows inside the collapsed 「展開其餘候選」
+  await expect(panel.getByTestId('conclusion-card')).toHaveCount(5);
+  await expect(panel.getByTestId('compact-candidate')).toHaveCount(total - 5);
   // the top warning is the calibration one (an uncalibrated ¹H image outranks the other warnings) and links back to page 2
   await expect(panel.getByTestId('top-warning')).toHaveAttribute('data-kind', 'calibration');
   await expect(panel.getByTestId('top-warning')).toContainText('¹H 未經校正——排名可能不可靠');
@@ -177,7 +177,8 @@ test('預測結構：前 3 名結論卡、其餘精簡列、最重要的一則�
   await expect(page.getByRole('tab', {name: /預測結構/})).toHaveAttribute('aria-selected', 'true');
   await panel.getByRole('button', {name: '收合支持與矛盾'}).first().click();
   await expect(panel.getByTestId('candidate-evidence')).toHaveCount(0);
-  // a compact row opens to the full evidence, with its own drawing
+  // a compact row opens to the full evidence, with its own drawing (v1.4.6：先點開「其餘候選」)
+  await panel.getByTestId('other-candidates').locator('summary').click();
   await panel.getByTestId('compact-candidate').first().getByRole('button', {name: '展開支持與矛盾'}).click();
   await expect(panel.getByTestId('compact-candidate').first().getByTestId('molecular-depiction')).toBeVisible();
   await expect(panel.getByTestId('compact-candidate').first().getByTestId('candidate-evidence')).toBeVisible();
@@ -185,5 +186,31 @@ test('預測結構：前 3 名結論卡、其餘精簡列、最重要的一則�
   const text = await panel.innerText();
   expect(text.match(/\d+\.\d{3,}/g)).toBeNull();
   expect(text).not.toMatch(/可信度\s*\d+%/);
+  expect(errors).toEqual([]);
+});
+
+test('預測結構（v1.4.6）：大卡片最多 5 張，其餘候選預設收合，點開後可見', async ({page}) => {
+  test.setTimeout(150000); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/');
+  await page.locator('input[type=file]').nth(0).setInputFiles({name: 'conclusion-ir.csv', mimeType: 'text/csv', buffer: Buffer.from(irPhenol)});
+  const image = await drawImage(page);
+  await page.locator('input[type=file]').nth(1).setInputFiles({name: 'conclusion-1h.png', mimeType: 'image/png', buffer: Buffer.from(image.split(',')[1], 'base64')});
+  await page.getByLabel('氘代溶劑').selectOption('CDCl3');
+  await page.locator('select').filter({has: page.locator('option', {hasText: '500 MHz'})}).selectOption('500');
+  await page.getByRole('button', {name: /^第 3 頁.*化學判讀/}).click();
+  await page.getByLabel('分子式（選填）', {exact: true}).fill('C15H16O2');
+  await page.getByRole('button', {name: '開始分析', exact: true}).click();
+  await expect(page.getByTestId('analysis-control')).toHaveAttribute('data-result-current', 'true', {timeout: 120000});
+  await openTab(page, '預測結構');
+  const panel = page.getByTestId('result-panel-pred');
+  const cards = await panel.getByTestId('conclusion-card').count();
+  expect(cards).toBeGreaterThan(0); expect(cards).toBeLessThanOrEqual(5);
+  const other = panel.getByTestId('other-candidates');
+  await expect(other).toBeVisible();
+  await expect(other.locator('summary')).toContainText(/展開其餘候選（\d+ 個）/);
+  await expect(other).not.toHaveAttribute('open', '');
+  await expect(panel.getByTestId('compact-candidate').first()).toBeHidden();
+  await other.locator('summary').click();
+  await expect(panel.getByTestId('compact-candidate').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

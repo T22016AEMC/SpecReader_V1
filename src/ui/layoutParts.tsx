@@ -1,6 +1,7 @@
 import React, {useId, useState} from 'react';
 import {BTN_SECONDARY} from './styles';
 import {PEAK_COLOR} from '../engines/peakOrigin';
+import {parseMolecularWeight, weightStateText} from './molecularWeightInput';
 
 /**
  * Small layout pieces of the 1.4.4 stop-4 page layout. Presentation only: nothing here reads or changes an analysis.
@@ -47,6 +48,9 @@ export interface EvidenceCenterProps {
   variant: 'card' | 'summary';
   formula: string;
   onFormula: (v: string) => void;
+  /** v1.4.7: text of the optional 「分子量」 box. */
+  weight: string;
+  onWeight: (v: string) => void;
   notes: string;
   onNotes: (v: string) => void;
   hasFormula: boolean;
@@ -59,8 +63,8 @@ const FORMULA_CLASS = 'w-full min-w-0 rounded-lg border border-cyan-500/40 bg-sl
 const NOTES_CLASS = 'w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none';
 
 /**
- * 「Mode A 輸入證據中心」: molecular formula, notes, reset. Page 1 shows the whole card; pages 2 and 3 show one line (「分子式：未提供｜備註：無」) and an 「編輯」 button.
- * In the summary variant the two input boxes stay in the page, visually hidden, and open by themselves when one of them gets the keyboard focus
+ * 「Mode A 輸入證據中心」: molecular formula, molecular weight (v1.4.7), notes, reset. Page 1 shows the whole card; pages 2 and 3 show one line (「分子式：未提供｜備註：無」) and an 「編輯」 button.
+ * In the summary variant the three input boxes stay in the page, visually hidden, and open by themselves when one of them gets the keyboard focus
  * (so a keyboard user, a screen reader and an automated test can still reach them without pressing 「編輯」).
  */
 export function EvidenceCenter(p: EvidenceCenterProps) {
@@ -83,6 +87,30 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
       )}
     </div>
   );
+  const weightProblem = parseMolecularWeight(p.weight).problem;
+  const weightProblemId = useId();
+  const weightInput = (
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5">
+        <input
+          type="text"
+          inputMode="decimal"
+          value={p.weight}
+          onChange={e => p.onWeight(e.target.value)}
+          aria-label="分子量（選填）"
+          aria-invalid={weightProblem ? true : undefined}
+          aria-describedby={weightProblem ? weightProblemId : undefined}
+          placeholder="分子量（選填），例如 228 或 228.29"
+          title="不知道分子式、但知道分子量時填這裡：程式只找符合這個分子量的分子式。已填分子式時不使用。"
+          className={FORMULA_CLASS}
+        />
+        {p.weight && (
+          <button type="button" aria-label="清除分子量" onClick={() => p.onWeight('')} className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-400 hover:text-slate-200">清除</button>
+        )}
+      </div>
+      {weightProblem && <p id={weightProblemId} data-testid="weight-problem" className="mt-1 text-xs text-amber-200">{weightProblem}</p>}
+    </div>
+  );
   const notesInput = (
     <input
       type="text"
@@ -94,6 +122,7 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
       className={NOTES_CLASS}
     />
   );
+  const weightText = weightStateText(p.weight, p.hasFormula);
   const resetButton = (
     <button
       type="button"
@@ -116,9 +145,11 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
           Mode A 輸入證據中心
         </h3>
         {formulaInput}
+        {weightInput}
         {notesInput}
         <p className="font-mono text-xs text-slate-300">
           <span className="text-cyan-300">{p.hasFormula ? `✓ 分子式 ${p.formula.trim()}` : '○ 分子式未提供'}</span>
+          {weightText !== '未提供' && <span className="text-cyan-300"><span className="mx-1.5 text-slate-600">·</span>分子量 {weightText}</span>}
           <span className="mx-1.5 text-slate-600">·</span>
           <span className="text-emerald-300">光譜：{spectra}</span>
         </p>
@@ -131,8 +162,10 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
   return (
     <section data-testid="evidence-summary" className="rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-1.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="min-w-0 flex-1 truncate font-mono text-xs text-slate-300" title={`分子式：${p.formula.trim() || '未提供'}｜備註：${notesText || '無'}｜光譜：${spectra}`}>
+        <p className="min-w-0 flex-1 truncate font-mono text-xs text-slate-300" title={`分子式：${p.formula.trim() || '未提供'}｜分子量：${weightText}｜備註：${notesText || '無'}｜光譜：${spectra}`}>
           <span className="text-cyan-300">分子式：{p.formula.trim() || '未提供'}</span>
+          <span className="mx-1.5 text-slate-600">｜</span>
+          <span className="text-cyan-300">分子量：{weightText}</span>
           <span className="mx-1.5 text-slate-600">｜</span>
           <span>備註：{notesText || '無'}</span>
           <span className="mx-1.5 text-slate-600">｜</span>
@@ -153,9 +186,10 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
         id={editorId}
         data-testid="evidence-editor"
         data-open={editing ? 'true' : 'false'}
-        className={editing ? 'mt-2 grid gap-2 sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] sm:items-center' : 'sr-only focus-within:not-sr-only focus-within:mt-2 focus-within:grid focus-within:gap-2 sm:focus-within:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto] sm:focus-within:items-center'}
+        className={editing ? 'mt-2 grid gap-2 sm:grid-cols-[minmax(0,18rem)_minmax(0,16rem)_minmax(0,1fr)_auto] sm:items-center' : 'sr-only focus-within:not-sr-only focus-within:mt-2 focus-within:grid focus-within:gap-2 sm:focus-within:grid-cols-[minmax(0,18rem)_minmax(0,16rem)_minmax(0,1fr)_auto] sm:focus-within:items-center'}
       >
         {formulaInput}
+        {weightInput}
         {notesInput}
         {resetButton}
       </div>

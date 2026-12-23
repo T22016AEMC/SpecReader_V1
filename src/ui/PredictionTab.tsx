@@ -5,11 +5,11 @@ import type {TopWarning} from './conclusion';
 
 /**
  * 「預測結構」 tab (v1.2.2 P4, DESIGN_REPORT B1.3). From top to bottom:
- * back button + the one most important warning, the analysis-process card (only while running / after a cancel), the conclusion cards (top 3),
- * the other candidates as compact rows (or the zero-candidate explanation), one-sentence search status + composition source,
+ * back button + the one most important warning, the analysis-process card (only while running / after a cancel), the conclusion cards (top 5),
+ * the other candidates as compact rows, collapsed (or the zero-candidate explanation), one-sentence search status + composition source,
  * constraint summary (collapsed), and the 「De novo 搜尋狀態與界限」 block (collapsed).
  */
-export const TOP_CANDIDATE_COUNT = 3;
+export const TOP_CANDIDATE_COUNT = 5;
 
 export interface PredictionTabProps {
   onBack: () => void;
@@ -69,10 +69,10 @@ export function PredictionTab(p: PredictionTabProps) {
                   {top.map(c => <ConclusionCard key={c.id} c={c} />)}
                 </div>
                 {rest.length > 0 && (
-                  <div>
-                    <h3 className="mb-1 text-xs font-bold text-slate-300">其餘候選（{rest.length} 個）</h3>
+                  <details data-testid="other-candidates">
+                    <summary className="mb-1 cursor-pointer text-xs font-bold text-slate-300">展開其餘候選（{rest.length} 個）</summary>
                     <ul className="space-y-1.5">{rest.map(c => <CompactCandidateRow key={c.id} c={c} />)}</ul>
-                  </div>
+                  </details>
                 )}
               </>
             )}

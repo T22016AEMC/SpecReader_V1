@@ -1,8 +1,11 @@
+import {v147Active} from '../constraints/v147Gate';
+import {v146Active} from '../constraints/v146Gate';
 import type {ExperimentalSpectrumData} from '../../types/spectrum';
 import type {ObservedEvidence} from '../reasoning/types';
 import {COMPOSITION_CONFIG as CFG} from './compositionConfig';
 import {extractMsEvidence} from './msComposition';
 import {v123NitrogenEvidenceActive,v132WindowsActive} from './planningGate';
+import {strongCarbonylBands} from '../constraints/requiredSubstructures';
 import type {CompositionReason} from './types';
 
 /**
@@ -12,7 +15,7 @@ import type {CompositionReason} from './types';
  * O/N signals then default to O and only carry a note.
  */
 export interface NitrogenEvidence {
- mode:'EVIDENCE'|'EVEN_ION_ONLY'|'NONE';
+ mode:'EVIDENCE'|'EVEN_ION_ONLY'|'USER_MASS'|'NONE';
  allowed:boolean;
  reasons:CompositionReason[];
  note:string;
@@ -23,7 +26,7 @@ export const NITROGEN_AMBIGUITY_NOTE='也可能是 N，但無 N 專屬證據';
 
 const within=(v:number,[lo,hi]:readonly [number,number]|[number,number])=>v>=lo&&v<=hi;
 
-export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spectra:Partial<Record<string,ExperimentalSpectrumData>>;userFormula:string|null}):NitrogenEvidence {
+export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spectra:Partial<Record<string,ExperimentalSpectrumData>>;userFormula:string|null;/** v1.4.7: molecular weight typed by the user */userMolecularWeight?:number|null}):NitrogenEvidence {
  const reasons:CompositionReason[]=[];
  const add=(text:string,ids:string[],source:CompositionReason['source'])=>reasons.push({text,observationIds:ids,source,strength:'HARD'});
  if(args.userFormula&&/N(?![a-z])/.test(args.userFormula))add(`使用者分子式 ${args.userFormula} 含 N`,[],'USER');
@@ -53,8 +56,11 @@ export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spe
  // Nitro: both bands strong and of similar intensity; the alkyl-aromatic look-alike (ring ~1510 + CH3 bend 1360–1385)
  // and missing intensities resolve to "insufficient".
  const alkylAromatic=inRange(CFG.irAlkylAromaticRingRange).length>0&&inRange(CFG.irAlkylBendRange).length>0;
+ // v1.4.6 (B3): with aromatic evidence two ring / C-H bands (1487/1346, 1512/1344) look like a nitro pair. Then the pair counts only with an aromatic 1H at or above nitroAromaticH1MinPpm that no C=O explains.
+ const deshieldedH=args.observations.some(o=>o.modality==='1H_NMR'&&!o.optional&&within(o.value,[LA.nitroAromaticH1MinPpm,LA.aromaticH1Range[1]]));
+ const nitroPairBlocked=v146Active()&&aromatic&&(!deshieldedH||strongCarbonylBands(args.observations,CFG.oxygenFloor.carbonylRange,CFG.irStrongRelativeIntensity).length>0||args.observations.some(o=>o.modality==='1H_NMR'&&!o.optional&&within(o.value,[9.5,10.5])));
  const strong=(o:ObservedEvidence)=>rel(o)!==null&&rel(o)!>=CFG.irStrongRelativeIntensity;
- if(!alkylAromatic){
+ if(!alkylAromatic&&!nitroPairBlocked){
   pairs:for(const a of inRange(v132WindowsActive()?CFG.windowsV132.nitroAsymRange:CFG.irNitroAsymRange).filter(strong))for(const s of inRange(v132WindowsActive()?CFG.windowsV132.nitroSymRange:CFG.irNitroSymRange).filter(strong)){
    // v1.3.2 (stop 6): a symmetric band above 1360 is the ALIPHATIC regime (Coates: 1380–1350) and pairs only with an asymmetric band >= 1535; a ring band (~1516) with a methyl bend (~1375) is not a nitro pair
    if(v132WindowsActive()&&s.value>CFG.windowsV132.nitroAromaticSymMaxCm1&&a.value<CFG.windowsV132.nitroAliphaticAsymMinCm1)continue;
@@ -68,6 +74,13 @@ export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spe
  // v1.2.3 (A3): amide I must be a strong band (like the nitro pair) and, with aromatic evidence, lie above amideIRingMaxCm1 (a 1600–1640 band next to 1500–1570 is the ring pair).
  const amideI=inRange(CFG.irAmideIRange).filter(o=>!v123||(strong(o)&&!(aromatic&&o.value<=LA.amideIRingMaxCm1))),amideII=inRange(CFG.irAmideIIRange),amideNH=inRange(CFG.irAmideNHRange).filter(sharp);
  if(amideI.length&&amideII.length&&amideNH.length)add(`IR ${amideI[0].value}／${amideII[0].value} cm⁻¹（醯胺 I／II）與 ${amideNH[0].value} cm⁻¹ 窄 N–H 伸縮同時存在，與醯胺相容`,[amideI[0].id,amideII[0].id,amideNH[0].id],'IR');
+ // v1.4.7: a strong C=O at 1630–1692 needs conjugation or N. When the 1H table shows no aromatic, no alkene and no aldehyde-type partner for it, the reading left is an amide (acetamide 1680, DMF 1675, NMP 1685).
+ if(v147Active()&&!reasons.length){
+  const h1=args.observations.filter(o=>o.modality==='1H_NMR'&&!o.optional),co=inRange(LA.unconjugatedAmideRange).filter(strong);
+  const conjugator=h1.some(o=>o.shape!=='BROAD'&&!String(o.multiplicity??'').startsWith('br')&&(within(o.value,LA.conjugatorH1Range)||o.value>=LA.aldehydeH1MinPpm));
+  const noHigher=!inRange([LA.unconjugatedAmideRange[1]+0.01,1850]).some(strong);
+  if(co.length&&h1.length&&!conjugator&&noHigher)add(`IR ${co[0].value} cm⁻¹ 強 C=O 偏低，而 ¹H 沒有芳香氫或烯氫可以共軛，與醯胺相容`,[co[0].id],'IR');
+ }
  // MS: the user-confirmed molecular ion, otherwise the best-ranked unrejected molecular-ion hypothesis.
  let evenIon=false;
  const ms=extractMsEvidence(args.observations,args.spectra.MS);
@@ -79,6 +92,8 @@ export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spe
   else evenIon=true;
  }
  if(reasons.length)return {mode:'EVIDENCE',allowed:true,reasons,note:'有 N 專屬證據',...(v123&&!reasons.some(r=>r.source==='USER')?{requiredN:reasons.length}:{})};
+ // v1.4.7: with a typed molecular weight the formulas are few, so N need not be proven first; an odd nominal mass needs an odd number of N (nitrogen rule).
+ if(v147Active()&&args.userMolecularWeight)return {mode:'USER_MASS',allowed:true,reasons:[],note:'使用者輸入了分子量：分子式由分子量限制，含 N 的分子式一併考慮（沒有 N 專屬證據）'};
  if(evenIon)return {mode:'EVEN_ION_ONLY',allowed:true,reasons:[],note:'MS 分子離子為偶數名義質量且無其他 N 證據：N 只能成對出現，含 N 假設降低信心'};
  return {mode:'NONE',allowed:false,reasons:[],note:`無 N 專屬證據：模糊的 O／N 訊號預設歸 O（${NITROGEN_AMBIGUITY_NOTE}），不產生 N 片段、不加入 N 元素`};
 }

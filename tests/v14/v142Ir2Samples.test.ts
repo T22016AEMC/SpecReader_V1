@@ -15,6 +15,9 @@ import {openV132Gates} from '../helpers/v132Gates';
 import {setV141} from '../helpers/v141Probe';
 import {setV142} from '../helpers/v142Probe';
 
+// v1.4.7 changed which formulas are searched and how often round 2 runs; this file pins the rules of the versions before it (the rules of v1.4.7 are in tests/v14/v147Rules.test.ts).
+V12_CONFIG.useV147 = false;
+
 // v1.4.2 stop 25 (1): the five tie samples of the design report (notes/v1.4.2/IR_ROUND2_DESIGN.md, 3a) through the whole flow, ir.alkeneOOP off and on, on top of the v1.4.0 full-on set and all four v1.4.1 groups.
 // 1-octene samples ALK0 / ALK1 (the target has four or more CH2 in a row, the rivals in the top ranks have none) improve; bisphenol A and its two diaryl-butene isomers (B1, v121/S2, v121/S3) are NOT separated by ANY IR rule of this round
 // (the rings are all para-substituted with OH, the C=C is tetrasubstituted): ranks, IR difference and score difference are pinned to "unchanged" and MUST NOT be tuned to separate them (design report 7, point 1).

@@ -11,6 +11,8 @@ import {applySetting, clearEnvCache, initTruthTools, type Setting} from '../help
 import {openV132Gates} from '../helpers/v132Gates';
 import {setV141} from '../helpers/v141Probe';
 import {BASE6, ir2Probe, negProbe, setV142, withPeaks} from '../helpers/v142Probe';
+// v1.4.6: this file pins the results of an earlier version, so the v1.4.6 total switch is off here (the new default is pinned by tests/rank-regression).
+V12_CONFIG.useV146 = false;
 
 // v1.4.2 stop 25 (4): SNAPSHOT of the IR round-2 rules (V12_CONFIG.useV142IR with ir2.alkeneOOP AND ir2.negativeEvidence all on) on top of the v1.4.0 full-on state and the four v1.4.1 groups.
 // THIS IS A SNAPSHOT OF THE v1.4.2 STATE: IT DOES NOT SAY THAT THESE NUMBERS ARE CORRECT. A change in a pinned number means "the behaviour changed" and has to be looked at; it is not by itself a bug and a pinned number is

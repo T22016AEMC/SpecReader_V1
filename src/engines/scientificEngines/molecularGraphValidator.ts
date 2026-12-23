@@ -1,3 +1,4 @@
+import { valenceBondSum } from '../aromaticValence';
 export interface GraphAtomNode {
   index: number;
   element: string;
@@ -316,7 +317,7 @@ export class MolecularGraphValidator {
 
       const incidentBonds = bonds.filter((b) => b.from === idx || b.to === idx);
       const rawBondSum = incidentBonds.reduce((acc, b) => acc + b.order, 0);
-      const effectiveOrderSum = Math.round(rawBondSum);
+      const effectiveOrderSum = valenceBondSum(a.element, incidentBonds.map((b) => b.order), a.explicitHydrogens ?? 0, a.formalCharge || 0);
 
       const allowedValences = STANDARD_VALENCES[a.element] || [4];
       const chargeAdj = a.formalCharge || 0;

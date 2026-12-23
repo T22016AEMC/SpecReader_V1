@@ -1,3 +1,5 @@
+import {ringTemplateById, v147Active, withBaseRings} from '../constraints/v147Gate';
+import {v146Active} from '../constraints/v146Gate';
 import {buildAtomInventory} from '../constraints/atomInventory';
 import {inventoryToFragmentSets} from '../constraints/inventoryAdapter';
 import {readingKinds} from '../constraints/readingKinds';
@@ -33,7 +35,7 @@ export interface Feasibility {
 
 /** DBE of a ring template: its rings plus its Kekulé double bonds. */
 function templateDbe(id: string): number {
-  const t = V12_CONFIG.ringTemplates.find(x => x.id === id);
+  const t = ringTemplateById(id);
   return t ? t.rings + t.bonds.filter(b => b[2] === 2).length : 0;
 }
 /** DBE one reading of the inventory needs by its own structure: ring templates and alkene C=C (every C=C holds two atoms, so at least half of the alkene CH atoms). */
@@ -76,7 +78,8 @@ export function h1Feasibility(formula: string, evidence: V12Evidence): Feasibili
   return done(false, firstError ?? '沒有可用的片段組合', false, false);
 }
 
-export interface PlannedFormula {hypothesis: CompositionHypothesis; order: number; feasibility: Feasibility; dbe: DbeParsimony}
+/** `small` (v1.4.7): one of the extra small formulas (V12_CONFIG.planning.smallFormulaNames). */
+export interface PlannedFormula {small?: boolean; hypothesis: CompositionHypothesis; order: number; feasibility: Feasibility; dbe: DbeParsimony}
 /** The sort key "DBE parsimony": DBE of the formula, DBE the evidence needs (rings and C=C of the smallest feasible reading, +1 for a strong C=O) and the excess. */
 export interface DbeParsimony {dbe: number; needed: number | null; excess: number}
 export interface NotSearched {reason: NotSearchedReason; text: string}
@@ -99,6 +102,18 @@ const eOf = (h: CompositionHypothesis) => h.extraExchangeable ?? 0;
 /** Equal scores are ties (the scores are sums of the same few constants; a rounding difference is not a difference). */
 const SCORE_TIE = 1e-9;
 const tail = (a: CompositionHypothesis, b: CompositionHypothesis) => cOf(a) - cOf(b) || hOf(a) - hOf(b) || oOf(a) - oOf(b) || a.formula.localeCompare(b.formula);
+
+/** v1.4.7: search order when the weight is typed: the N counts take turns (0, 1, 2 ... N, best score first inside a count), because the score only charges N for missing evidence and would push every N-rich formula out; formulas with S come last. */
+function massOrder(sorted: CompositionHypothesis[]): CompositionHypothesis[] {
+  const out: CompositionHypothesis[] = [];
+  for (const part of [sorted.filter(h => !h.counts.S), sorted.filter(h => h.counts.S)]) {
+    const byN = new Map<number, CompositionHypothesis[]>();
+    for (const h of part) byN.set(h.counts.N ?? 0, [...(byN.get(h.counts.N ?? 0) ?? []), h]);
+    const queues = [...byN.entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]);
+    while (queues.some(q => q.length)) for (const q of queues) { const h = q.shift(); if (h) out.push(h); }
+  }
+  return out;
+}
 
 /** The O window of a formula: [floor, k × floor + allowed] (k = 1 gives [floor, floor + allowed]); the symmetric unit is copied k times, and so are its O atoms. */
 export const oxygenWindow = (floor: number, k: number): [number, number] => [floor, Math.max(1, k) * floor + V12_CONFIG.planning.oxygenAllowedAboveFloor];
@@ -134,8 +149,24 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
   const demoted = (h: CompositionHypothesis) => (demoting && h.dbe < 1 ? 1 : 0);
   /** Choice among the variants of a key: score first (higher is better), then C, H, O ascending. */
   const better = (a: CompositionHypothesis, b: CompositionHypothesis) => demoted(a) - demoted(b) || scoreOrder(a, b) || tail(a, b);
+  // v1.4.7: with a typed molecular weight only a few formulas are left, so none is dropped by the O window or stands for another one: every feasible formula is searched, best score first.
+  if (evidence.userMass && v147Active()) {
+    const all: PlannedFormula[] = [];
+    let n = 0, t = 0;
+    for (const h of massOrder(hypotheses.filter(x => x.generatorSupported || x.unsupportedElements.every(el => el === 'S')).sort(better))) {
+      if (all.length >= P.userMassFormulas) { mark(h, 'K_ROUND_ROBIN_FULL', `第一輪最多搜尋 ${P.userMassFormulas} 個分子式`); continue; }
+      const f = feasibility(h.formula, evidence);
+      n++; t += f.ms;
+      if (!f.feasible) { mark(h, 'H1_INFEASIBLE', `¹H 清單不可行：${f.reason ?? ''}`); continue; }
+      all.push({hypothesis: h, order: all.length + 1, k: kOf(h), feasibility: f, dbe: {dbe: h.dbe, needed: f.dbeNeeded, excess: Math.max(0, h.dbe - (f.dbeNeeded ?? 0))}} as PlannedFormula);
+    }
+    return {chosen: all, hiddenExchangeable: hidden, notSearched, feasibilityChecked: n, feasibilityMs: t};
+  }
   const inRange: CompositionHypothesis[] = [];
-  for (const h of hypotheses.filter(x => x.generatorSupported)) {
+  // v1.4.7: multiples above the old limit of 3 come from tables with a very small unit; only the unit 1 (one kind of H) may use the ordinary names for them, the others are tried as small formulas below.
+  const unit = (h: CompositionHypothesis) => (kOf(h) > 0 ? (hOf(h) - eOf(h)) / kOf(h) : 0);
+  const ordinary = (h: CompositionHypothesis) => !v147Active() || kOf(h) <= COMPOSITION_CONFIG.h1OnlyMaxMultiple || unit(h) === 1;
+  for (const h of hypotheses.filter(x => x.generatorSupported && ordinary(x))) {
     const O = oOf(h);
     const [lo, hi] = oxygenFloor ? oxygenWindow(oxygenFloor.floor, kOf(h)) : [0, Infinity];
     if (O < lo) mark(h, 'OXYGEN_OUTSIDE_RANGE', `O 少於 IR 證據的 O 下限 ${lo}`);
@@ -153,7 +184,7 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
   const feasCache = new Map<string, Feasibility>();
   const check = (h: CompositionHypothesis): Feasibility => {
     let f = feasCache.get(h.formula);
-    if (!f) { f = feasibility(h.formula, evidence); feasCache.set(h.formula, f); checked++; ms += f.ms; }
+    if (!f) { f = v147Active() ? withBaseRings(() => feasibility(h.formula, evidence)) : feasibility(h.formula, evidence); feasCache.set(h.formula, f); checked++; ms += f.ms; }
     return f;
   };
   const ok = (h: CompositionHypothesis) => !sel || check(h).feasible;
@@ -233,6 +264,50 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
       }
     }
   }
+  // v1.4.6 (B4): the names kept for formulas below a combined O floor (see V12_CONFIG.planning.lowerOxygenNames). They are planned as if the floor were 1 and replace the last names of the list.
+  if (v146Active() && oxygenFloor && oxygenFloor.floor >= 2 && P.lowerOxygenNames > 0) {
+    const lower = planFormulaSearch(hypotheses, {...oxygenFloor, floor: 1}, evidence, feasibility);
+    checked += lower.feasibilityChecked;
+    ms += lower.feasibilityMs;
+    const extra = lower.chosen.filter(p => oOf(p.hypothesis) < oxygenFloor.floor && !chosen.some(c => c.hypothesis.id === p.hypothesis.id)).slice(0, P.lowerOxygenNames);
+    for (const p of chosen.splice(Math.max(0, P.maxRound1Formulas - extra.length))) mark(p.hypothesis, 'K_ROUND_ROBIN_FULL', `名額讓給氧數較少的分子式（IR 的氧下限來自多條帶的組合，可能誤判）`);
+    for (const p of extra) { notSearched.delete(p.hypothesis.id); p.order = chosen.length + 1; chosen.push(p); }
+  }
+  // v1.4.7: small formulas are cheap, so the best of them that are not among the names yet are searched as well (after the names, with a wider O window).
+  const small: PlannedFormula[] = [];
+  const planned = (h: CompositionHypothesis, f: Feasibility, isSmall: boolean): PlannedFormula => {
+    const needed = f.dbeNeeded === null ? null : f.dbeNeeded + (oxygenFloor?.strongCarbonyl ? 1 : 0);
+    return {...(isSmall ? {small: true} : {}), hypothesis: h, order: 0, feasibility: f, dbe: {dbe: h.dbe, needed, excess: needed === null ? 0 : Math.max(0, h.dbe - needed)}};
+  };
+  if (v147Active()) {
+    // With all rings: the formulas the older templates could not hold (checked in score order, one name per formula).
+    const fullCache = new Map<string, Feasibility>();
+    const full = (h: CompositionHypothesis): Feasibility => { let f = fullCache.get(h.formula); if (!f) { f = feasibility(h.formula, evidence); fullCache.set(h.formula, f); checked++; ms += f.ms; } return f; };
+    const newRings: PlannedFormula[] = [];
+    for (const h of [...inRange].sort((a, b) => demoted(a) - demoted(b) || scoreOrder(a, b) || tail(a, b)).filter(x => !demoted(x) && feasCache.get(x.formula)?.feasible === false).slice(0, 10 * P.newRingNames)) {
+      if (newRings.length >= P.newRingNames) break;
+      const f = full(h);
+      if (f.feasible) newRings.push(planned(h, f, false));
+    }
+    small.push(...newRings);
+    const heavy = (h: CompositionHypothesis) => Object.entries(h.counts).reduce((t, [e, v]) => t + (e === 'H' ? 0 : v ?? 0), 0);
+    const taken = new Set([...chosen, ...newRings].map(p => p.hypothesis.id));
+    // With N evidence a C–O band may be a C–N band (aniline 1276, NMP 1299), so the O floor is only what a strong C=O asks for.
+    const nitrogenEvidence = Boolean(evidence.nitrogenAllowed);
+    const pool = hypotheses.filter(h => h.generatorSupported && !taken.has(h.id) && !demoted(h) && heavy(h) <= P.smallFormulaMaxHeavy)
+      .filter(h => { if (!oxygenFloor) return true; const [lo, hi] = oxygenWindow(oxygenFloor.floor, kOf(h)); return oOf(h) >= (nitrogenEvidence ? Math.min(lo, oxygenFloor.strongCarbonyl ? 1 : 0) : lo) && oOf(h) <= hi + P.smallFormulaExtraOxygen; })
+      .sort((a, b) => demoted(a) - demoted(b) || scoreOrder(a, b) || heavy(a) - heavy(b) || tail(a, b));
+    // k takes turns, as in the names above: with a small unit the size of the molecule is the open question.
+    const turns = [...new Set(pool.map(kOf))].sort((a, b) => a - b).map(k => pool.filter(h => kOf(h) === k)), queue: CompositionHypothesis[] = [];
+    while (turns.some(q => q.length)) for (const q of turns) { const h = q.shift(); if (h) queue.push(h); }
+    for (const h of queue) {
+      if (small.length >= P.smallFormulaNames + newRings.length) break;
+      const f = full(h);
+      if (!f.feasible) { mark(h, 'H1_INFEASIBLE', `¹H 清單不可行：${f.reason}`); continue; }
+      small.push(planned(h, f, true));
+    }
+  }
   for (const queues of [firstQueues, secondQueues]) for (const q of queues.values()) for (const p of q) mark(p.hypothesis, 'K_ROUND_ROBIN_FULL', `k 輪流名額已滿（第一輪最多搜尋 ${P.maxRound1Formulas} 個分子式）`);
+  for (const p of small) { notSearched.delete(p.hypothesis.id); p.order = chosen.length + 1; chosen.push(p); }
   return {chosen, hiddenExchangeable: hidden, notSearched, feasibilityChecked: checked, feasibilityMs: ms};
 }

@@ -1,3 +1,5 @@
+import {v147Active} from './v147Gate';
+import {v146Active} from './v146Gate';
 import {V12_CONFIG, type ShiftClassDef, type ShiftClassId} from './v12Config';
 import {v140CoverageActive} from '../composition/planningGate';
 
@@ -47,6 +49,8 @@ export interface ClassifyContext {
   /** v1.2.3 (stop 3): the ester / acetal O–CH classes may apply (formula O count in oxygenCount). */
   esterMethine?: boolean;
   oxygenCount?: number;
+  /** v1.4.7: C count of the formula (a CH2 between two aryl rings needs at least 13 C). */
+  carbonCount?: number;
   /** The planning feasibility check (which formulas are searched, in which order) counts only the ester / acetal matches that are ordinary readings; a deferred one must not make a formula look feasible or lower its DBE need. */
   esterPlainOnly?: boolean;
 }
@@ -103,10 +107,13 @@ export function classifySignal(signal: H1Signal, ctx: ClassifyContext): Classify
   }
   const matches: ClassMatch[] = [];
   const v = signal.shiftPpm;
+  const hetero = ['N', 'O', 'S'].some(e => ctx.formulaElements.has(e));
+  /** v1.4.7: windows widened for ring and position types the table left out. */
+  const widened = (id: ShiftClassId, r: [number, number]): boolean => v147Active() && ((id === 'ARO_CH' && (ctx.formulaElements.has('N') || ctx.formulaElements.has('S')) && v < r[0] && v >= V12_CONFIG.aromaticHeteroMinPpm) || (id === 'ALPHA_CH' && (ctx.carbonCount ?? 0) >= V12_CONFIG.diarylMethaneMinCarbon && v > r[1] && v <= V12_CONFIG.diarylMethaneMaxPpm && !hetero));
   for (const def of V12_CONFIG.shiftClasses) {
     const windows = Boolean(ctx.vinylWindows) && Boolean(def.hPerAtomWindows);
     const allowed = windows ? allowedHPerAtom(def, v, ctx.ir) : null;
-    if (def.id === 'EXCHANGEABLE' || (allowed ? allowed.h.length === 0 : !inRange(v, def.rangePpm))) continue;
+    if (def.id === 'EXCHANGEABLE' || (allowed ? allowed.h.length === 0 : !inRange(v, def.rangePpm) && !widened(def.id, def.rangePpm) && !(v146Active() && def.id === 'ARO_CH' && signal.multiplicity !== 's' && !signal.broad && v > def.rangePpm[1] && v <= V12_CONFIG.aromaticPeriMaxPpm))) continue;
     if (def.heteroatom === 'O' && !ctx.formulaElements.has('O')) { notes.push(`${signal.observationId}：${def.id} 需要 O，分子式沒有`); continue; }
     if (def.heteroatom === 'N' && !(ctx.formulaElements.has('N') && ctx.nitrogenAllowed)) { notes.push(`${signal.observationId}：${def.id} 需要 N（且有 N 證據），不納入`); continue; }
     if (def.id === 'ALDEHYDE' && ctx.ir.present && ctx.ir.coversAldehydeRegion && ctx.ir.strongCarbonyl === false) {
@@ -127,6 +134,15 @@ export function classifySignal(signal: H1Signal, ctx: ClassifyContext): Classify
       if (!has(def.requires)) { notes.push(`${signal.observationId}：${def.id} 需要 ${def.requires}，分子式（或證據）沒有`); continue; }
       matches.push({classId: def.id, def, reason: `位移 ${v} ppm 在 ${def.id} 範圍 ${def.rangePpm.join('–')}`});
     }
+  }
+  // v1.4.7: a CH2 between two hetero atoms (N-CH2-O 4.7-5.2, O-CH2-O) or an O-CH2 on an aromatic ring (benzyl ester 5.1-5.3) lies above the O_CH window; read as a CH2 only. Such a CH2 has no neighbour H, so only a singlet counts (a triplet at 5.35 is an alkene CH).
+  if (v147Active() && ctx.formulaElements.has('O') && v > classDef('O_CH').rangePpm[1] && v <= V12_CONFIG.oxygenCh2MaxPpm && signal.multiplicity === 's' && !signal.broad) {
+    const def: ShiftClassDef = {...classDef('O_CH'), hPerAtom: [2]};
+    matches.push({classId: 'O_CH', def, reason: `位移 ${v} ppm：接 O 且另接 N／O／芳環的 CH2（上限 ${V12_CONFIG.oxygenCh2MaxPpm}）`, hPerAtom: [2]});
+  }
+  // v1.4.7: the CH=O of a formamide or a formate (DMF 8.02, methyl formate 8.08) is a singlet far below the aldehyde window.
+  if (v147Active() && signal.multiplicity === 's' && inRange(v, V12_CONFIG.formylPpm) && ctx.formulaElements.has('O') && ((ctx.formulaElements.has('N') && ctx.nitrogenAllowed) || (ctx.oxygenCount ?? 0) >= 2)) {
+    matches.push({classId: 'ALDEHYDE', def: classDef('ALDEHYDE'), reason: `位移 ${v} ppm 單峰：甲醯胺／甲酸酯的 CH=O（${V12_CONFIG.formylPpm.join('–')}）`});
   }
   // v1.2.3 (stop 3): ester / acetal O–CH (see V12_CONFIG.esterMethine for the sources and the gate).
   if (ctx.esterMethine && (ctx.oxygenCount ?? 0) >= V12_CONFIG.esterMethine.minOxygen && ctx.ir.esterCarbonyl !== 'ABSENT') {
