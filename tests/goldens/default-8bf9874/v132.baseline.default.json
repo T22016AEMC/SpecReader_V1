@@ -1,0 +1,1437 @@
+{
+ "note": "v1; regenerated for 1484c1b (see README; regenerated for 784cbd6 (see README; regenerated for 51b4122 (see README; regenerated for 8bf9874 (see README.md in this folder).",
+ "meta": {
+  "commit": "8bf9874",
+  "config": {
+   "useV123": true,
+   "useV130": true,
+   "useV131": true,
+   "useV132": true,
+   "useV140H1": true,
+   "useV141IR": true,
+   "useV142IR": true,
+   "useV143Select": true,
+   "useV146": true,
+   "useV147": true,
+   "useV148": true,
+   "deferredSecondPass": true,
+   "v140": {
+    "alkene": true,
+    "oxygen": true,
+    "matching": true,
+    "plausibility": true,
+    "coverage": true,
+    "solvent": true,
+    "calibration2": true,
+    "round3": true
+   },
+   "v145": {
+    "diastereotopic": false
+   }
+  }
+ },
+ "samples": [
+  {
+   "sample": "M1",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 265,
+   "top": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "score": 84
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "score": 75
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "score": 73
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "score": 71
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "M1b",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 260,
+   "top": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "score": 84
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "score": 75
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "score": 73
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "score": 71
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "score": 69
+    }
+   ]
+  },
+  {
+   "sample": "M4",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": null,
+   "ranked": 286,
+   "top": [
+    {
+     "smiles": "CC(C)=C(C)CCOC=O",
+     "score": 76
+    },
+    {
+     "smiles": "CCCOC(=O)C=C(C)C",
+     "score": 73
+    },
+    {
+     "smiles": "CC(=O)CCOC=C(C)C",
+     "score": 71
+    },
+    {
+     "smiles": "CCOC(=O)C=C(C)CC",
+     "score": 69
+    },
+    {
+     "smiles": "CC(C)=C(C)COCOC=O",
+     "score": 68
+    },
+    {
+     "smiles": "C=C(COC=O)C(C)=C(C)C",
+     "score": 67
+    }
+   ]
+  },
+  {
+   "sample": "M5",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 275,
+   "top": [
+    {
+     "smiles": "CC(=O)OCC=C(C)C",
+     "score": 89
+    },
+    {
+     "smiles": "CC=C(C)COC(C)=O",
+     "score": 75
+    },
+    {
+     "smiles": "CC(C)=C(C)COC=O",
+     "score": 74
+    },
+    {
+     "smiles": "COC(=O)CC=C(C)C",
+     "score": 72
+    },
+    {
+     "smiles": "CCOC(=O)C=C(C)C",
+     "score": 71
+    },
+    {
+     "smiles": "CC(=O)COC=C(C)C",
+     "score": 71
+    }
+   ]
+  },
+  {
+   "sample": "M5b",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 275,
+   "top": [
+    {
+     "smiles": "CC(=O)OCC=C(C)C",
+     "score": 88
+    },
+    {
+     "smiles": "CC=C(C)COC(C)=O",
+     "score": 75
+    },
+    {
+     "smiles": "CC(C)=C(C)COC=O",
+     "score": 74
+    },
+    {
+     "smiles": "COC(=O)CC=C(C)C",
+     "score": 73
+    },
+    {
+     "smiles": "CCOC(=O)C=C(C)C",
+     "score": 70
+    },
+    {
+     "smiles": "CC(=O)COC=C(C)C",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "M6",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 100,
+   "top": [
+    {
+     "smiles": "CC=C(C)C",
+     "score": 91
+    },
+    {
+     "smiles": "CC(C)=CC(C)(O)C(=O)O",
+     "score": 76
+    },
+    {
+     "smiles": "CC1=CC(C)(O)OC1(C)O",
+     "score": 76
+    },
+    {
+     "smiles": "CC#CC(C)=CC",
+     "score": 74
+    },
+    {
+     "smiles": "CC=C(C)C(C)=O",
+     "score": 69
+    },
+    {
+     "smiles": "CC(=O)C=C(C)C",
+     "score": 69
+    }
+   ]
+  },
+  {
+   "sample": "M7",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 76,
+   "top": [
+    {
+     "smiles": "CC(C)=CCO",
+     "score": 87
+    },
+    {
+     "smiles": "CC1=CCOC1(C)O",
+     "score": 83
+    },
+    {
+     "smiles": "CC1=CC(C)(O)OC1",
+     "score": 75
+    },
+    {
+     "smiles": "CC#CC=C(C)CO",
+     "score": 69
+    },
+    {
+     "smiles": "CC(C)=CC#CCO",
+     "score": 69
+    },
+    {
+     "smiles": "CC(C)=CC(=O)CO",
+     "score": 68
+    }
+   ]
+  },
+  {
+   "sample": "Q1",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 50,
+   "top": [
+    {
+     "smiles": "CC(=O)OC(C)C",
+     "score": 85
+    },
+    {
+     "smiles": "CC(=O)C1OC1(C)C",
+     "score": 65
+    },
+    {
+     "smiles": "CC(=O)C(C)(C)OC=O",
+     "score": 62
+    },
+    {
+     "smiles": "COC(=O)OC(C)C",
+     "score": 61
+    },
+    {
+     "smiles": "COC(OC)C(C)=O",
+     "score": 60
+    },
+    {
+     "smiles": "CC(=O)C(C)C",
+     "score": 60
+    }
+   ]
+  },
+  {
+   "sample": "Q2",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 22,
+   "top": [
+    {
+     "smiles": "CCOC(=O)C(C)O",
+     "score": 90
+    },
+    {
+     "smiles": "CCOC(C)C(=O)O",
+     "score": 72
+    },
+    {
+     "smiles": "CCC(O)C(=O)OC",
+     "score": 64
+    },
+    {
+     "smiles": "CCC(=O)C(C)O",
+     "score": 56
+    },
+    {
+     "smiles": "CCC(OC)C(=O)O",
+     "score": 54
+    },
+    {
+     "smiles": "CCC(=O)C(C)(O)C=O",
+     "score": 47
+    }
+   ]
+  },
+  {
+   "sample": "Q3",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 165,
+   "top": [
+    {
+     "smiles": "CC(C)=CCCOCCO",
+     "score": 86
+    },
+    {
+     "smiles": "CC(C)=CCOCCCO",
+     "score": 79
+    },
+    {
+     "smiles": "COCCC(C)=CCCO",
+     "score": 70
+    },
+    {
+     "smiles": "COCCC=C(C)CCO",
+     "score": 70
+    },
+    {
+     "smiles": "CCC(C)=CCOCCO",
+     "score": 70
+    },
+    {
+     "smiles": "CCC=C(C)COCCO",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "P1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 87
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 77
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 70
+    },
+    {
+     "smiles": "Cc1ccc(C(=O)O)cc1",
+     "score": 61
+    }
+   ]
+  },
+  {
+   "sample": "P2",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 29,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 86
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "Cc1ccc(C2OC2c2ccc(C)cc2)cc1",
+     "score": 76
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 76
+    },
+    {
+     "smiles": "Cc1ccc(OCOc2ccc(C)cc2)cc1",
+     "score": 72
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 71
+    }
+   ]
+  },
+  {
+   "sample": "P3",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 87
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 77
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 70
+    },
+    {
+     "smiles": "COC#Cc1ccc(O)cc1",
+     "score": 59
+    }
+   ]
+  },
+  {
+   "sample": "P4",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 86
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 78
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 77
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 66
+    },
+    {
+     "smiles": "Cc1ccc(C(=O)O)cc1",
+     "score": 63
+    }
+   ]
+  },
+  {
+   "sample": "B1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 82
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 74
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 72
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 65
+    },
+    {
+     "smiles": "CC#COc1ccc(O)cc1",
+     "score": 60
+    }
+   ]
+  },
+  {
+   "sample": "v121/S1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 29,
+   "top": [
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 81
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 74
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 72
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 66
+    },
+    {
+     "smiles": "Cc1ccc(C2OC2c2ccc(C)cc2)cc1",
+     "score": 64
+    }
+   ]
+  },
+  {
+   "sample": "v121/S2",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 82
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 74
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 73
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 66
+    },
+    {
+     "smiles": "CC#COc1ccc(O)cc1",
+     "score": 60
+    }
+   ]
+  },
+  {
+   "sample": "v121/S3",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 14,
+   "top": [
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 83
+    },
+    {
+     "smiles": "CC(C)=C(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 82
+    },
+    {
+     "smiles": "CC(=C(C)c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 75
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 74
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 72
+    }
+   ]
+  },
+  {
+   "sample": "v121/G1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 11,
+   "top": [
+    {
+     "smiles": "CCc1ccc(OC)cc1",
+     "score": 89
+    },
+    {
+     "smiles": "CCOc1ccc(OC)cc1",
+     "score": 75
+    },
+    {
+     "smiles": "CCOc1ccc(C)cc1",
+     "score": 75
+    },
+    {
+     "smiles": "CCC(=O)c1ccc(OC)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "CCc1ccc(C(=O)OC)cc1",
+     "score": 70
+    },
+    {
+     "smiles": "CCC(=O)Oc1ccc(C)cc1",
+     "score": 69
+    }
+   ]
+  },
+  {
+   "sample": "v121/G3",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 46,
+   "top": [
+    {
+     "smiles": "CC=CC(=O)OC",
+     "score": 80
+    },
+    {
+     "smiles": "COC=COC(C)=O",
+     "score": 66
+    },
+    {
+     "smiles": "CC=COC(=O)OC",
+     "score": 64
+    },
+    {
+     "smiles": "CC=COC(C)=O",
+     "score": 61
+    },
+    {
+     "smiles": "COC=CC(C)=O",
+     "score": 61
+    },
+    {
+     "smiles": "COC=CC(=O)OC",
+     "score": 59
+    }
+   ]
+  },
+  {
+   "sample": "v121/E1",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 8,
+   "top": [
+    {
+     "smiles": "CCOC(=O)c1ccc(C)cc1",
+     "score": 88
+    },
+    {
+     "smiles": "CCOc1ccc(C(C)=O)cc1",
+     "score": 75
+    },
+    {
+     "smiles": "CCc1ccc(C(=O)OC)cc1",
+     "score": 73
+    },
+    {
+     "smiles": "CCc1ccc(C(C)=O)cc1",
+     "score": 67
+    },
+    {
+     "smiles": "CCC(=O)Oc1ccc(C)cc1",
+     "score": 66
+    },
+    {
+     "smiles": "CCc1ccc(OC(C)=O)cc1",
+     "score": 65
+    }
+   ]
+  },
+  {
+   "sample": "v121/D1",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": null,
+   "ranked": 2,
+   "top": [
+    {
+     "smiles": "CCC(O)(C=O)C=O",
+     "score": 22
+    },
+    {
+     "smiles": "CCC#CC(O)(C=O)C=O",
+     "score": 14
+    }
+   ]
+  },
+  {
+   "sample": "v130/ALK0",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 253,
+   "top": [
+    {
+     "smiles": "C=CCCCCCC",
+     "score": 88
+    },
+    {
+     "smiles": "C=CCC1(CC)CCC1",
+     "score": 81
+    },
+    {
+     "smiles": "C=C(C=C1CCCC1)CC",
+     "score": 79
+    },
+    {
+     "smiles": "C=C1C=C(CC)CCCC1",
+     "score": 79
+    },
+    {
+     "smiles": "C=CC1(CCC)CCC1",
+     "score": 78
+    },
+    {
+     "smiles": "C=CCC(CC)CC1CO1",
+     "score": 77
+    }
+   ]
+  },
+  {
+   "sample": "v130/ALK1",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 259,
+   "top": [
+    {
+     "smiles": "C=CCCCCCC",
+     "score": 88
+    },
+    {
+     "smiles": "C=CCC1(CC)CCC1",
+     "score": 82
+    },
+    {
+     "smiles": "C=CC1(CCC)CCC1",
+     "score": 79
+    },
+    {
+     "smiles": "C=CCC(CC)CC1CO1",
+     "score": 78
+    },
+    {
+     "smiles": "C=CCC(CCC)C1CO1",
+     "score": 78
+    },
+    {
+     "smiles": "C=CCCC(CC)C1CO1",
+     "score": 78
+    }
+   ]
+  },
+  {
+   "sample": "v130/AMD1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 11,
+   "top": [
+    {
+     "smiles": "CC(=O)Nc1ccccc1",
+     "score": 84
+    },
+    {
+     "smiles": "COC(=O)Nc1ccccc1",
+     "score": 71
+    },
+    {
+     "smiles": "CNC(=O)Oc1ccccc1",
+     "score": 66
+    },
+    {
+     "smiles": "CNC(=O)c1ccccc1",
+     "score": 63
+    },
+    {
+     "smiles": "CC(=O)C(=N)c1ccccc1",
+     "score": 63
+    },
+    {
+     "smiles": "CC1(c2ccccc2)NC1=O",
+     "score": 60
+    }
+   ]
+  },
+  {
+   "sample": "v130/CR0",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 2,
+   "ranked": 17,
+   "top": [
+    {
+     "smiles": "Cc1ccc(Oc2ccc(C)cc2)cc1",
+     "score": 83
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "CC1(C)c2ccc(cc2)Oc2ccc1cc2",
+     "score": 73
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 72
+    },
+    {
+     "smiles": "COc1ccc(Oc2ccc(OC)cc2)cc1",
+     "score": 65
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 65
+    }
+   ]
+  },
+  {
+   "sample": "v130/CR1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 77
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 63
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 61
+    },
+    {
+     "smiles": "Cc1ccc(C(=O)O)cc1",
+     "score": 57
+    }
+   ]
+  },
+  {
+   "sample": "v130/EST1",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 5,
+   "top": [
+    {
+     "smiles": "CCOC(=O)c1ccccc1",
+     "score": 87
+    },
+    {
+     "smiles": "CCC(=O)C(=O)c1ccccc1",
+     "score": 67
+    },
+    {
+     "smiles": "CCOC(=O)Oc1ccccc1",
+     "score": 65
+    },
+    {
+     "smiles": "CCC(=O)c1ccccc1",
+     "score": 62
+    },
+    {
+     "smiles": "CCC(=O)Oc1ccccc1",
+     "score": 62
+    }
+   ]
+  },
+  {
+   "sample": "v130/NITROX",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 13,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 85
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 77
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 75
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 69
+    },
+    {
+     "smiles": "COc1ccc(O)cc1",
+     "score": 65
+    },
+    {
+     "smiles": "Cc1ccc(C(=O)O)cc1",
+     "score": 60
+    }
+   ]
+  },
+  {
+   "sample": "v130/HCA",
+   "typed": true,
+   "floor": null,
+   "strongCarbonyl": null,
+   "targetRank": 1,
+   "ranked": 129,
+   "top": [
+    {
+     "smiles": "O=C(O)CCc1ccccc1",
+     "score": 83
+    },
+    {
+     "smiles": "O=C(CO)Cc1ccccc1",
+     "score": 55
+    },
+    {
+     "smiles": "O=C(CCO)c1ccccc1",
+     "score": 51
+    },
+    {
+     "smiles": "C=C(CC(=O)O)C1=CCC=C1",
+     "score": 50
+    },
+    {
+     "smiles": "C=C1C=CCC=C1CC(=O)O",
+     "score": 50
+    },
+    {
+     "smiles": "C=C(C(=O)O)C1=CCC=CC1",
+     "score": 49
+    }
+   ]
+  },
+  {
+   "sample": "v131/ASY1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 46,
+   "top": [
+    {
+     "smiles": "COc1ccc(-c2ccc(C)cc2)cc1",
+     "score": 86
+    },
+    {
+     "smiles": "COC1(C)Oc2ccc(cc2)-c2ccc1cc2",
+     "score": 78
+    },
+    {
+     "smiles": "COc1ccc(C(=O)c2ccc(C)cc2)cc1",
+     "score": 73
+    },
+    {
+     "smiles": "CC1(C)Oc2ccc(cc2)-c2ccc1cc2",
+     "score": 71
+    },
+    {
+     "smiles": "COc1ccc(-c2ccc(C(C)=O)cc2)cc1",
+     "score": 70
+    },
+    {
+     "smiles": "Cc1ccc(C2(C)c3cocc3-c3cocc32)cc1",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "v131/CR2",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 29,
+   "top": [
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "Cc1ccc(C2OC2c2ccc(C)cc2)cc1",
+     "score": 77
+    },
+    {
+     "smiles": "Cc1ccc(OCOc2ccc(C)cc2)cc1",
+     "score": 73
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 71
+    },
+    {
+     "smiles": "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1",
+     "score": 70
+    },
+    {
+     "smiles": "CC#Cc1ccc(O)cc1",
+     "score": 64
+    }
+   ]
+  },
+  {
+   "sample": "v131/ETH1",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 17,
+   "top": [
+    {
+     "smiles": "Cc1ccc(Oc2ccc(C)cc2)cc1",
+     "score": 84
+    },
+    {
+     "smiles": "Cc1ccc(C(O)(c2ccc(C)cc2)c2ccc(C)cc2)cc1",
+     "score": 79
+    },
+    {
+     "smiles": "Cc1ccc(O)cc1",
+     "score": 78
+    },
+    {
+     "smiles": "CC1(C)c2ccc(cc2)Oc2ccc1cc2",
+     "score": 73
+    },
+    {
+     "smiles": "CC(=O)Oc1ccc(O)cc1",
+     "score": 73
+    },
+    {
+     "smiles": "COc1ccc(-c2ccc(OC)cc2)cc1",
+     "score": 65
+    }
+   ]
+  },
+  {
+   "sample": "v132/M1y575",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 265,
+   "top": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "score": 83
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "score": 75
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "score": 72
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "v132/M1y625",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 265,
+   "top": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "score": 83
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "score": 75
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "score": 72
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "v132/M1y70",
+   "typed": false,
+   "floor": 2,
+   "strongCarbonyl": true,
+   "targetRank": 1,
+   "ranked": 265,
+   "top": [
+    {
+     "smiles": "COCC(C)OC(C)=O",
+     "score": 83
+    },
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "score": 74
+    },
+    {
+     "smiles": "CC=C(C)CC(=O)OC",
+     "score": 72
+    },
+    {
+     "smiles": "COC(C)COC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "COC(C)=CCC(C)=O",
+     "score": 70
+    }
+   ]
+  },
+  {
+   "sample": "v132/M1y80",
+   "typed": false,
+   "floor": 1,
+   "strongCarbonyl": false,
+   "targetRank": null,
+   "ranked": 256,
+   "top": [
+    {
+     "smiles": "COCC(C)C(C)=O",
+     "score": 70
+    },
+    {
+     "smiles": "CC=C(C)COC",
+     "score": 69
+    },
+    {
+     "smiles": "COC1OCC(C)=C1C",
+     "score": 67
+    },
+    {
+     "smiles": "C=C(C)C(C)OC",
+     "score": 66
+    },
+    {
+     "smiles": "COCC(C)OC",
+     "score": 66
+    },
+    {
+     "smiles": "COC(C)CC(C)=O",
+     "score": 65
+    }
+   ]
+  },
+  {
+   "sample": "v132/XYL_weak",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 11,
+   "top": [
+    {
+     "smiles": "Cc1ccc(C)cc1",
+     "score": 90
+    },
+    {
+     "smiles": "COc1ccc(OC)cc1",
+     "score": 62
+    },
+    {
+     "smiles": "CC1(C(=O)O)c2ccc1o2",
+     "score": 62
+    },
+    {
+     "smiles": "CC1(O)c2ccc1o2",
+     "score": 52
+    },
+    {
+     "smiles": "COC1(O)c2ccc1o2",
+     "score": 49
+    },
+    {
+     "smiles": "CC(=O)C1(O)c2ccc1o2",
+     "score": 46
+    }
+   ]
+  },
+  {
+   "sample": "v132/XYL_mod",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 11,
+   "top": [
+    {
+     "smiles": "Cc1ccc(C)cc1",
+     "score": 82
+    },
+    {
+     "smiles": "CC1(C(=O)O)c2ccc1o2",
+     "score": 55
+    },
+    {
+     "smiles": "COc1ccc(OC)cc1",
+     "score": 54
+    },
+    {
+     "smiles": "CC1(O)c2ccc1o2",
+     "score": 41
+    },
+    {
+     "smiles": "CC(=O)C1(O)c2ccc1o2",
+     "score": 39
+    },
+    {
+     "smiles": "COC1(O)c2ccc1o2",
+     "score": 39
+    }
+   ]
+  },
+  {
+   "sample": "v132/CYHEX_A",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 300,
+   "top": [
+    {
+     "smiles": "C1=CCCCC1",
+     "score": 83
+    },
+    {
+     "smiles": "C1=C2C=C(CC1)CC2",
+     "score": 80
+    },
+    {
+     "smiles": "C=C1C=CCCC1",
+     "score": 76
+    },
+    {
+     "smiles": "C1=CC2CC=CC2C1",
+     "score": 76
+    },
+    {
+     "smiles": "C1=C2C=C(C1)CCC2",
+     "score": 75
+    },
+    {
+     "smiles": "OC12C=CC(C1)O2",
+     "score": 75
+    }
+   ]
+  },
+  {
+   "sample": "v132/CYHEX_B",
+   "typed": false,
+   "floor": 0,
+   "strongCarbonyl": false,
+   "targetRank": 1,
+   "ranked": 300,
+   "top": [
+    {
+     "smiles": "C1=CCCCC1",
+     "score": 83
+    },
+    {
+     "smiles": "C1=C2C=C(CC1)CC2",
+     "score": 80
+    },
+    {
+     "smiles": "C=C1C=CCCC1",
+     "score": 76
+    },
+    {
+     "smiles": "C1=CC2CC=CC2C1",
+     "score": 76
+    },
+    {
+     "smiles": "C1=C2C=C(C1)CCC2",
+     "score": 75
+    },
+    {
+     "smiles": "OC12C=CC(C1)O2",
+     "score": 75
+    }
+   ]
+  },
+  {
+   "sample": "v130/ALK1",
+   "typed": true,
+   "floor": null,
+   "strongCarbonyl": null,
+   "targetRank": 1,
+   "ranked": 1,
+   "top": [
+    {
+     "smiles": "C=CCCCCCC",
+     "score": 88
+    }
+   ]
+  },
+  {
+   "sample": "v130/ALK0",
+   "typed": true,
+   "floor": null,
+   "strongCarbonyl": null,
+   "targetRank": 1,
+   "ranked": 1,
+   "top": [
+    {
+     "smiles": "C=CCCCCCC",
+     "score": 88
+    }
+   ]
+  }
+ ]
+}
