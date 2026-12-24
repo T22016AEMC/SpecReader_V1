@@ -57,7 +57,9 @@ export interface UnifiedCandidatePipelineOutput {
  */
 export function rankCandidates(
   crossSpectrumEvaluations: CrossSpectrumCandidateEvaluation[],
-  bundle: IntegratedAnalysisBundle
+  bundle: IntegratedAnalysisBundle,
+  /** v1.4.8: the IR shows a triazine ring without H (nitrogenEvidence.azine) */
+  azine = false
 ): CandidateResult[] {
   const { evidencePool, constraints, knownConstraintsSummary, unifiedEvidence } =
     bundle;
@@ -345,7 +347,7 @@ export function rankCandidates(
   if (v147Active()) {
     const irPositions = (sourceSpectra(bundle).IR?.peaks ?? []).map(p => p.x);
     for (const c of results) {
-      const o = oddityOf(c.smiles, irPositions);
+      const o = oddityOf(c.smiles, irPositions, azine);
       if (o.penalty <= 0) continue;
       c.oddityPrior = o;
       const s = Math.max(0, Math.round(adjustedTotal(c)));
@@ -420,7 +422,7 @@ export class CandidateGenerator {
       CrossSpectrumValidator.evaluateCrossSpectrum(validatedGraphs, bundle);
 
     // 4. Unified Candidate Ranking (唯一權威排序入口)
-    const rankedCandidates = rankCandidates(crossSpectrumEvaluations, bundle);
+    const rankedCandidates = rankCandidates(crossSpectrumEvaluations, bundle, Boolean(options.nitrogenEvidence?.azine));
 
     // 5. 建立跨光譜驗證矩陣 (涵蓋 IR / 1H / 13C / MS / MS-MS / ToF-SIMS)
     const validationMatrix = CrossSpectrumValidator.buildValidationMatrix(

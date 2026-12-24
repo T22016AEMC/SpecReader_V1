@@ -10,7 +10,7 @@ pnpm test:rank-regression
 ```
 
 - 設定檔：`vitest.rank-regression.config.ts`；測試在 `tests/rank-regression/*.regression.ts`（副檔名不是 `.test.ts`，所以預設 `vitest.config.ts` 的 include 抓不到）。
-- 樣本清單與比對欄位：`tests/rank-regression/jobs.ts`；基準資料夾由其中的 `BASELINE_DIR` 指定（現在：`tests/goldens/default-51b4122/`；v1.4.5 起非對映異位旗標預設關，開啟版本用 `V145_DT=1` 跑）。
+- 樣本清單與比對欄位：`tests/rank-regression/jobs.ts`；基準資料夾由其中的 `BASELINE_DIR` 指定（現在：`tests/goldens/default-8bf9874/`；v1.4.5 起非對映異位旗標預設關，開啟版本用 `V145_DT=1` 跑）。
 - 樣本來源：和 `tests/goldens/{v123,v130,v131,v132,v132.scenarios}.baseline.json` 同一批（34＋14＋12＋43＋8 個）加 4 個 BPA 樣本（`tests/helpers/v143Bpa.ts`），共 115 個，**以預設設定**（沒動任何旗標）量測；只用步數預算（`SHAPE_BUDGET`），結果是確定性的，不看時鐘。
 - 比對三件事：目標名次（`targetRank`）、第 1 名（`top5[0]`／`top[0]`；8 個「帶質量情境」樣本記的是分子式假說，第 1 名＝第 1 個分子式、候選數＝假說數）、候選數（`ranked`）。
 

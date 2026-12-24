@@ -6,6 +6,8 @@ import {candidateCarbonylClassesV130, candidateCarbonylClasses} from '../../src/
 import {REAL_STRUCTURE_PANEL} from '../fixtures/v140/realStructurePanel';
 import {carbonylProbe, setV141} from '../helpers/v141Probe';
 import type {SpectralPeak} from '../../src/types/spectrum';
+// v1.4.8: this file records the numbers of an older version, so the rules of v1.4.8 are off here (they have their own tests: v148Rules.test.ts).
+V12_CONFIG.useV148 = false;
 
 // v1.4.1 stop 18 (1): ir.ringCarbonyl. The carbonyl band and the missing-carbonyl window of gamma-lactones, beta-propiolactone, beta-lactams and five-membered cyclic carbonates.
 // Ranges are textbook-style and UNCALIBRATED (uncertainty +-10: engineering judgement); the probes are hand-written textbook positions, not measured spectra and not fixture peak lists.

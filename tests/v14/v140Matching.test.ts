@@ -12,6 +12,8 @@ import {loadStop7, needFulmer} from '../helpers/v140Truth';
 // v1.4.2 stop 36 (F): the stop-7 spectra (Fulmer 2010 Table S7) are local-only; empty lists without the file (the tests that read them skip)
 const {STOP7_SPECTRA} = await loadStop7();
 import type {SPeak} from '../helpers/v140Truth';
+// v1.4.8: this file records the numbers of an older version, so the rules of v1.4.8 are off here (they have their own tests: v148Rules.test.ts).
+V12_CONFIG.useV148 = false;
 // v1.4.2 stop 36 (F): the Fulmer 2010 files (tier 1, stop-7 spectra) are local-only; the stop-8 pass criteria on the 31 stop-7 spectra skip without them (one-line note).
 const NEED_F = needFulmer('v140Matching: the stop-8 pass criteria on the 31 stop-7 spectra');
 

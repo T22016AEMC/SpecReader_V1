@@ -1,3 +1,4 @@
+import {v148Active} from '../constraints/v148Gate';
 import type {ParsedSmilesGraph, SmilesAtomNode} from '../chemistryEngine';
 import type {ProtonEnvironment, SpectralPeak} from '../../types/spectrum';
 import {AMBIT_HNMR_KNOWLEDGE_BASE_TEXT} from './ambitHnmrKnowledgeBase';
@@ -194,6 +195,14 @@ export function alkaneShift(g: ParsedSmilesGraph, idx: number): AdditiveResult |
       }
       terms.push({name: `beta ${b}`, deltaPpm: bv[1], basis: `Ambit-HNMR ${blockName} row ${b}`});
     }
+  }
+  if (v148Active() && allylic && c.totalHydrogens === 3) {
+    // v1.4.8: a ring on the C=C this methyl sits on
+    const own = nb.find(j => A(g, j).element === 'C' && !A(g, j).isAromatic && hasOrder(g, j, 2, 'C'));
+    const other = own === undefined ? undefined : A(g, own).neighbors.find(n => n.order === 2)?.toAtom, M = V12_CONFIG.methylNearAryl;
+    const rings = (j: number | undefined) => (j === undefined ? 0 : A(g, j).neighbors.filter(n => A(g, n.toAtom).isAromatic).length);
+    if (rings(own)) terms.push({name: 'aryl on the same C=C carbon', deltaPpm: M.geminalAryl, basis: 'V12_CONFIG.methylNearAryl'});
+    if (rings(other)) terms.push({name: 'aryl on the other C=C carbon', deltaPpm: M.vicinalAryl, basis: 'V12_CONFIG.methylNearAryl'});
   }
   if (withO && !allylic) { const extra = oxygenCorrection(g, idx, nb); if (extra) terms.push(extra); }
   return {shiftPpm: terms.reduce((s, t) => s + t.deltaPpm, 0), uncertaintyPpm: UNCERTAINTY_PPM, terms, rule: allylic ? 'ALLYLIC_C-H' : 'O-C-H', group: withO ? 'oxygen' : 'alkene'};

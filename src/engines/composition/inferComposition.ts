@@ -1,5 +1,6 @@
 import {v147Active} from '../constraints/v147Gate';
 import {v146Active} from '../constraints/v146Gate';
+import {azineCandidates,type AzineCandidate} from './azineCandidates';
 import type {IntegratedAnalysisBundle} from '../chemicalFeatureEngine';
 import type {ObservedEvidence} from '../reasoning/types';
 import {sourceSpectra} from '../scientificEngines/evidenceLedger';
@@ -11,7 +12,7 @@ import {V12_CONFIG} from '../constraints/v12Config';
 import {combineBounds,functionalGroupFeatures,oxygenEvidenceFloor} from './functionalGroupBounds';
 import {commonRangeViolations,dbeOf,formatHill,monoisotopicMass,parseCounts} from './goldenRules';
 import {extractMsEvidence,type MsEvidence} from './msComposition';
-import {extractNmrEvidence} from './nmrComposition';
+import {extractNmrEvidence,simplestIntegerRatio} from './nmrComposition';
 import {assessNitrogenEvidence,type NitrogenEvidence} from './nitrogenEvidence';
 import {GENERATOR_ELEMENTS,type ElementClue,type CompositionElement,type CompositionHypothesis,type CompositionInferenceResult,type ElementCounts,type IonHypothesis,type MassBasis} from './types';
 
@@ -30,6 +31,14 @@ const RARE=['F','I','P','Si'] as const;
 export const SULFUR_NOT_CONSIDERED='未考慮 S（沒有 S 專屬證據；組成層白名單不含 S）';
 const now=()=>performance.now();
 
+/** v1.4.8: the triazines that fit the 1H table (only called when the IR shows the ring). */
+function azineFor(observations:ObservedEvidence[]):AzineCandidate[] {
+ const h1=observations.filter(o=>o.modality==='1H_NMR'&&!o.optional),ch=h1.filter(o=>o.shape!=='BROAD'&&o.multiplicity!=='br'&&o.multiplicity!=='br s');
+ const ratio=ch.length?simplestIntegerRatio(ch.map(o=>o.relativeIntegral??0)):null;
+ const exchangeable=ch.length<h1.length||observations.some(o=>o.modality==='IR'&&!o.optional&&o.value>=3150&&o.value<=3650);
+ return ratio?azineCandidates(ratio,exchangeable):[];
+}
+
 function hypothesis(counts:ElementCounts,mass:number,ion:IonHypothesis|null,basis:MassBasis,scored:ReturnType<typeof scoreComposition>,symmetryMultiple:number|null=null):CompositionHypothesis {
  const formula=formatHill(counts);
  const unsupported=(Object.keys(counts) as CompositionElement[]).filter(e=>(counts[e]??0)>0&&!GENERATOR_ELEMENTS.includes(e)).sort();
@@ -46,7 +55,7 @@ export function matchesUserMass(counts:ElementCounts,monoisotopic:number,weight:
  const average=Object.entries(counts).reduce((s,[e,n])=>s+(AVERAGE_MASS[e]??0)*(n??0),0);
  return Number.isInteger(weight)?Math.round(monoisotopic)===weight||Math.round(average)===weight:Math.abs(monoisotopic-weight)<=.1||Math.abs(average-weight)<=.1;
 }
-interface Candidate {formula:string;counts:ElementCounts;mass:number;ion:IonHypothesis|null;basis:MassBasis;score:number;massErrorDa:number|null;k:number|null}
+interface Candidate {formula:string;counts:ElementCounts;mass:number;ion:IonHypothesis|null;basis:MassBasis;score:number;massErrorDa:number|null;k:number|null;azine?:string[]}
 const order=(a:{score:number;massErrorDa:number|null;formula:string},b:{score:number;massErrorDa:number|null;formula:string})=>b.score-a.score||Math.abs(a.massErrorDa??0)-Math.abs(b.massErrorDa??0)||a.formula.localeCompare(b.formula);
 /** v1.2.1: equal scores are ordered by the element counts (C, then H, then the others, ascending) instead of by the formula string, where C10 would precede C4. */
 const elementOrder=(a:{counts:ElementCounts},b:{counts:ElementCounts})=>{for(const e of ['C','H','N','O','S','F','Cl','Br','I','P','Si'] as const){const d=(a.counts[e]??0)-(b.counts[e]??0);if(d)return d;}return 0;};
@@ -109,6 +118,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
   for(const f of features)if(f.hard&&!(Object.entries(f.mins).every(([e,v])=>(counts[e as CompositionElement]??0)>=v!)&&dbeOf(counts)>=f.dbeMin))
    scored.contradiction.push({text:`${f.label} 由 ${f.modalities.join('＋')} 共同支持，但使用者分子式不滿足其下限；使用者分子式仍優先`,observationIds:f.observationIds,source:'HYPOTHESIS',strength:'HARD'});
   const h=hypothesis(counts,mass,ion,'USER_FORMULA',scored,bestMultiple(counts.H??0));h.relativeConfidence=1;h.sizeConfirmed=true;
+  if(nitrogen.azine){const built=azineFor(observations).filter(f=>formatHill(f.counts)===h.formula).map(f=>f.smiles);if(built.length)h.azine=built;}
   result.hypotheses=[h];result.elementsConsidered=(Object.keys(counts) as CompositionElement[]).sort();result.enumeration.returned=1;
   return finish();
  }
@@ -204,6 +214,14 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
     const oCap=oxygenFloor?Math.max(caps.O??0,k*oxygenFloor.floor+V12_CONFIG.planning.oxygenAllowedAboveFloor):caps.O;
     push({caps:{...caps,C:cHi,...(oCap!==undefined?{O:oCap}:{})},mins:hetero,carbonRange:[cLo,cHi],hydrogenSet:hs,hydrogenMin:hMin,dbeMin:bounds.dbeMin},null,'NONE',k);
    }
+   // v1.4.8: the IR shows a triazine ring without H: the formulas of the molecules built from the ring and ordinary arms (these few formulas are never cut by the list limits).
+   if(nitrogen.azine){
+    for(const f of azineFor(observations)){
+     const formula=formatHill(f.counts),mass=monoisotopicMass(f.counts),old=best.get(formula);
+     best.set(formula,{...(old??{formula,counts:f.counts,mass,ion:null,basis:'NONE' as const,score:scoreComposition(f.counts,mass,null,ctx,false,f.k).score,massErrorDa:null,k:f.k}),azine:[...(old?.azine??[]),f.smiles]});
+     considered.add('N');if(f.counts.O)considered.add('O');
+    }
+   }
    // v1.4.7: a typed molecular weight keeps the formulas whose monoisotopic, nominal or average mass agrees with it.
    if(v147Active()&&bundle.userMolecularWeight){
     const w=bundle.userMolecularWeight,before=best.size;
@@ -214,7 +232,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
    const maxListed=v147Active()&&nitrogen.mode==='EVIDENCE'?V12_CONFIG.planning.h1OnlyKeep.enumerated:CFG.h1OnlyMaxCandidateFormulas;
    if(best.size>maxListed){
     const prior=(c:Candidate)=>{const C=c.counts.C??0,dbe=dbeOf(c.counts);return commonRangeViolations(c.counts).length+Math.max(0,dbe-(v146Active()?0.75*C+0.5:C/2+1))*0.25;};
-    const ranked=[...best.values()].sort((a,b)=>prior(a)-prior(b)||(v121?elementOrder(a,b):0)||a.formula.localeCompare(b.formula));
+    const ranked=[...best.values()].sort((a,b)=>Number(Boolean(b.azine))-Number(Boolean(a.azine))||prior(a)-prior(b)||(v121?elementOrder(a,b):0)||a.formula.localeCompare(b.formula));
     const cut=ranked.length-maxListed;
     for(const c of ranked.slice(maxListed))best.delete(c.formula);
     result.enumeration.droppedByKeepLimit+=cut;
@@ -245,11 +263,13 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
   list=run(true);
  }
  list.sort(v121?orderV121:order);
+ if(list.some(c=>c.azine))list=[...list.filter(c=>c.azine),...list.filter(c=>!c.azine)];
  const maxKept=v147Active()&&h1Only&&nitrogen.mode==='EVIDENCE'?V12_CONFIG.planning.h1OnlyKeep.kept:CFG.maxHypotheses;
  result.enumeration.droppedByKeepLimit+=Math.max(0,list.length-maxKept);
  const kept=list.slice(0,maxKept).map(c=>{
   const h=hypothesis(c.counts,c.mass,c.ion,c.basis,scoreComposition(c.counts,c.mass,c.ion,ctx,true,c.k),c.k);
   // v1.2.1c: on the planned 1H-only route k is exact (every formula was enumerated for its own k), so e = H − k·S is exact too.
+  if(c.azine)h.azine=c.azine;
   if(v121&&h1Only&&S&&c.k)h.extraExchangeable=(c.counts.H??0)-c.k*S;
   return h;
  });

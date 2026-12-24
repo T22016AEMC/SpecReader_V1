@@ -237,8 +237,67 @@ function buildNmr(modality: '1H_NMR' | '13C_NMR', ticksIn: TickReading[], frame:
   };
 }
 
+/**
+ * v1.4.8: second try for an IR axis when the check above refuses. That check rebuilds the axis from the other ticks and drops the one that disagrees, so on an axis that changes scale at 2000 ONE misread digit
+ * (500 read as 300) made the correct 4000 and 3000 look wrong. Here the shape of an IR axis is used instead: a straight line, or two straight lines that meet at 2000. Every such axis that two ticks per side can define is
+ * tried, and the one most readings agree with wins. It is accepted only when at least four readings agree, at least two thirds of all readings do, and no other axis does as well.
+ */
+export function fitIrAxis(ticksIn: TickReading[], frame: {left: number; right: number}): AutoCalibrationResult | null {
+  const C = AUTO_CALIBRATION_CONFIG, cfg = C.ir, width = frame.right - frame.left;
+  // the end labels stand under the frame lines, where no separate tick mark can be seen
+  const snap = (t: TickReading): TickReading => { if (t.aligned) return t; const e = [frame.left, frame.right].find(x => Math.abs(x - t.pixelX) <= Math.max(4, width * 0.008)); return e === undefined ? t : {...t, pixelX: e}; };
+  const ticks = dedupe(ticksIn.filter(t => t.value >= 0 && t.value <= 5000).map(snap));
+  const good = ticks.filter(t => t.value >= cfg.min && t.value <= cfg.max && t.value % cfg.step === 0);
+  if (good.length < 4 || !(width > 0)) return null;
+  interface Fit {at: (x: number) => number; hits: TickReading[]; broken: boolean; err: number; /** pixel of 2000 on a broken axis */ corner: number}
+  const judge = (at: (x: number) => number, broken: boolean, corner = NaN): Fit => {
+    const hits: TickReading[] = []; let err = 0;
+    for (const t of good) {
+      // one pixel of the compressed half is several cm-1
+      const perPx = Math.abs(at(t.pixelX + 0.5) - at(t.pixelX - 0.5)), e = Math.abs(at(t.pixelX) - t.value);
+      if (e <= Math.max(cfg.toleranceCm, 1.6 * perPx)) { hits.push(t); err += e / Math.max(cfg.toleranceCm, perPx); }
+    }
+    return {at, hits, broken, err, corner};
+  };
+  const line = (a: TickReading, b: TickReading) => { const s = (b.value - a.value) / (b.pixelX - a.pixelX); return {s, at: (x: number) => a.value + s * (x - a.pixelX)}; };
+  const lines = (set: TickReading[]) => set.flatMap((a, i) => set.slice(i + 1).map(b => line(a, b))).filter(l => l.s < 0);
+  const fits: Fit[] = lines(good).map(l => judge(l.at, false));
+  for (const l of lines(good.filter(t => t.value >= cfg.breakCm))) for (const r of lines(good.filter(t => t.value <= cfg.breakCm))) {
+    const xl = (cfg.breakCm - l.at(0)) / l.s, xr = (cfg.breakCm - r.at(0)) / r.s;
+    if (Math.abs(xl - xr) > 2.5) continue;
+    fits.push(judge(x => (x <= (xl + xr) / 2 ? l.at(x) : r.at(x)), true, (xl + xr) / 2));
+  }
+  // a broken axis has one more free number, so it must explain one more tick than a straight one
+  const worth = (f: Fit) => f.hits.length - (f.broken ? 0.5 : 0);
+  fits.sort((a, b) => worth(b) - worth(a) || a.err - b.err);
+  const best = fits[0];
+  if (!best || best.hits.length < 4 || best.hits.length * 3 < ticks.length * 2) return null;
+  const set = [...best.hits].sort((a, b) => a.pixelX - b.pixelX);
+  // Every number must be checked by another one. On a broken axis a side with a single number (besides 2000) has a slope nothing confirms; only 4000 is let through, and only as the leftmost number of the picture (a 3000 read as 4000 has another number on its left).
+  const above = set.filter(t => t.value > cfg.breakCm), below = set.filter(t => t.value < cfg.breakCm);
+  if (!above.length || !below.length || !spanCheck(set, frame)) return null;
+  const loneMax = above[0].value === cfg.max && !ticksIn.some(t => t.pixelX < above[0].pixelX - C.minPixelSeparation);
+  if (best.broken && (below.length < 2 || (above.length < 2 && !loneMax))) return null;
+  if (best.broken && !set.some(t => t.value === cfg.breakCm) && above.length + below.length < 5) return null;
+  // another axis with as many readings that puts the ends of the plot elsewhere: undecided
+  const far = (f: Fit) => [frame.left, frame.right].some(x => Math.abs(f.at(x) - best.at(x)) > 60);
+  if (fits.some(f => f.hits.length >= best.hits.length && far(f))) return null;
+  // the corner at 2000 belongs to the axis even when its number was not read
+  const withCorner = best.broken && !set.some(t => t.value === cfg.breakCm) ? [...set, {value: cfg.breakCm, pixelX: best.corner, confidence: 0}].sort((x, y) => x.pixelX - y.pixelX) : set;
+  const a = irAxis(withCorner);
+  if (!a) return null;
+  const errors = set.map(t => Math.abs(best.at(t.pixelX) - t.value));
+  return {
+    ok: true, modality: 'IR', mode: 'PIECEWISE', knots: a.knots.map(k => ({pixelX: k.pixelX, physicalX: k.value})), trusted: asTrusted(set, a.knots, errors),
+    rejected: ticks.filter(t => !best.hits.some(h => h.pixelX === t.pixelX)).map(t => asRejected(t, `與其他 ${set.length} 個刻度排出的座標軸不合（這個位置應為 ${fmt(Math.round(best.at(t.pixelX) / 10) * 10, 0)}），視為讀錯`)),
+    tickCount: set.length, maxError: Math.max(...errors), unit: 'cm⁻¹', tolerance: cfg.toleranceCm, scaleBreakAt2000: best.broken,
+  };
+}
+
 export function buildAutoCalibration(modality: AutoModality, ticks: TickReading[], frame: {left: number; right: number}): AutoCalibrationResult {
   if (modality === 'MS') return fail('MS', 'UNSUPPORTED_MODALITY', 'MS 圖片本站不做自動校正。');
   const finite = ticks.filter(t => Number.isFinite(t.value) && Number.isFinite(t.pixelX));
-  return modality === 'IR' ? buildIr(finite, frame) : buildNmr(modality, finite, frame);
+  if (modality !== 'IR') return buildNmr(modality, finite, frame);
+  const first = buildIr(finite, frame);
+  return first.ok ? first : fitIrAxis(finite, frame) ?? first;
 }

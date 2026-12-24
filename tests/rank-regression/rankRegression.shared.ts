@@ -10,7 +10,7 @@ export const SHARDS = 8;
 const GOLD = path.resolve(__dirname, '..', 'goldens', BASELINE_DIR);
 const records = (f: GoldenFile): any[] => JSON.parse(fs.readFileSync(path.join(GOLD, `${f}.baseline.default.json`), 'utf8')).samples;
 
-const flagsOf = () => { const C: any = V12_CONFIG; return {useV123: C.useV123, useV130: C.useV130, useV131: C.useV131, useV132: C.useV132, useV140H1: C.useV140H1, useV141IR: C.useV141IR, useV142IR: C.useV142IR, useV143Select: C.useV143Select, useV146: C.useV146, useV147: C.useV147, deferredSecondPass: C.v123.deferredSecondPass, v140: {...C.v140}, v145: {diastereotopic: C.v145?.diastereotopic}}; };
+const flagsOf = () => { const C: any = V12_CONFIG; return {useV123: C.useV123, useV130: C.useV130, useV131: C.useV131, useV132: C.useV132, useV140H1: C.useV140H1, useV141IR: C.useV141IR, useV142IR: C.useV142IR, useV143Select: C.useV143Select, useV146: C.useV146, useV147: C.useV147, useV148: C.useV148, deferredSecondPass: C.v123.deferredSecondPass, v140: {...C.v140}, v145: {diastereotopic: C.v145?.diastereotopic}}; };
 
 /** Registers the jobs whose index i satisfies i % SHARDS === shard. The shards are separate files so vitest runs them in parallel workers. */
 export function registerShard(shard: number) {

@@ -1,5 +1,7 @@
 import {v147Active} from '../constraints/v147Gate';
 import {v146Active} from '../constraints/v146Gate';
+import {v148Active} from '../constraints/v148Gate';
+import {V12_CONFIG} from '../constraints/v12Config';
 import type {ExperimentalSpectrumData} from '../../types/spectrum';
 import type {ObservedEvidence} from '../reasoning/types';
 import {COMPOSITION_CONFIG as CFG} from './compositionConfig';
@@ -21,6 +23,8 @@ export interface NitrogenEvidence {
  note:string;
  /** v1.2.3 (A5): N atoms the evidence supports (one per kind of evidence); present only while the v1.2.3 nitrogen rules are on, absent when a user formula opened N. */
  requiredN?:number;
+ /** v1.4.8: the IR shows a fully substituted 1,3,5-triazine ring (see V12_CONFIG.azine). */
+ azine?:boolean;
 }
 export const NITROGEN_AMBIGUITY_NOTE='也可能是 N，但無 N 專屬證據';
 
@@ -81,6 +85,15 @@ export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spe
   const noHigher=!inRange([LA.unconjugatedAmideRange[1]+0.01,1850]).some(strong);
   if(co.length&&h1.length&&!conjugator&&noHigher)add(`IR ${co[0].value} cm⁻¹ 強 C=O 偏低，而 ¹H 沒有芳香氫或烯氫可以共軛，與醯胺相容`,[co[0].id],'IR');
  }
+ // v1.4.8: a triazine without ring H (see V12_CONFIG.azine).
+ let azine=false;
+ if(v148Active()){
+  const A=V12_CONFIG.azine,main=inRange(A.mainRange).filter(o=>rel(o)!==null&&rel(o)!>=A.mainMinRelative),h1=args.observations.filter(o=>o.modality==='1H_NMR'&&!o.optional);
+  const second=inRange(A.secondRange).filter(o=>!main.includes(o)),oop=inRange(A.outOfPlaneRange);
+  if(main.length&&second.length&&oop.length&&h1.length&&!inRange(A.carbonylRange).some(strong)&&!h1.some(o=>o.shape!=='BROAD'&&within(o.value,A.aromaticH1Range))){
+   azine=true;add(`IR ${main[0].value}（最強帶）／${second[0].value}／${oop[0].value} cm⁻¹，沒有強 C=O，¹H 也沒有芳香氫：與環上沒有氫的三嗪環相容`,[main[0].id,second[0].id,oop[0].id],'IR');
+  }
+ }
  // MS: the user-confirmed molecular ion, otherwise the best-ranked unrejected molecular-ion hypothesis.
  let evenIon=false;
  const ms=extractMsEvidence(args.observations,args.spectra.MS);
@@ -91,7 +104,7 @@ export function assessNitrogenEvidence(args:{observations:ObservedEvidence[];spe
   if(nominal%2===1)add(`MS ${ion.confirmedByUser?'使用者確認的':'排名第一的'}分子離子假設 ${ion.adduct} m/z ${ion.observedMz} → 中性名義質量 ${nominal} 為奇數（氮規則：N 為奇數）`,[ion.observationId],'MS');
   else evenIon=true;
  }
- if(reasons.length)return {mode:'EVIDENCE',allowed:true,reasons,note:'有 N 專屬證據',...(v123&&!reasons.some(r=>r.source==='USER')?{requiredN:reasons.length}:{})};
+ if(reasons.length)return {mode:'EVIDENCE',allowed:true,reasons,note:'有 N 專屬證據',...(v123&&!reasons.some(r=>r.source==='USER')?{requiredN:azine?Math.max(3,reasons.length):reasons.length}:{}),...(azine?{azine:true}:{})};
  // v1.4.7: with a typed molecular weight the formulas are few, so N need not be proven first; an odd nominal mass needs an odd number of N (nitrogen rule).
  if(v147Active()&&args.userMolecularWeight)return {mode:'USER_MASS',allowed:true,reasons:[],note:'使用者輸入了分子量：分子式由分子量限制，含 N 的分子式一併考慮（沒有 N 專屬證據）'};
  if(evenIon)return {mode:'EVEN_ION_ONLY',allowed:true,reasons:[],note:'MS 分子離子為偶數名義質量且無其他 N 證據：N 只能成對出現，含 N 假設降低信心'};

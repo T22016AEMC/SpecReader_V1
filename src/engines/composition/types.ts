@@ -53,6 +53,8 @@ export interface CompositionHypothesis {
  sizeConfirmed:boolean;
  /** k of the symmetric-unit hypothesis: total H ≈ k·S (simplest 1H ratio); null without 1H integrals (v1.1.6). */
  symmetryMultiple:number|null;
+ /** v1.4.8: SMILES of the triazines of this formula built from the ring and ordinary arms (azineCandidates.ts). */
+ azine?:string[];
  /** v1.2.1c (only set on the planned 1H-only route): H − k·S, the exchangeable H the formula needs beyond the integrated ones (e in H = k·S + e). */
  extraExchangeable?:number;
  /** v1.2.1: where this formula stands in the planned search (only set when useV121Planning planned the search). */
