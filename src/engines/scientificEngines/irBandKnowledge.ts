@@ -3,6 +3,7 @@ import {graphChemicalFeatures} from './graphChemicalFeatures';
 import {matchesSMARTS,matchingSMARTS} from './rdkitAdapter';
 import {V12_CONFIG} from '../constraints/v12Config';
 import {v148Active} from '../constraints/v148Gate';
+import {v1410Active} from '../constraints/v1410Gate';
 import {irRangeCovered} from './irSignalProcessing';
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {v123AmideRingReadingActive,v130OvertoneActive,v132MultiBandActive,v132WindowsActive,v141IRActive,v141RingCarbonylActive,v141Sp2CHActive,v141AlkylBendActive,v141EsterCOActive,v142IRActive,v142AlkeneOOPActive} from '../composition/planningGate';
@@ -188,10 +189,19 @@ const V141_GROUPS:{active:()=>boolean;bands:IRBandKnowledge[]}[]=[
 const V148_BANDS:IRBandKnowledge[]=[
  band('aro-ch-ip','Aromatic','芳環 C–H 面內彎曲','1000–1290 的弱至中等指紋帶（未經校準）',V12_CONFIG.aromaticInPlane.range,'',{intensity:'medium',smarts:'[cH]'}),
 ];
+/** v1.4.10: skeleton bands of ketones and amides and the CH2 bends the table did not have, so a correct ketone or lactam could not explain half of its fingerprint (textbook ranges, not calibrated; candidate score only). */
+const V1410_BANDS:IRBandKnowledge[]=[
+ band('ketone-ccc','Ketone','酮 C–C(=O)–C 骨架','脂肪酮 1100–1230（未經校準）',[1100,1230],'',{intensity:'medium',smarts:'[CX3;!$(C[#7,#8,#16])](=[OX1])([CX4])[CX4]'}),
+ band('ketone-aryl-cc','Ketone','芳酮 C–C(=O)–Ar 骨架','1230–1300（未經校準）',[1230,1300],'',{intensity:'medium',smarts:'[CX3](=[OX1])([#6])c'}),
+ band('amide-cn-iii','Amide','醯胺 C–N／N–H 彎曲','二、三級醯胺與內醯胺 1250–1330（未經校準）',[1250,1330],'',{intensity:'medium',smarts:'[NX3;!H2][CX3]=[OX1]'}),
+ band('amide-cn-1400','Amide','醯胺 C–N 伸縮','約 1400（未經校準）',[1390,1420],'',{intensity:'medium',smarts:'[NX3][CX3]=[OX1]'}),
+ band('ch2-alpha-co','C-H','羰基旁 CH₂ 剪式','1405–1435（未經校準）',[1405,1435],'',{intensity:'medium',smarts:'[CX4;H2][CX3]=[OX1]'}),
+ band('ch2-wag','C-H','CH₂ 搖擺／扭轉','1170–1350 弱至中等（未經校準）',[1170,1350],'',{intensity:'weak',smarts:'[CX4;H2]'}),
+];
 /** The v1.4.1 bands a candidate gets (empty when useV141IR or the group is off, or RDKit is not available). */
 export function v141CandidateBands(smiles:string):IRBandKnowledge[]{
  if(!v141IRActive())return [];
- const bands=[...V141_GROUPS.filter(g=>g.active()).flatMap(g=>g.bands),...(v148Active()?V148_BANDS:[])];
+ const bands=[...V141_GROUPS.filter(g=>g.active()).flatMap(g=>g.bands),...(v148Active()?V148_BANDS:[]),...(v1410Active()?V1410_BANDS:[])];
  if(!bands.length)return [];
  const hits=matchingSMARTS(smiles,bands.map(b=>b.smarts!))??[];
  return hits.map(i=>({...bands[i],uncertainty:V12_CONFIG.v141IR.bandUncertaintyCm1}));

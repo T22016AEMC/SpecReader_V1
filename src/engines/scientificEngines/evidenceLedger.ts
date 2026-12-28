@@ -1,4 +1,5 @@
 import {v148Active} from '../constraints/v148Gate';
+import {v1410Active} from '../constraints/v1410Gate';
 import {groupedMatch} from './h1GroupedMatch';
 import {irCandidateBands,irBandMatch} from './irBandKnowledge';
 import {globalPeakAssignment} from './globalPeakAssignment';
@@ -17,6 +18,8 @@ import {multiplicityCompatible,matchWithIntegrals} from './h1Matching';
 import {gemDimethylObservedPair,hasGemDimethylOnAlkene,splitGemDimethylEnvs} from './h1AdditiveRules';
 import {dtObservedPairs} from './diastereotopicReading';
 import {carbonylBandEntries,carbonylMissingEntries} from './carbonylClasses';
+import {amidePairObserved,splitAmideEnvs} from './h1BetaRules';
+import {isCarbonylOvertone} from './irMissingXH';
 import {isIrOvertone} from './irOvertone';
 import {negativeEvidenceEntries} from './negativeEvidence';
 
@@ -122,6 +125,10 @@ export function scoreScientificEvidence(smiles:string,bundle:IntegratedAnalysisB
       if(alt&&h1(alt)>h1(best))best=alt;
     }
   }
+  if(v1410Active()&&/N/.test(smiles)&&amidePairObserved(evidence.filter(e=>e.sourceModality==='1H_NMR').map(e=>e.originalObservedData))){
+    const alt=scoreCore(smiles,bundle,'AMIDE',null);
+    if(alt&&h1(alt)>h1(best))best=alt;
+  }
   // v1.4.5 (v145.diastereotopic, scoring B): when the observed table has two signals that can be the two hydrogens of diastereotopic CH2 carbons (O1-O4), the candidate is scored once more with each such pair merged into ONE signal that may only be
   // assigned to an environment marked isDiastereotopicCh2; the higher 1H score of the two readings is kept. No weight, no bonus: both readings go through the same scoring below.
   if(v145DiastereotopicActive()){
@@ -133,7 +140,7 @@ export function scoreScientificEvidence(smiles:string,bundle:IntegratedAnalysisB
   }
   return best;
 }
-function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolean,dtPairs:[string,string][]|null):CandidateScoreLedger|null {
+function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolean|'AMIDE',dtPairs:[string,string][]|null):CandidateScoreLedger|null {
   // v1.4.0: the candidate IS a SMILES. As a bare string, parseStructureInput takes methanol 'CO', THF 'C1CCOC1', cyclopentane, cyclohexanol … (no branch, no '=', only letters and ring digits) for a MOLECULAR FORMULA, drops the SMILES
   // and the 1H / 13C predictors then return no environment at all. The {smiles} form is never read as a formula.
   const structure=ChemistryEngine.parseStructureInput({smiles}),features=graphChemicalFeatures(smiles),sources=sourceSpectra(bundle);
@@ -152,7 +159,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
   let hPred=hPredResult.environments;
   // v1.4.0 stop 14 (v140.calibration2): carbons listed as 資料不足 (F / I polyhalomethane C-H) have no predicted number; they are never a ranking basis (see the 1H entry below)
   const hInsufficient=(hPredResult as {insufficientDataEnvironments?:{integration:number}[]}).insufficientDataEnvironments??[];
-  if(gemSplit){const g=StructureParserAdapter.parseSmilesGraph(smiles.trim()).graph,sp=g?splitGemDimethylEnvs(hPred,g):null;if(!sp||!sp.split)return null;hPred=sp.envs;}
+  if(gemSplit){const g=StructureParserAdapter.parseSmilesGraph(smiles.trim()).graph,sp=g?(gemSplit==='AMIDE'?splitAmideEnvs:splitGemDimethylEnvs)(hPred,g):null;if(!sp||!sp.split)return null;hPred=sp.envs;}
   const cPred=NMRGraphPredictor.predict13CFromStructureGraph(structure,{solvent:sources['13C_NMR']?.nmrSolvent??'Unknown'}).environments;
 
   const hObs=evidence.filter(e=>e.sourceModality==='1H_NMR'),cObs=evidence.filter(e=>e.sourceModality==='13C_NMR'),matchOn=v140MatchingActive();
@@ -202,6 +209,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
   const irPred=IREngine.predictIRFromStructure(structure).spectrum.peaks;
   const candidateIRBands=irCandidateBands(smiles,true);
   const irProcessed=sources.IR?prepareIR(sources.IR):null;
+  const irTop=Math.max(1,...(irProcessed?.peaks??[]).filter(p=>p.intensityKnown!==false).map(p=>p.y));
   const precursor=bundle.msmsAnalysis?.physicsModel.precursorIon;
   const msmsFragments=graphFragments(smiles,adduct(sources['MS/MS']),sources['MS/MS']?.msParams?.chargeState??1);
   const tofNegative=(sources['ToF-SIMS']?.msParams?.tofSims?.polarity??sources['ToF-SIMS']?.msParams?.polarity)==='Negative';
@@ -213,9 +221,10 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
     } else if(x!==undefined && ev.sourceModality==='IR') {
       const observed=irProcessed?.peaks.find(p=>Math.abs(p.x-x)<2);
       // v1.3.0 (E): an overtone / combination band is not evidence for or against any candidate (it used to count as an unexplained observation, weight and all).
-      const overtone=Boolean(observed&&irProcessed&&v130OvertoneActive()&&isIrOvertone(observed,irProcessed.peaks));
+      const overtone=Boolean(observed&&irProcessed&&v130OvertoneActive()&&(isIrOvertone(observed,irProcessed.peaks)||v1410Active()&&isCarbonylOvertone(observed,irProcessed.peaks)));
       compatibility=overtone?null:observed&&candidateIRBands.length?Math.max(...candidateIRBands.map(k=>irBandMatch(k,observed,irProcessed!.peaks,(a,b)=>irRangeCovered(sources.IR!,a,b)))):0;
       weight=overtone?0:Math.min(1,(observed?.signalToNoise??10)/10)*(irProcessed?.irDataQuality??.6)*(.5+.5*Math.sqrt(Math.max(0,observed?.relativeArea??1)))*(.7+.3*Math.min(1,(observed?.prominence??100)/100));
+      if(v1410Active()&&!overtone&&observed&&irProcessed){const S=V12_CONFIG.irStrength,rel=observed.intensityKnown===false?S.unknown:Math.min(1,Math.max(0,observed.y)/irTop);weight=(irProcessed.irDataQuality??.6)*(S.floor+(1-S.floor)*rel);}
       method=overtone?'苯環泛音／合頻帶（1650–2000 cm⁻¹ 弱帶，旁有芳環帶）：不當官能基證據，不計分':'候選分子圖選出區間／環境知識，與實測峰型／寬度／伴隨峰比較；每原始峰只計一次';limitations.push('經驗振動特徵模型，非量子光譜；相對像素峰高不是吸光度');
     } else if(x!==undefined && ev.sourceModality==='1H_NMR') {
       const row=hObs.indexOf(ev),best=hAssignment.get(row);
@@ -277,7 +286,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
   }
   const modalityScores:CandidateScoreLedger['modalityScores']={},modalityWeights:CandidateScoreLedger['modalityWeights']={};
   let totalWeight=0,totalContribution=0;
-  for(const mod of ['IR','1H_NMR','13C_NMR','MS','MS/MS','ToF-SIMS'] as const){const terms=entries.filter(e=>e.sourceModality===mod&&e.weight>0);const total=terms.reduce((s,e)=>s+e.weight,0);modalityScores[mod]=total?100*terms.reduce((s,e)=>s+e.contribution,0)/total:null;const reliability=terms.length?total/terms.length:0;modalityWeights[mod]=reliability;if(modalityScores[mod]!=null){totalWeight+=reliability;totalContribution+=modalityScores[mod]!*reliability;}}
-  return {...(v131ParsimonyActive()?{hydrogensPerUnit:integralScale?1/integralScale:null}:{}),entries,modalityScores,modalityWeights,totalScore:totalWeight?totalContribution/totalWeight:0,scoreMeaning:'UNCALIBRATED_COMPATIBILITY',formulaHardCompatible:!bundle.userSuppliedFormula||bundle.userSuppliedFormula===structure.molecularFormula,limitations:[...(gemSplit?['1H：=C(CH3)2 的兩個甲基讀成兩個 3H 環境（E／Z 甲基不等價；v1.4.0）']:[]),'候選集合非完整異構物搜尋；全域峰配對每側最多 128 個環境；排名不能證明唯一結構','評分是未校準的模型相容度，並非結構正確機率']};
+  for(const mod of ['IR','1H_NMR','13C_NMR','MS','MS/MS','ToF-SIMS'] as const){const terms=entries.filter(e=>e.sourceModality===mod&&e.weight>0);const total=terms.reduce((s,e)=>s+e.weight,0);modalityScores[mod]=total?100*terms.reduce((s,e)=>s+e.contribution,0)/total:null;const reliability=mod==='IR'&&terms.length&&irProcessed&&v1410Active()?V12_CONFIG.irStrength.modality*(irProcessed.irDataQuality??.6):terms.length?total/terms.length:0;modalityWeights[mod]=reliability;if(modalityScores[mod]!=null){totalWeight+=reliability;totalContribution+=modalityScores[mod]!*reliability;}}
+  return {...(v131ParsimonyActive()?{hydrogensPerUnit:integralScale?1/integralScale:null}:{}),entries,modalityScores,modalityWeights,totalScore:totalWeight?totalContribution/totalWeight:0,scoreMeaning:'UNCALIBRATED_COMPATIBILITY',formulaHardCompatible:!bundle.userSuppliedFormula||bundle.userSuppliedFormula===structure.molecularFormula,limitations:[...(gemSplit==='AMIDE'?['1H：醯胺 N 上兩個相同的基讀成兩組訊號（C–N 旋轉慢；v1.4.10）']:gemSplit?['1H：=C(CH3)2 的兩個甲基讀成兩個 3H 環境（E／Z 甲基不等價；v1.4.0）']:[]),'候選集合非完整異構物搜尋；全域峰配對每側最多 128 個環境；排名不能證明唯一結構','評分是未校準的模型相容度，並非結構正確機率']};
 }
 

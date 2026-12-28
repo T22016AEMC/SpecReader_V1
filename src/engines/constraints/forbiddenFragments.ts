@@ -16,6 +16,7 @@ export interface ForbiddenFragment {
 }
 
 import {v146Active} from './v146Gate';
+import {v1410Active} from './v1410Gate';
 import {forbiddenFragmentsActive, v123ForbiddenNActive, v131ForbiddenAlkynolActive, v140PlausibilityActive} from '../composition/planningGate';
 
 export const FORBIDDEN_SOURCE = '工程判斷，未查證';
@@ -47,6 +48,9 @@ export const PERI_BRIDGE_1: ForbiddenFragment = {
 export const FORBIDDEN_FRAGMENTS: ForbiddenFragment[] = [...bridgeFragments(), CYCLIC_HYDROXY_ORTHOESTER];
 /** v1.4.6: own list, so the lists of the older versions are unchanged. */
 export const V146_FORBIDDEN_FRAGMENTS: ForbiddenFragment[] = [PERI_BRIDGE_1];
+
+/** v1.4.10: the short bridges of B1 on any six-membered aromatic ring (a triazine whose 2 and 4 positions share one carbon was the first candidate of a melamine). */
+export const V1410_FORBIDDEN_FRAGMENTS: ForbiddenFragment[] = [{id: 'PARACYCLOPHANE_1_1', smarts: 'a12aaa(aa1)~[*;!a]~a1aaa(aa1)~[*;!a]~2', label: '兩個苯環以對位互扣（[1.1] 對環芳）', reason: '張力不可行', source: FORBIDDEN_SOURCE, stage: 'LEAF'}, ...bridgeFragments().map(f => ({...f, id: `HET_${f.id}`, smarts: f.smarts.replace('c12ccc(cc1)', 'a12aaa(aa1)').replace('c12cc(ccc1)', 'a12aa(aaa1)'), label: f.label.replace('苯環', '六員芳環')}))];
 
 /**
  * v1.2.3 (A6): nine more forbidden fragments, active with the v1.2.3 flag. The first three (N(O)O, N–O–N, N(O)N(O)) used to be allowed when N-specific evidence and an IR N–O / N-oxide band were
@@ -90,9 +94,9 @@ export const V140_FORBIDDEN_FRAGMENTS: ForbiddenFragment[] = [
 ];
 
 /** The list the leaf, the downstream plausibility gate and the legacy supplement apply: the v1.2.1 list, the v1.2.3 list, the v1.3.1 list and the v1.4.0 list, each while its own gate is open. */
-export const activeForbiddenFragments = (): ForbiddenFragment[] => [...(forbiddenFragmentsActive() ? FORBIDDEN_FRAGMENTS : []), ...(v123ForbiddenNActive() ? V123_FORBIDDEN_FRAGMENTS : []), ...(v131ForbiddenAlkynolActive() ? V131_FORBIDDEN_FRAGMENTS : []), ...(v140PlausibilityActive() ? V140_FORBIDDEN_FRAGMENTS : []), ...(v146Active() ? V146_FORBIDDEN_FRAGMENTS : [])];
+export const activeForbiddenFragments = (): ForbiddenFragment[] => [...(forbiddenFragmentsActive() ? FORBIDDEN_FRAGMENTS : []), ...(v123ForbiddenNActive() ? V123_FORBIDDEN_FRAGMENTS : []), ...(v131ForbiddenAlkynolActive() ? V131_FORBIDDEN_FRAGMENTS : []), ...(v140PlausibilityActive() ? V140_FORBIDDEN_FRAGMENTS : []), ...(v146Active() ? V146_FORBIDDEN_FRAGMENTS : []), ...(v1410Active() ? V1410_FORBIDDEN_FRAGMENTS : [])];
 
 /** The pipeline passes the v1.2.3 list to the leaf explicitly (the enumerator's own default stays the v1.2.1 list, so the enumerator-level tests are unchanged); {} while the v1.2.3 list is off. */
 export const v123LeafFragments = (): {fragments?: ForbiddenFragment[]} => (v123ForbiddenNActive() || v131ForbiddenAlkynolActive() || v140PlausibilityActive() || v146Active() ? {fragments: activeForbiddenFragments()} : {});
 
-export const forbiddenById = (id: string): ForbiddenFragment | undefined => FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V123_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V131_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V140_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V146_FORBIDDEN_FRAGMENTS.find(f => f.id === id);
+export const forbiddenById = (id: string): ForbiddenFragment | undefined => FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V123_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V131_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V140_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V146_FORBIDDEN_FRAGMENTS.find(f => f.id === id) ?? V1410_FORBIDDEN_FRAGMENTS.find(f => f.id === id);

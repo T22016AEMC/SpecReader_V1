@@ -4,6 +4,9 @@ import {irBandMatch, irCandidateBands} from '../../src/engines/scientificEngines
 import {REAL_STRUCTURE_PANEL} from '../fixtures/v140/realStructurePanel';
 import {irProbe, setV141} from '../helpers/v141Probe';
 import type {SpectralPeak} from '../../src/types/spectrum';
+import {V12_CONFIG as PINNED_CONFIG} from '../../src/engines/constraints/v12Config';
+// v1.4.10: this file pins v1.4.0 / v1.4.1 numbers; the later IR weights and bands are off here. No expected value changed.
+PINNED_CONFIG.useV1410 = false;
 
 // v1.4.1 stop 18 (4): ir.esterCO. The ester's own C-O bands: 1150-1310 (C(=O)-O asymmetric) and 1000-1150 (O-C-C), both strong, with the C=O band (1700-1810) as companion. They give the ester the same kind of coverage that the
 // ether band (1000-1270) already gives an ether; the ether band is NOT narrowed (next round). Carbonates and carbamates get no C-O band (this round). Ranges textbook-style, UNCALIBRATED; +-10 is engineering judgement.

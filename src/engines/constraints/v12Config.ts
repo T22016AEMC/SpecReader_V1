@@ -238,6 +238,25 @@ export const V12_CONFIG = {
   useV147: true as boolean,
   /** v1.4.8 total switch (see v148Gate.ts); false = the behaviour of 1.4.7. */
   useV148: true as boolean,
+  /** v1.4.10 total switch (see v1410Gate.ts); false = the behaviour of 1.4.8 / 1.4.9. */
+  useV1410: true as boolean,
+  /**
+   * v1.4.10: how much one IR band counts follows its STRENGTH (height relative to the strongest band). Before, a band without a traced area counted fully and a strong band with one only 0.3-0.45, so ripples of 5-10 % depth outweighed the C=O.
+   * floor: share a band of no height keeps; unknown: strength of a band whose height is not known; modality: weight of the whole IR against the 1H (it no longer follows the mean weight of the bands, which falls with every weak band listed).
+   * ENGINEERING JUDGEMENT, not calibrated.
+   */
+  /* see h1BetaRules.ts for h1Beta */
+  h1Beta: {betaN: 0.25, betaS: 0.38, betaCarbonyl: 0.13, ringCH2: 0.38, ringCH2Ether6: 0.15, alphaKetone: -0.13, alphaAcyl: -0.15, alphaCH: -0.3, alphaKetoneRing5: -0.42, alphaKetoneRing6: -0.24, alphaKetoneRing7: -0.09,
+    betweenCarbonyls: -0.34, amideNCH2: 0.15, amideNCH3: 0.07, lactoneOCH2: 0.12, tertButylEster: 0.1, conjugatedMethyl: 0.2},
+  /** v1.4.10, see irMissingXH.ts. minRelative / maxRelative: % of the strongest band. */
+  irMissingXH: {minBands: 8, chRange: [2800, 3120] as [number, number], xhRange: [3120, 3680] as [number, number], minRelative: 30, exchangeableAbovePpm: 10.8,
+    groups: [{smarts: '[OX2H]', points: 12, label: 'O–H'}, {smarts: '[NX3;H2]', points: 12, label: 'N–H₂'}, {smarts: '[NX3;H1]', points: 8, label: 'N–H'}] as {smarts: string; points: number; label: string}[],
+    overtone: {range: [3300, 3560] as [number, number], maxRelative: 40, carbonyl: [1650, 1800] as [number, number], carbonylMinRelative: 60, shift: 25, tolerance: 30}},
+  /** v1.4.10, see addMixedReadings in atomInventory.ts. */
+  mixedSignals: {maxHeavy: 11, maxUnits: 9, maxSignals: 2, extraAlternativesMax: 16, windowPpm: [0.7, 5.3] as [number, number], multiplicities: ['m', 'multiplet', 'unresolved'] as string[]},
+  /** v1.4.10, see splitAmideEnvs in h1BetaRules.ts. */
+  amideRotamers: {windowPpm: [2.7, 3.7] as [number, number], maxDeltaPpm: 0.35},
+  irStrength: {floor: 0.05, unknown: 0.5, modality: 0.65},
   /** v1.4.8: several kinds of H inside one observed signal (h1GroupedMatch.ts). minGain: the pairing by groups replaces the one-to-one pairing only when it is better by this much (sum of compatibilities, a predicted kind without a signal counts −0.5). */
   groupedMatch: {freeLabels: ['', 'm', 'multiplet', 'unresolved', 'br', 'br s'] as string[], integralSigmaLn: 0.25, minGain: 0.15},
   /**
@@ -288,6 +307,8 @@ export const V12_CONFIG = {
       {smarts: '[CX3](=[OX1])([OX2H1])[OX2,NX3]', points: 14, label: '碳酸單酯／胺基甲酸（會放出 CO₂，放不住）'},
       {smarts: '[#6;!a]1(=[OX1])[#6;!a]=[#6;!a][#6;!a]=[#6;!a]1', points: 10, label: '環戊二烯酮（會自己二聚）'},
     ] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
+    /** v1.4.10: two C=O side by side: they add no H and no strong band of their own, so every ketone or ester had a twin with one more C=O. */
+    rulesV1410: [{smarts: '[CX3](=[OX1])-[CX3](=[OX1])', points: 4, label: '兩個 C=O 直接相連（圖譜無法排除，但少見）'}] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
     /** Weight of the points in the pre-ranking before the scoring cap (points × this is added to the gap in hydrogen classes). */
     prefilterWeight: 0.25,
   },
@@ -616,6 +637,8 @@ export const V12_CONFIG = {
      * so it costs nothing to try it even when it is not among the 12 names; the O window is wider by smallFormulaExtraOxygen (GBL, THF, methyl 4-hydroxybenzoate were never searched before).
      */
     smallFormulaNames: 40,
+    /** v1.4.10: small formulas among the first `topHypotheses` of the composition list are searched before the k round-robin, whatever the O floor from a pair C=O + C-O bands says (ketones have a band at 1100-1220 as well); smallNames: the new number of small names. */
+    v1410: {topHypotheses: 40, smallNames: 80, /** One small formula may use this share of the clock (an equal share is ~60 ms and cuts cyclohexanone off); most need a few ms. */ smallMinShare: 0.05, /** After round 2, with the clock that is left (until lateUntil of it): the small formulas of the first `topHypotheses` that hit their step cap once more, then the next lateNames of the plan, each with at most lateMaxStates steps. */ lateNames: 16, lateUntil: 0.85, lateMaxShare: 0.13, lateMaxStates: 1_500_000},
     /** v1.4.7: the 12 ordinary names go to formulas a benzene / naphthalene reading (the templates of v1.4.6) can hold; formulas only the new rings can hold (anthracene, furans) get these names after them. */
     newRingNames: 6,
     smallFormulaMaxHeavy: 11,

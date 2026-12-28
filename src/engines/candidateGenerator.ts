@@ -32,6 +32,9 @@ import {v130TieBreakActive, v131ParsimonyActive} from "./composition/planningGat
 import {parsimonyPenalties} from "./scientificEngines/parsimonyPrior";
 import {oddityOf} from "./scientificEngines/oddityPrior";
 import {v147Active} from "./constraints/v147Gate";
+import {v1410Active} from "./constraints/v1410Gate";
+import {missingXHBand, xhPoints} from "./scientificEngines/irMissingXH";
+import {prepareIR} from "./scientificEngines/irSignalProcessing";
 
 export interface UnifiedCandidatePipelineOutput {
   bundle: IntegratedAnalysisBundle;
@@ -346,8 +349,10 @@ export function rankCandidates(
   // v1.4.7: rare linkages (see oddityPrior.ts), before the parsimony prior so that the parsimony note stays the last word on the score.
   if (v147Active()) {
     const irPositions = (sourceSpectra(bundle).IR?.peaks ?? []).map(p => p.x);
+    const irSource = sourceSpectra(bundle).IR, noXH = v1410Active() && Boolean(irSource) && missingXHBand(prepareIR(irSource!), sourceSpectra(bundle)['1H_NMR']?.peaks);
     for (const c of results) {
-      const o = oddityOf(c.smiles, irPositions, azine);
+      const o = oddityOf(c.smiles, irPositions, azine), xh = noXH ? xhPoints(c.smiles) : 0;
+      if (xh) { o.penalty += xh; o.labels.push('有 O–H／N–H，但 IR 在 3120–3680 沒有對應的帶'); }
       if (o.penalty <= 0) continue;
       c.oddityPrior = o;
       const s = Math.max(0, Math.round(adjustedTotal(c)));

@@ -11,6 +11,7 @@ import {planningActive,v123Round1CapK1Active,v123Round2CapActive} from './planni
 import {V12_CONFIG} from '../constraints/v12Config';
 import type {EnumerationDiagnostics,EnumerationRunDiagnostic,IncompleteReason,RejectionStats} from '../enumeration/types';
 import type {PlausibilityEvidence} from '../scientificEngines/structurePlausibility';
+import {v1410Active} from '../constraints/v1410Gate';
 import {v147Active} from '../constraints/v147Gate';
 import {canonicalizeMolecule} from '../scientificEngines/rdkitAdapter';
 import type {V12Evidence} from '../constraints/v12Evidence';
@@ -174,10 +175,13 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
    enumerationBudget:{timeMs,maxStates,maxCandidates:eBudget.maxCandidates},sharedPool:args.sharedPool,constraintEvidence:args.constraintEvidence,planning:{round,...(cap!==undefined?{maxStates:cap}:{}),...(share?{capKind:'SHARE' as const}:{})}});
   // Round 1: the readings without an alkene CH of every chosen formula, in k round-robin order.
   // v1.4.7: the small extra formulas first, each with its own small step cap.
-  const round1=[...entries.filter(e=>e.p.small),...entries.filter(e=>!e.p.small)];
+  // v1.4.10: the smallest ones first: they take a few hundred steps, so they are complete whatever happens later
+  const heavyOf=(e:(typeof entries)[number])=>Object.entries(e.h.counts).reduce((t,[el,n])=>t+(el==='H'?0:n??0),0);
+  const smallOnes=entries.filter(e=>e.p.small||v1410Active()&&!e.p.late&&heavyOf(e)<=P.smallFormulaMaxHeavy);if(v1410Active())smallOnes.sort((a,b)=>heavyOf(a)-heavyOf(b));
+  const round1=[...smallOnes,...entries.filter(e=>!smallOnes.includes(e)&&!e.p.late)];
   for(let i=0;i<round1.length&&!cancelled;i++){
    const e=round1[i],left=round1.length-i;
-   const poolLeft=Math.max(0,eBudget.maxStates-usedStates),timeLeft=Math.max(0,P.round1TimeFraction*eBudget.timeMs-round1Ms)/left;
+   const poolLeft=Math.max(0,eBudget.maxStates-usedStates),round1Left=Math.max(0,P.round1TimeFraction*eBudget.timeMs-round1Ms),timeLeft=v1410Active()&&e.p.small?Math.min(round1Left,Math.max(round1Left/left,P.v1410.smallMinShare*eBudget.timeMs)):round1Left/left;
    // v1.2.3 (stop 3, B2): a k = 1 formula may use v123.round1MaxStatesK1 (= 500 000) steps in round 1 (the PMA type needs about 340 000 steps; the cap is 150 000).
    const cap1=e.p.small?P.smallFormulaMaxStates:v123Round1CapK1Active()&&(e.h.symmetryMultiple??1)<=1&&P.round1MaxStatesPerFormula>=V12_CONFIG.v123.round1K1AppliesFrom?Math.max(P.round1MaxStatesPerFormula,V12_CONFIG.v123.round1MaxStatesK1):P.round1MaxStatesPerFormula;
    e.search=await call(e,1,poolLeft,timeLeft,cap1);
@@ -232,6 +236,20 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
     if(s2.termination==='CANCELLED')cancelled=true;
    }
   }
+  // v1.4.10: with the clock that is left, in the order of the composition list: the likely small formulas that hit their step cap once more, and the next names of the plan
+  if(v1410Active()){
+   const place=new Map(hyps.map((h,i)=>[h.id,i]));
+   const again=entries.filter(x=>x.p.late||x.p.top&&x.search?.enumeration?.runs[0]?.incompleteReasons.some(r=>r==='ROUND1_STEP_CAP'||r==='TIME_BUDGET')).sort((x,y)=>place.get(x.h.id)!-place.get(y.h.id)!);
+   for(const e of again){
+    const timeLeft=P.v1410.lateUntil*eBudget.timeMs-(performance.now()-started),poolLeft=eBudget.maxStates-usedStates;
+    if(cancelled||timeLeft<=0||poolLeft<=P.smallFormulaMaxStates){if(e.p.late)e.h.searchPlan={status:'NOT_SEARCHED',order:null,reason:'K_ROUND_ROBIN_FULL',reasonText:'剩餘時間或步數不夠搜尋這個分子式'};continue;}
+    const s=await call(e,1,poolLeft,Math.min(timeLeft,P.v1410.lateMaxShare*eBudget.timeMs),P.v1410.lateMaxStates);
+    usedStates+=s.visited;
+    if(s.termination==='CANCELLED')cancelled=true;
+    if(!e.search)e.search=s;
+    else if(s.smiles.length>=e.search.smiles.length)e.search=e.round2?mergeRounds(s,e.search):s;
+   }
+  }
   // v1.4.2 stop 36 (deferredSecondPassSchedule ROUND2): the deferred readings left by round 1, after the round-2 alkene readings, each an equal part of the clock left.
   const resumable=entries.filter(e=>e.search?.resumeDeferred);
   for(let j=0;j<resumable.length&&!cancelled;j++){
@@ -266,7 +284,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
    if(merged.enumeration?.used)merged.complete=merged.enumeration.complete&&merged.complete;
   }
   const r2=entries.filter(e=>e.round2).length;
-  merged.note=`組成假設導引搜尋（兩輪）：第 1 輪 ${entries.length} 個分子式（k 輪流；每個至多 ${P.round1MaxStatesPerFormula} 步）、第 2 輪 ${r2} 個分子式（烯基讀法）；${runs.map(r=>`${r.formula} ${r.visited} states／${r.termination}／${r.candidates} 個`).join('；')}。合計 ${merged.smiles.length} 個去重候選；${plan.notSearched.size} 個分子式未搜尋（原因見面板）。${plan.hiddenExchangeable?'IR 有寬 X–H 帶而 ¹H 表沒有寬峰：排序時不計「缺失可交換 H」的先驗扣分（只影響順序，不改分數）。':''}`;
+  merged.note=`組成假設導引搜尋（兩輪）：第 1 輪 ${entries.filter(e=>e.search).length} 個分子式（k 輪流；每個至多 ${P.round1MaxStatesPerFormula} 步）、第 2 輪 ${r2} 個分子式（烯基讀法）；${runs.map(r=>`${r.formula} ${r.visited} states／${r.termination}／${r.candidates} 個`).join('；')}。合計 ${merged.smiles.length} 個去重候選；${plan.notSearched.size} 個分子式未搜尋（原因見面板）。${plan.hiddenExchangeable?'IR 有寬 X–H 帶而 ¹H 表沒有寬峰：排序時不計「缺失可交換 H」的先驗扣分（只影響順序，不改分數）。':''}`;
   return {search:merged,runs,mode:'COMPOSITION_HYPOTHESES',note:merged.smiles.length?null:'所有分子式假設都沒有產生候選。'};
  };
  // v1.2.1 (useV121Planning): no formula, no mass → k round-robin choice of the formulas (A3), round 1 without fallback, round 2 for the best formula of each k (A4).

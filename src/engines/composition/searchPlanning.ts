@@ -1,4 +1,5 @@
 import {v148Active} from '../constraints/v148Gate';
+import {v1410Active} from '../constraints/v1410Gate';
 import {ringTemplateById, v147Active, withBaseRings} from '../constraints/v147Gate';
 import {v146Active} from '../constraints/v146Gate';
 import {buildAtomInventory} from '../constraints/atomInventory';
@@ -80,7 +81,7 @@ export function h1Feasibility(formula: string, evidence: V12Evidence): Feasibili
 }
 
 /** `small` (v1.4.7): one of the extra small formulas (V12_CONFIG.planning.smallFormulaNames). */
-export interface PlannedFormula {small?: boolean; hypothesis: CompositionHypothesis; order: number; feasibility: Feasibility; dbe: DbeParsimony}
+export interface PlannedFormula {/** v1.4.10: searched after round 2, with the clock that is left. */ late?: boolean; top?: boolean; small?: boolean; hypothesis: CompositionHypothesis; order: number; feasibility: Feasibility; dbe: DbeParsimony}
 /** The sort key "DBE parsimony": DBE of the formula, DBE the evidence needs (rings and C=C of the smallest feasible reading, +1 for a strong C=O) and the excess. */
 export interface DbeParsimony {dbe: number; needed: number | null; excess: number}
 export interface NotSearched {reason: NotSearchedReason; text: string}
@@ -306,19 +307,30 @@ export function planFormulaSearch(hypotheses: CompositionHypothesis[], oxygenFlo
     // With N evidence a C–O band may be a C–N band (aniline 1276, NMP 1299), so the O floor is only what a strong C=O asks for.
     const nitrogenEvidence = Boolean(evidence.nitrogenAllowed);
     const pool = hypotheses.filter(h => h.generatorSupported && !taken.has(h.id) && !demoted(h) && heavy(h) <= P.smallFormulaMaxHeavy)
-      .filter(h => { if (!oxygenFloor) return true; const [lo, hi] = oxygenWindow(oxygenFloor.floor, kOf(h)); return oOf(h) >= (nitrogenEvidence ? Math.min(lo, oxygenFloor.strongCarbonyl ? 1 : 0) : lo) && oOf(h) <= hi + P.smallFormulaExtraOxygen; })
+      .filter(h => { if (!oxygenFloor) return true; const [lo, hi] = oxygenWindow(oxygenFloor.floor, kOf(h)); return oOf(h) >= (nitrogenEvidence || v1410Active() ? Math.min(lo, oxygenFloor.strongCarbonyl ? 1 : 0) : lo) && oOf(h) <= hi + P.smallFormulaExtraOxygen; })
       .sort((a, b) => demoted(a) - demoted(b) || scoreOrder(a, b) || heavy(a) - heavy(b) || tail(a, b));
     // k takes turns, as in the names above: with a small unit the size of the molecule is the open question.
     const turns = [...new Set(pool.map(kOf))].sort((a, b) => a - b).map(k => pool.filter(h => kOf(h) === k)), queue: CompositionHypothesis[] = [];
-    while (turns.some(q => q.length)) for (const q of turns) { const h = q.shift(); if (h) queue.push(h); }
+    const top = new Set(v1410Active() ? hypotheses.slice(0, P.v1410.topHypotheses).map(h => h.id) : []);
+    queue.push(...pool.filter(h => top.has(h.id)));
+    while (turns.some(q => q.length)) for (const q of turns) { const h = q.shift(); if (h && !top.has(h.id)) queue.push(h); }
     for (const h of queue) {
-      if (small.length >= P.smallFormulaNames + newRings.length + azines.length) break;
+      if (small.length >= (v1410Active() ? P.v1410.smallNames : P.smallFormulaNames) + newRings.length + azines.length) break;
       const f = full(h);
       if (!f.feasible) { mark(h, 'H1_INFEASIBLE', `¹H 清單不可行：${f.reason}`); continue; }
-      small.push(planned(h, f, true));
+      small.push({...planned(h, f, true), ...(top.has(h.id) ? {top: true} : {})});
     }
   }
   for (const queues of [firstQueues, secondQueues]) for (const q of queues.values()) for (const p of q) mark(p.hypothesis, 'K_ROUND_ROBIN_FULL', `k 輪流名額已滿（第一輪最多搜尋 ${P.maxRound1Formulas} 個分子式）`);
+  if (v1410Active()) {
+    // the next names of the k round-robin; whatever the clock does not reach is reported as not run
+    const late: PlannedFormula[] = [], have = new Set([...chosen, ...small].map(p => p.hypothesis.id));
+    for (const queues of [firstQueues, secondQueues]) while (late.length < P.v1410.lateNames && [...queues.values()].some(q => q.length)) for (const k of ks) {
+      const next = late.length < P.v1410.lateNames ? queues.get(k)!.shift() : undefined;
+      if (next && !have.has(next.hypothesis.id)) late.push({...next, late: true});
+    }
+    small.push(...late);
+  }
   for (const p of small) { notSearched.delete(p.hypothesis.id); p.order = chosen.length + 1; chosen.push(p); }
   return {chosen, hiddenExchangeable: hidden, notSearched, feasibilityChecked: checked, feasibilityMs: ms};
 }

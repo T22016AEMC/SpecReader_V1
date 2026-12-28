@@ -3,6 +3,8 @@ import {v140AlkeneActive, v140Calibration2Active, v140CoverageActive, v140Oxygen
 import {annotateDiastereotopic} from './diastereotopicReading';
 import {V12_CONFIG} from '../constraints/v12Config';
 import {v148Active} from '../constraints/v148Gate';
+import {v1410Active} from '../constraints/v1410Gate';
+import {applyBetaH1} from './h1BetaRules';
 import {applySolventClasses} from './h1SolventRules';
 import {applyAdditiveH1} from './h1AdditiveRules';
 import {applyCoverageH1} from './h1CoverageRules';
@@ -3758,7 +3760,8 @@ export class NMRGraphPredictor extends BaseEnvironmentPredictor {
    const calibrated=cal2?applyCalibration2H1(covered,graph):covered;
    const third=round3?applyRound3H1(calibrated,graph):calibrated;
    // v1.4.2 stop 26: class shifts from measured nmrshiftdb2 CDCl3 spectra, gated per class by v140.oxygen / v140.calibration2 (+ round3 for the small carbocycles) (h1Nmrshiftdb2.ts)
-   return groups.oxygen||cal2?applyNmrshiftdb2H1(third,graph,{oxygen:groups.oxygen,calibration2:cal2,round3}):third;
+   const measured=groups.oxygen||cal2?applyNmrshiftdb2H1(third,graph,{oxygen:groups.oxygen,calibration2:cal2,round3}):third;
+   return v1410Active()&&cal2?applyBetaH1(measured,graph):measured;
  }
  static override predict13CFromStructureGraph(structure:ParsedChemicalStructure,options?:{solvent?:NMRSolvent;temperatureK?:number}){
    return enrichAtomicPrediction(super.predict13CFromStructureGraph(structure,options),structure.smiles??'','13C_NMR',options);
