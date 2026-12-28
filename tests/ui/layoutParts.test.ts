@@ -6,7 +6,7 @@ import {EvidenceCenter, ExplainBlock, StatusLine, type EvidenceCenterProps} from
 import {BulkUploadZone} from '../../src/components/BulkUploadZone';
 
 const noop = () => undefined;
-const base: EvidenceCenterProps = {variant: 'summary', formula: '', onFormula: noop, weight: '', onWeight: noop, notes: '', onNotes: noop, hasFormula: false, modalities: [], onReset: noop, resetActive: true};
+const base: EvidenceCenterProps = {variant: 'summary', formula: '', onFormula: noop, weight: '', onWeight: noop, polymer: false, onPolymer: noop, notes: '', onNotes: noop, hasFormula: false, modalities: [], onReset: noop, resetActive: true};
 const html = (props: Partial<EvidenceCenterProps>) => renderToStaticMarkup(React.createElement(EvidenceCenter, {...base, ...props}));
 const text = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 

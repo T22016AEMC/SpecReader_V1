@@ -345,6 +345,8 @@ export interface ExtraChemicalEvidenceInput {
   molecularFormula?: string;
   /** v1.4.7: molecular weight typed by the user (nominal, monoisotopic or average), optional. Ignored when a formula is typed. */
   molecularWeight?: number;
+  /** v1.4.9: the user ticked 「這是聚合物」: repeat units are compared instead of whole molecules (engines/polymer). */
+  isPolymer?: boolean;
   chemicalNotes?: string;
   msmsSpectrum?: ExperimentalSpectrumData;
   tofSimsSpectrum?: ExperimentalSpectrumData;

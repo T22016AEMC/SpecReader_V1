@@ -2,6 +2,8 @@ import React from 'react';
 import {AlertTriangle, ArrowLeft} from 'lucide-react';
 import {CompactCandidateRow, ConclusionCard, type CandidateView} from './ConclusionCard';
 import type {TopWarning} from './conclusion';
+import type {PolymerResult} from '../engines/polymer/polymerAnalysis';
+import {PolymerResultView} from './PolymerResultView';
 
 /**
  * 「預測結構」 tab (v1.2.2 P4, DESIGN_REPORT B1.3). From top to bottom:
@@ -25,6 +27,8 @@ export interface PredictionTabProps {
   search: {code: string | undefined; sentence: string; fullText: string; compositionSource: string};
   constraintItems: {label: string; value: string}[];
   deNovo: React.ReactNode;
+  /** v1.4.9: the repeat units, when the user ticked 「這是聚合物」; it takes the place of everything about whole molecules. */
+  polymer?: PolymerResult;
 }
 
 export function PredictionTab(p: PredictionTabProps) {
@@ -51,7 +55,8 @@ export function PredictionTab(p: PredictionTabProps) {
 
       {!p.hasResult && !p.busy && <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">尚未分析。按上方「開始分析」後，這裡會列出候選結構。</p>}
 
-      {p.hasResult && (
+      {p.hasResult && p.polymer && <PolymerResultView result={p.polymer} />}
+      {p.hasResult && !p.polymer && (
         <>
           <section className="space-y-2" data-testid="conclusion-block">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

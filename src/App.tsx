@@ -218,6 +218,8 @@ export default function App() {
     useState<string>("");
   // v1.4.7：分子量（選填）；已填分子式時不使用
   const [molecularWeightInput, setMolecularWeightInput] = useState<string>("");
+  // v1.4.9：這是聚合物（勾選後比對重複單元）
+  const [isPolymerInput, setIsPolymerInput] = useState(false);
   const [chemicalNotesInput, setChemicalNotesInput] = useState<string>("");
   const [msmsPrecursorMz, setMsmsPrecursorMz] = useState<string>("");
 
@@ -623,6 +625,7 @@ export default function App() {
     return {
       molecularFormula: molecularFormulaInput.trim() || undefined,
       ...(molecularFormulaInput.trim() ? {} : { molecularWeight: parseMolecularWeight(molecularWeightInput).value }),
+      ...(isPolymerInput ? { isPolymer: true } : {}),
       chemicalNotes: chemicalNotesInput.trim() || undefined,
       msmsSpectrum: msmsSpec
         ? {
@@ -663,6 +666,7 @@ export default function App() {
   }, [
     molecularFormulaInput,
     molecularWeightInput,
+    isPolymerInput,
     chemicalNotesInput,
     auxSpectraMap,
     msmsPrecursorMz,
@@ -909,6 +913,7 @@ export default function App() {
       analysisIrPeaks: analysisPeakCounts(traceObservations, "IR"),
       experiments: completedAnalysis.result.runtime?.experiments,
       userWeight: bundle.userMolecularWeight,
+      polymer: completedAnalysis.result.polymer,
       inputRepair: completedAnalysis.result.inputRepair?.text,
       irCalibrationText: ir ? `${calibrationStatus(ir).label}（${calibrationStatus(ir).detail}）` : undefined,
       hiddenIrGroups: irFilterResult.hiddenCount,
@@ -1031,6 +1036,7 @@ export default function App() {
     setAuxSpectraMap({});
     setMolecularFormulaInput("");
     setMolecularWeightInput("");
+    setIsPolymerInput(false);
     setChemicalNotesInput("");
     setMsmsPrecursorMz("");
     setSelectedCandidateId(undefined);
@@ -2117,7 +2123,7 @@ export default function App() {
                 active={resultTab}
                 onChange={setResultTab}
                 badges={{
-                  candidates: completedAnalysis ? rankedCandidates.length : undefined,
+                  candidates: completedAnalysis ? (completedAnalysis.result.polymer ? completedAnalysis.result.polymer.candidates.length : rankedCandidates.length) : undefined,
                   predWarn: topWarning !== null,
                   inputWarn: dataCheck.warnCount,
                 }}
@@ -2145,6 +2151,8 @@ export default function App() {
                 onFormula={setMolecularFormulaInput}
                 weight={molecularWeightInput}
                 onWeight={setMolecularWeightInput}
+                polymer={isPolymerInput}
+                onPolymer={setIsPolymerInput}
                 notes={chemicalNotesInput}
                 onNotes={setChemicalNotesInput}
                 hasFormula={activeEvidenceSummary.hasFormula}
@@ -2309,6 +2317,8 @@ export default function App() {
                       onFormula={setMolecularFormulaInput}
                       weight={molecularWeightInput}
                       onWeight={setMolecularWeightInput}
+                      polymer={isPolymerInput}
+                      onPolymer={setIsPolymerInput}
                       notes={chemicalNotesInput}
                       onNotes={setChemicalNotesInput}
                       hasFormula={activeEvidenceSummary.hasFormula}
@@ -3496,10 +3506,12 @@ export default function App() {
                     search={searchInfo}
                     constraintItems={constraintItems}
                     deNovo={deNovoNode}
+                    polymer={completedAnalysis?.result.polymer}
                   />),
                   formula: (<>
                     {!completedAnalysis && <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">尚未分析。分析後，這裡會列出分子式假設與搜尋計畫。</p>}
-                    {completedAnalysis&&<CompositionPanel result={completedAnalysis.result} stale={analysisStale} unsearchedRowLimit={4}/>}
+                    {completedAnalysis?.result.polymer && <p data-testid="formula-polymer-note" className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">聚合物模式不推分子式，改為比對重複單元；結果在「預測結構」。</p>}
+                    {completedAnalysis&&!completedAnalysis.result.polymer&&<CompositionPanel result={completedAnalysis.result} stale={analysisStale} unsearchedRowLimit={4}/>}
                   </>),
                   input: (<InputSummaryTab
                     rows={inputSummaryRows}
@@ -3512,8 +3524,8 @@ export default function App() {
                     summaryText={diagnosticSummaryText}
                     fullFormulaTableText={fullFormulaTableText}
                     onOpenExport={() => setIsExportModalOpen(true)}
-                    markdownReport={() => buildMarkdownReport(orchestrationState, null)}
-                    onDownloadJson={() => downloadEvidenceJson(orchestrationState)}
+                    markdownReport={() => buildMarkdownReport(orchestrationState, null, completedAnalysis?.result.polymer)}
+                    onDownloadJson={() => downloadEvidenceJson(orchestrationState, completedAnalysis?.result.polymer)}
                     matrix={validationMatrix}
                     evidence={spectrumEvidenceList}
                     consensusNotes={modeAReport.crossModalConsistencyNotes}
@@ -3657,6 +3669,7 @@ export default function App() {
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
         orchestrationState={orchestrationState}
+        polymer={completedAnalysis?.result.polymer}
       />
     </div>
   );

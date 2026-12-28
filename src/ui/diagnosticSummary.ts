@@ -66,6 +66,8 @@ export interface DiagnosticInput {
   composition: CompositionSourcesLike | null | undefined;
   observations: readonly ObservationLike[];
   topCandidates: TopCandidateLike[];
+  /** v1.4.9 (optional): the result of the polymer mode; it takes the place of the candidate list. */
+  polymer?: {candidates: {smiles: string; name: string; formula: string; score: number; h1Score: number | null; irScore: number | null; h1Lines: string[]; conflicts: string[]}[]; compared: number; notes: string[]; refusal: string | null};
 }
 
 const NOT_SEARCHED_PREFIX = '未搜尋（';
@@ -111,6 +113,11 @@ export function nitrogenEvidenceLine(c: CompositionSourcesLike | null | undefine
   return `氮證據來源：無 N 專屬證據（${n.note.replace(/^無 N 專屬證據：/, '') || '模糊的 O／N 訊號歸 O'}）`;
 }
 
+function polymerLines(p: NonNullable<DiagnosticInput['polymer']>): string[] {
+  return [`- 聚合物模式：比對了 ${p.compared} 種重複單元`, ...p.notes.map(n => `- ${n}`), ...(p.refusal ? [`- ${p.refusal}`] : []),
+    ...p.candidates.slice(0, 5).flatMap((c, i) => [`- #${i + 1} ${c.name}｜${c.formula}｜相容度 ${c.score}/100（¹H ${c.h1Score ?? '—'}、IR ${c.irScore ?? '—'}）｜${c.smiles}`, ...(i < 2 ? [...c.h1Lines, ...c.conflicts].map(l => `  · ${l}`) : [])])];
+}
+
 function h1Lines(input: DiagnosticInput, cap: number): string[] {
   const signals = input.panel?.inventory?.formulas[0]?.signals ?? [];
   const reading = (p: H1PeakLike): string => {
@@ -145,6 +152,7 @@ function build(input: DiagnosticInput, caps: Caps): string[] {
     ...input.dataCheck.items.map(i => `- ${i.text}${i.detail ? `｜${i.detail}` : ''}`),
     ...(input.dataCheck.unprovidedText ? [`- ${input.dataCheck.unprovidedText}`] : []),
     ...(input.inputRepair ? [`- ${input.inputRepair}`] : []),
+    ...(input.polymer ? ['- 使用者勾選：這是聚合物（比對重複單元，不推分子式）'] : []),
     ...(input.userWeight ? [`- 使用者填的分子量：${input.userWeight}`] : []),
     ...(input.dataCheck.staleText ? [`- ${input.dataCheck.staleText}`] : []),
   ]);
@@ -177,7 +185,8 @@ function build(input: DiagnosticInput, caps: Caps): string[] {
     `- S：${input.composition?.v121 ? (input.composition.v121.sulfurConsidered ? '已考慮' : '未考慮（沒有 S 專屬證據）') : '此分析沒有 S 判斷'}`,
     ...(input.panel ? [`- 窮舉：${input.panel.enumerationLabel}`] : []),
   ]);
-  section(SUMMARY_SECTION_TITLES[5], input.topCandidates.slice(0, 5).map(c => `- #${c.rank} ${c.formula}｜相容度 ${fmtScoreOf100(c.score)}｜${c.smiles}`));
+  if (input.polymer) section(SUMMARY_SECTION_TITLES[5], polymerLines(input.polymer));
+  else section(SUMMARY_SECTION_TITLES[5], input.topCandidates.slice(0, 5).map(c => `- #${c.rank} ${c.formula}｜相容度 ${fmtScoreOf100(c.score)}｜${c.smiles}`));
   const ex = input.panel?.constraints?.exclusions ?? [];
   section(SUMMARY_SECTION_TITLES[6], [...ex.slice(0, caps.exclusions).map(x => `- ${x}`), ...(ex.length > caps.exclusions ? [`- …另有 ${ex.length - caps.exclusions} 條未列出`] : [])]);
   return out;
