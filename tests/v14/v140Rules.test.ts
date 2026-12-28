@@ -11,6 +11,8 @@ import type {H1Signal} from '../../src/engines/constraints/atomInventory';
 // v1.4.0 stop 2, task 3: the 1H additive rules (flag useV140H1). Every expected value below is the SUM OF ROWS OF THE AMBIT-HNMR KNOWLEDGE BASE (third_party/ambit-hnmr), written out by hand in the test,
 // not a number taken from a sample or a rank.
 const was = {h1: V12_CONFIG.useV140H1};
+// v1.4.10: this file pins the v1.4.0 readings and shifts; the later rules are off here. No expected value changed.
+V12_CONFIG.useV1410 = false;
 beforeAll(async () => { await initializeRDKit(); }, 60000);
 afterAll(() => { V12_CONFIG.useV140H1 = was.h1; });
 // v1.4.2 stop 26: this file pins a state BEFORE the stop-26 nmrshiftdb2 class shifts (no flag of their own; they sit under v140.oxygen / v140.calibration2), so they are switched off here.

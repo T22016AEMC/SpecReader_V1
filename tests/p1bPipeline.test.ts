@@ -21,7 +21,7 @@ describe('flow (i): diphenylpropane-shaped 1H + IR with the user formula C15H16'
   // v1.2.0 (known limitation): with the 1H constraints on, the aromatic-template readings finish but the readings that contain a vinyl (alkene CH)
   // reading do not finish in the 15 s budget, so the run is INCOMPLETE with VINYL_READINGS_BUDGET; the target is still among the final candidates.
   it('the structure is among the final candidates, the run is INCOMPLETE only because of the vinyl readings, and the old 48-candidate cap no longer applies', async () => {
-    const r = await executeSixStepAnalysis({spectra: {'1H_NMR': h1Diphenylpropane(), IR: irAromatic()}, extraInput: {molecularFormula: 'C15H16'}}, {});
+    const r = await executeSixStepAnalysis({spectra: {'1H_NMR': h1Diphenylpropane(), IR: irAromatic()}, extraInput: {molecularFormula: 'C15H16'}}, {timeMs: 100_000, maxStates: 3_000_000}); // v1.4.10: a step budget instead of the 15 s clock (the count depended on the speed of the machine)
     const search = r.solvedConstraintSpace.searchResult!;
     const en = search.enumeration!;
     expect(en.used).toBe(true);

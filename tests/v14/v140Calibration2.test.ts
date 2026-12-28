@@ -33,6 +33,8 @@ afterAll(() => { const c = V12_CONFIG as unknown as Record<string, unknown>; c.u
 // v1.4.2 stop 26: this file pins a state BEFORE the stop-26 nmrshiftdb2 class shifts (no flag of their own; they sit under v140.oxygen / v140.calibration2), so they are switched off here.
 // The combined state is pinned in tests/v14/v142Nmrshiftdb2.test.ts and the flag-on snapshots. No expected value of this file was changed.
 const restoreS26 = s26RulesOff(); afterAll(() => restoreS26());
+// v1.4.10: the same for the later substituent rules (h1BetaRules.ts), which are off here. No expected value of this file was changed.
+V12_CONFIG.useV1410 = false;
 
 const graphOf = (canonical: string) => StructureParserAdapter.parseSmilesGraph(canonical).graph as ParsedSmilesGraph;
 const notes: string[] = [];

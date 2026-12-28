@@ -1,5 +1,6 @@
 import {activeRingTemplates, v147Active} from './v147Gate';
 import {v146Active} from './v146Gate';
+import {v1410Active} from './v1410Gate';
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
 import {classifySignal, NO_IR, type H1Signal, type IrAldehydeContext} from './shiftClasses';
@@ -234,7 +235,37 @@ const isRelaxed = (s: H1Signal): boolean =>
  */
 export function buildAtomInventory(input: AtomInventoryInput): AtomInventoryResult {
   const withVinyl = buildWithVinylPairs(input);
-  return v145DiastereotopicActive() ? addDiastereotopicReadings(input, withVinyl.result, withVinyl.used) : withVinyl.result;
+  const all = v145DiastereotopicActive() ? addDiastereotopicReadings(input, withVinyl.result, withVinyl.used) : withVinyl.result;
+  return v1410Active() ? addMixedReadings(input, all) : all;
+}
+
+/**
+ * v1.4.10 (V12_CONFIG.mixedSignals): one aliphatic multiplet that holds two kinds of H (the OCH2 and the CH–O of ethyl lactate lie together at 4.25, 3H). Every signal was read as n atoms of ONE kind, so such a molecule could not be built even with its formula typed.
+ * The signal is split into two parts (whole units of the integral ratio) at the same shift and the inventory is built again; the readings are appended after all others (ids "mx:…", note MIXED_SIGNAL).
+ */
+function addMixedReadings(input: AtomInventoryInput, base: AtomInventoryResult): AtomInventoryResult {
+  const M = V12_CONFIG.mixedSignals, sig = input.signals.filter(s => !s.optional);
+  const heavy = Object.entries(input.formula).reduce((t, [el, n]) => t + (el === 'H' ? 0 : n), 0);
+  if (heavy > M.maxHeavy || !sig.length || sig.some(s => !(s.relativeIntegral !== null && s.relativeIntegral > 0))) return base;
+  const ratio = simplestIntegerRatio(sig.map(s => s.relativeIntegral!));
+  if (!ratio) return base;
+  const mixed = sig.map((s, i) => ({s, r: ratio[i]})).filter(({s, r}) => r >= 3 && r <= M.maxUnits && !s.broad && !s.exchangeable && !s.dt && s.multiplicity !== null && M.multiplicities.includes(s.multiplicity) && s.shiftPpm >= M.windowPpm[0] && s.shiftPpm <= M.windowPpm[1]).slice(0, M.maxSignals);
+  const extra: InventoryAlternative[] = [];
+  for (const {s, r} of mixed) for (let small = 1; small <= r / 2 && extra.length < M.extraAlternativesMax; small++) {
+    const unit = s.relativeIntegral! / r;
+    const signals = input.signals.flatMap(x => (x === s ? [{...x, relativeIntegral: unit * (r - small)}, {...x, relativeIntegral: unit * small}] : [x]));
+    const alt = buildAtomInventoryCore({...input, signals});
+    if (alt.status !== 'BUILT') continue;
+    // two parts with the same H per atom are the old reading of the signal as one group
+    for (const a of alt.alternatives) {
+      const parts = a.groups.filter(g => g.observationId === s.observationId);
+      if (parts.length === 2 && parts[0].hPerAtom === parts[1].hPerAtom) continue;
+      extra.push({...a, id: `mx:${s.observationId}:${small}:${a.id}`, notes: [...a.notes, `MIXED_SIGNAL：${s.observationId} 讀成兩種氫重疊（${parts.map(g => `${g.atomCount} 個 CH${g.hPerAtom > 1 ? g.hPerAtom : ''}`).join('＋')}）`]});
+    }
+  }
+  if (!extra.length) return base;
+  const kept = extra.slice(0, M.extraAlternativesMax);
+  return {...base, status: 'BUILT', reason: null, alternatives: [...base.alternatives, ...kept]};
 }
 
 /** The v1.4.0 reading of the paragraph above; `used` = the observation ids merged into a =CH2 pair (the v1.4.5 pairing leaves them alone). */

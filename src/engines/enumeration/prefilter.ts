@@ -2,6 +2,8 @@ import {StructureParserAdapter} from '../chemistryEngine';
 import {oddityOf} from '../scientificEngines/oddityPrior';
 import {V12_CONFIG} from '../constraints/v12Config';
 import {v147Active} from '../constraints/v147Gate';
+import {v1410Active} from '../constraints/v1410Gate';
+import {matchesSMARTS} from '../scientificEngines/rdkitAdapter';
 import {plausibilityViolations, type PlausibilityEvidence} from '../scientificEngines/structurePlausibility';
 import {ENUMERATION_CONFIG as CFG} from './enumerationConfig';
 import type {EnumerationDiagnostics} from './types';
@@ -51,6 +53,8 @@ export function capScored(smiles: string[], observed: {h1: number | null | undef
   const passing: {s: string; gap: number; i: number}[] = [], failing: string[] = [];
   smiles.forEach((s, i) => {
     const t = h1 === null && c13 === null ? null : topologyClasses(s);
+    // v1.4.10: CON(CH3)2 gives two N–CH3 signals (slow C–N rotation), the graph counts one class
+    if (t && v1410Active() && matchesSMARTS(s, '[NX3]([CH3])([CH3])[CX3]=[OX1]')) t.hClasses++;
     const countsOk = !t || ((h1 === null || !P.requireH1Classes || t.hClasses >= h1) && (c13 === null || !P.requireC13Classes || t.cClasses >= c13));
     // Linkages the plausibility gate would reject anyway are ranked last (they stay in the list; the gate records them if scored).
     const ok = countsOk && (!P.plausibleFirst || !plausibility || plausibilityViolations(s, plausibility).length === 0);

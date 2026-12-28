@@ -1,3 +1,4 @@
+import {v1410Active} from '../constraints/v1410Gate';
 import {canonicalizeMolecule, compileLeafQueries, rdkitStatus, type LeafQueries} from '../scientificEngines/rdkitAdapter';
 import {plausibilityViolations} from '../scientificEngines/structurePlausibility';
 import {ENUMERATION_CONFIG as CFG, type StrainProfile, type StrainProfileId} from './enumerationConfig';
@@ -68,6 +69,8 @@ export async function enumerateStructures(req: EnumerationRequest): Promise<Enum
     if (b.problem.leafChecks) reportLeafCost = true;
   });
   const runnable = prebuilt.map(b => b.ok);
+  // v1.4.10: a set that used up its share can go on with what the others left (the searcher keeps its place).
+  const resumable: ((share: number) => Promise<void>)[] = [];
   for (let si = 0; si < alternatives.length; si++) {
     const set = alternatives[si];
     const outcome: SetOutcome = {id: set.id, complete: null, error: null, visited: 0, leaves: 0, newCandidates: 0, incompleteReasons: []};
@@ -81,9 +84,9 @@ export async function enumerateStructures(req: EnumerationRequest): Promise<Enum
     }
     const problem: Problem = built.problem;
     const leftSets = runnable.slice(si).filter(Boolean).length;
-    const setDeadline = now() + Math.max(0, timeMs - (now() - started)) / leftSets;
-    const setStateEnd = visited + Math.max(0, Math.floor((maxStates - visited) / leftSets));
-    const setCandidateEnd = found.size + Math.max(1, Math.floor((maxCandidates - found.size) / leftSets));
+    let setDeadline = now() + Math.max(0, timeMs - (now() - started)) / leftSets;
+    let setStateEnd = visited + Math.max(0, Math.floor((maxStates - visited) / leftSets));
+    let setCandidateEnd = found.size + Math.max(1, Math.floor((maxCandidates - found.size) / leftSets));
     let stopReason: IncompleteReason | null = null;
     const queries = queriesOf.get(si) ?? null;
     const lookup = (smiles: string): 'known' | 'seenRejected' | 'new' => (found.has(smiles) ? 'known' : rejectedSeen.has(smiles) ? 'seenRejected' : 'new');
@@ -128,7 +131,7 @@ export async function enumerateStructures(req: EnumerationRequest): Promise<Enum
     });
     let status: 'DONE' | 'PAUSED' | 'STOPPED' = 'PAUSED';
     if (searcher.rootRejection) status = 'DONE';
-    while (status === 'PAUSED') {
+    const advance = async () => { while (status === 'PAUSED') {
       if (budget.shouldCancel?.()) { stopReason = 'CANCELLED'; break; }
       const t = now();
       if (t - started >= timeMs || t >= setDeadline) { stopReason = 'TIME_BUDGET'; break; }
@@ -140,18 +143,39 @@ export async function enumerateStructures(req: EnumerationRequest): Promise<Enum
       const t2 = now();
       if (budget.onProgress && t2 - lastProgress >= CFG.progressEveryMs) { lastProgress = t2; budget.onProgress({visited, candidates: found.size, elapsedMs: t2 - started, alternativeSetId: set.id}); }
       if (t2 - lastYield >= CFG.yieldEveryMs) { await yieldToEventLoop(); lastYield = now(); }
-    }
-    if (status === 'STOPPED' && !stopReason) stopReason = 'CANDIDATE_LIMIT';
+    } };
+    await advance();
+    // both are changed inside advance(), which the type checker does not see
+    const statusNow = () => status as 'DONE' | 'PAUSED' | 'STOPPED', stopNow = () => stopReason as IncompleteReason | null;
+    if (statusNow() === 'STOPPED' && !stopNow()) stopReason = 'CANDIDATE_LIMIT';
     leaves += searcher.leaves;
     outcome.visited = searcher.visited; outcome.leaves = searcher.leaves;
-    if (stopReason) {
-      outcome.complete = false; outcome.incompleteReasons.push(stopReason); reasons.add(stopReason);
+    const ended = stopNow();
+    if (ended) {
+      outcome.complete = false; outcome.incompleteReasons.push(ended); reasons.add(ended);
       // Only a global limit (or cancel / candidate cap) ends the whole request; a set that used up its own share lets the others run.
       const globalSpent = now() - started >= timeMs || maxStates - visited <= 0;
-      if (stopReason === 'CANCELLED' || globalSpent || (stopReason === 'CANDIDATE_LIMIT' && found.size >= maxCandidates)) stopAll = true;
+      if (ended === 'CANCELLED' || globalSpent || (ended === 'CANDIDATE_LIMIT' && found.size >= maxCandidates)) stopAll = true;
+      else if (v1410Active() && (ended === 'STATE_BUDGET' || ended === 'TIME_BUDGET')) resumable.push(async leftOver => {
+        const leavesBefore = searcher.leaves;
+        stopReason = null;
+        setDeadline = now() + Math.max(0, timeMs - (now() - started)) / leftOver;
+        setStateEnd = visited + Math.max(0, Math.floor((maxStates - visited) / leftOver));
+        setCandidateEnd = found.size + Math.max(1, Math.floor((maxCandidates - found.size) / leftOver));
+        await advance();
+        if (statusNow() === 'STOPPED' && !stopNow()) stopReason = 'CANDIDATE_LIMIT';
+        leaves += searcher.leaves - leavesBefore;
+        outcome.visited = searcher.visited; outcome.leaves = searcher.leaves;
+        const again = stopNow();
+        outcome.incompleteReasons = again ? [again] : [];
+        outcome.complete = !again;
+        if (again === 'CANCELLED') stopAll = true;
+      });
     }
     else outcome.complete = true;
   }
+  for (let i = 0; i < resumable.length && !stopAll && now() - started < timeMs && visited < maxStates; i++) await resumable[i](resumable.length - i);
+  if (resumable.length) { for (const x of ['STATE_BUDGET', 'TIME_BUDGET', 'CANDIDATE_LIMIT', 'CANCELLED'] as const) if (!result.sets.some(o => o.incompleteReasons.includes(x))) reasons.delete(x); for (const o of result.sets) for (const x of o.incompleteReasons) reasons.add(x); }
   for (const q of queriesOf.values()) q.delete();
   if (reportLeafCost) result.stats.leafCost = leafCost;
   result.stats.visited = visited; result.stats.leaves = leaves;

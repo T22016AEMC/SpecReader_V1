@@ -4,6 +4,9 @@ import {irBandMatch, irCandidateBands} from '../../src/engines/scientificEngines
 import {REAL_STRUCTURE_PANEL} from '../fixtures/v140/realStructurePanel';
 import {irProbe, setV141} from '../helpers/v141Probe';
 import type {SpectralPeak} from '../../src/types/spectrum';
+import {V12_CONFIG as PINNED_CONFIG} from '../../src/engines/constraints/v12Config';
+// v1.4.10: this file pins v1.4.0 / v1.4.1 numbers; the later IR weights and bands are off here. No expected value changed.
+PINNED_CONFIG.useV1410 = false;
 
 // v1.4.1 stop 18 (3): ir.alkylBend. CH2 scissoring / CH3 asymmetric bend (1430-1485) and the CH3 symmetric ("umbrella") bend (1355-1395, only for a CH3 on a carbon). No isopropyl / gem-dimethyl / tBu splitting (postponed).
 // Ranges textbook-style, UNCALIBRATED; +-10 is engineering judgement. Probes are hand-written textbook positions, not measured spectra.
