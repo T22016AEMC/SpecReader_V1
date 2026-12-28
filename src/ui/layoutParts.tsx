@@ -51,6 +51,9 @@ export interface EvidenceCenterProps {
   /** v1.4.7: text of the optional 「分子量」 box. */
   weight: string;
   onWeight: (v: string) => void;
+  /** v1.4.9: the 「這是聚合物」 box. */
+  polymer: boolean;
+  onPolymer: (v: boolean) => void;
   notes: string;
   onNotes: (v: string) => void;
   hasFormula: boolean;
@@ -113,6 +116,13 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
       {weightProblem && <p id={weightProblemId} data-testid="weight-problem" className="mt-1 text-xs text-amber-200">{weightProblem}</p>}
     </div>
   );
+  const polymerInput = (
+    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-200" title="勾選後，程式比對聚合物的重複單元，不找整個分子；分子式與分子量不使用。">
+      <input type="checkbox" checked={p.polymer} onChange={e => p.onPolymer(e.target.checked)} className="h-3.5 w-3.5 shrink-0 accent-cyan-600" />
+      <span className="shrink-0">這是聚合物</span>
+      {p.polymer && <span className="font-normal text-slate-400">改找重複單元，不用分子式</span>}
+    </label>
+  );
   const notesInput = (
     <input
       type="text"
@@ -148,10 +158,12 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
         </h3>
         {formulaInput}
         {weightInput}
+        {polymerInput}
         {notesInput}
         <p className="font-mono text-xs text-slate-300">
           <span className="text-cyan-300">{p.hasFormula ? `✓ 分子式 ${p.formula.trim()}` : '○ 分子式未提供'}</span>
           {weightText !== '未提供' && <span className="text-cyan-300"><span className="mx-1.5 text-slate-600">·</span>分子量 {weightText}</span>}
+          {p.polymer && <span className="text-cyan-300"><span className="mx-1.5 text-slate-600">·</span>聚合物</span>}
           <span className="mx-1.5 text-slate-600">·</span>
           <span className="text-emerald-300">光譜：{spectra}</span>
         </p>
@@ -169,6 +181,7 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
           <span className="mx-1.5 text-slate-600">｜</span>
           <span className="text-cyan-300">分子量：{weightText}</span>
           <span className="mx-1.5 text-slate-600">｜</span>
+          {p.polymer && <><span className="text-cyan-300">聚合物</span><span className="mx-1.5 text-slate-600">｜</span></>}
           <span>備註：{notesText || '無'}</span>
           <span className="mx-1.5 text-slate-600">｜</span>
           <span className="text-emerald-300">光譜：{spectra}</span>
@@ -188,10 +201,11 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
         id={editorId}
         data-testid="evidence-editor"
         data-open={editing ? 'true' : 'false'}
-        className={editing ? 'mt-2 grid gap-2 sm:grid-cols-[minmax(0,18rem)_minmax(0,16rem)_minmax(0,1fr)_auto] sm:items-center' : 'sr-only focus-within:not-sr-only focus-within:mt-2 focus-within:grid focus-within:gap-2 sm:focus-within:grid-cols-[minmax(0,18rem)_minmax(0,16rem)_minmax(0,1fr)_auto] sm:focus-within:items-center'}
+        className={editing ? 'mt-2 grid gap-2 sm:grid-cols-[minmax(0,16rem)_minmax(0,15rem)_auto_minmax(0,1fr)_auto] sm:items-center' : 'sr-only focus-within:not-sr-only focus-within:mt-2 focus-within:grid focus-within:gap-2 sm:focus-within:grid-cols-[minmax(0,16rem)_minmax(0,15rem)_auto_minmax(0,1fr)_auto] sm:focus-within:items-center'}
       >
         {formulaInput}
         {weightInput}
+        {polymerInput}
         {notesInput}
         {resetButton}
       </div>

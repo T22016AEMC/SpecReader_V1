@@ -8,6 +8,7 @@ import {buildPlausibilityEvidence} from '../scientificEngines/structurePlausibil
 import {V12_CONFIG} from '../constraints/v12Config';
 import {irCalibrationTrusted,irRangeCovered} from '../scientificEngines/irSignalProcessing';
 import {sourceSpectra} from '../scientificEngines/evidenceLedger';
+import {analysePolymer} from '../polymer/polymerAnalysis';
 import {acceptRepair,needsRepair,repairText,repairVariants} from './inputRepair';
 import type {AnalysisInput,ModeAResult} from '../analysisSession';
 import type {AnalysisProgress,ReasoningPlan} from './types';
@@ -18,6 +19,7 @@ export function planningSearchHints(plan:ReasoningPlan,base:ReturnType<typeof gr
 }
 /** v1.4.7: the analysis, and when it finds nothing sensible for a typed formula or weight, the same analysis with one number of the 1H table changed (see inputRepair.ts). */
 export async function executeSixStepAnalysis(input:AnalysisInput,options:{shouldCancel?:()=>boolean;onProgress?:(p:AnalysisProgress)=>void;timeMs?:number;maxStates?:number}={}):Promise<ModeAResult>{
+ if(input.extraInput.isPolymer)return analysePolymerInput(input,options);
  const first=await analyseOnce(input,options);
  if(!needsRepair(input,first))return first;
  const started=performance.now(),R=V12_CONFIG.inputRepair;
@@ -30,6 +32,19 @@ export async function executeSixStepAnalysis(input:AnalysisInput,options:{should
   if(acceptRepair(first,r)&&(best===first||topScore(r)>topScore(best))){best=r;text=v.text;}
  }
  return best===first?first:{...best,inputSpectra:input.spectra,inputRepair:{text:repairText(text),tried}};
+}
+/** v1.4.9: the polymer mode. The functional groups are read as always; no molecular formula is inferred and no whole molecule is searched, the repeat units are compared instead. */
+async function analysePolymerInput(input:AnalysisInput,options:{shouldCancel?:()=>boolean;onProgress?:(p:AnalysisProgress)=>void}):Promise<ModeAResult>{
+ options.onProgress?.({step:1,stage:'讀取使用者觀測與實驗條件'});await new Promise<void>(r=>setTimeout(r,0));
+ const extraInput={...input.extraInput,molecularFormula:undefined,userSuppliedFormula:undefined,molecularWeight:undefined};
+ const prepared=WorkbenchOrchestrator.prepareModeAEvidence(input.spectra,extraInput),plan=createReasoningPlan(prepared.bundle);
+ options.onProgress?.({step:4,stage:'聚合物模式：比對重複單元'});await new Promise<void>(r=>setTimeout(r,0));
+ const polymer=await analysePolymer(input.spectra as Parameters<typeof analysePolymer>[0],{shouldCancel:options.shouldCancel,yieldNow:()=>new Promise<void>(r=>setTimeout(r,0))});
+ const cancelled=Boolean(options.shouldCancel?.());
+ const searchResult={smiles:[],status:'BOUNDED' as const,visited:0,note:'聚合物模式：不搜尋整個分子',termination:cancelled?'CANCELLED' as const:'GRAMMAR_EXHAUSTED' as const,complete:true,partialHypotheses:[],rejectedByComposition:0,derivations:{},formulaSources:{},elapsedMs:0,frontierPeak:0};
+ const result=WorkbenchOrchestrator.runModeAPipeline(input.spectra,extraInput,{prepared,plan,searchResult});
+ options.onProgress?.({step:6,stage:'整理重複單元候選',candidateCount:polymer.candidates.length});
+ return {...result,polymer,inputSpectra:input.spectra};
 }
 const topScore=(r:ModeAResult)=>r.rankedCandidates[0]?.scoreBreakdown.totalScore??0;
 async function analyseOnce(input:AnalysisInput,options:{shouldCancel?:()=>boolean;onProgress?:(p:AnalysisProgress)=>void;timeMs?:number;maxStates?:number}={}):Promise<ModeAResult>{

@@ -10,14 +10,17 @@ import {
   X,
 } from "lucide-react";
 import { WorkbenchOrchestrationState } from "../engines/workbenchOrchestrator";
+import type { PolymerResult } from "../engines/polymer/polymerAnalysis";
 
 interface ReportExportModalProps {
   isOpen: boolean;
   onClose: () => void;
   orchestrationState: WorkbenchOrchestrationState;
+  /** v1.4.9: the repeat units, when the user ticked 「這是聚合物」. */
+  polymer?: PolymerResult;
 }
 
-export function buildMarkdownReport(orchestrationState: WorkbenchOrchestrationState, aiCommentary: string | null): string {
+export function buildMarkdownReport(orchestrationState: WorkbenchOrchestrationState, aiCommentary: string | null, polymer?: PolymerResult): string {
   const { modeAReport, rankedCandidates, validationMatrix } = orchestrationState;
   const topCandidate = rankedCandidates[0];
   const lines: string[] = [
@@ -30,6 +33,15 @@ export function buildMarkdownReport(orchestrationState: WorkbenchOrchestrationSt
       ? `- **化合物名稱**：${topCandidate.name} (${topCandidate.iupacName})\n- **分子式**：${topCandidate.molecularFormula} (IHD = ${topCandidate.unsaturationIndex})\n- **SMILES**：\`${topCandidate.smiles}\`\n- **綜合光譜吻合度**：${topCandidate.scoreBreakdown.totalScore}%`
       : `- 尚未生成候選結構`,
     ``,
+    ...(polymer
+      ? [
+          `## 聚合物模式：重複單元（比對了 ${polymer.compared} 種）`,
+          ...polymer.notes.map((n) => `- ${n}`),
+          ...(polymer.refusal ? [`- ${polymer.refusal}`] : []),
+          ...polymer.candidates.slice(0, 5).map((c, i) => `- **#${i + 1} ${c.name}**：單元 ${c.formula}，相容度 ${c.score}/100，SMILES \`${c.smiles}\``),
+          ``,
+        ]
+      : []),
     `## 二、跨模態結構約束匯總 (Structural Constraints)`,
     `- **使用者輸入分子式 (Formula Input)**：${modeAReport.constraints.userSuppliedFormula ? `${modeAReport.constraints.userSuppliedFormula.normalizedFormula} (IHD = ${modeAReport.constraints.userSuppliedFormula.ihd})` : "NOT PROVIDED"}`,
     `- **推估標稱分子量 (MS)**：${modeAReport.constraints.estimatedMolecularWeight ?? "NOT PROVIDED"}`,
@@ -65,8 +77,8 @@ export function buildMarkdownReport(orchestrationState: WorkbenchOrchestrationSt
 }
 
 /** Full JSON evidence package (the same bytes whether it is downloaded from the export window or from the 診斷 tab). */
-export function downloadEvidenceJson(orchestrationState: WorkbenchOrchestrationState): void {
-  const payload = JSON.stringify(orchestrationState, null, 2);
+export function downloadEvidenceJson(orchestrationState: WorkbenchOrchestrationState, polymer?: PolymerResult): void {
+  const payload = JSON.stringify(polymer ? { ...orchestrationState, polymer } : orchestrationState, null, 2);
   const blob = new Blob([payload], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -80,6 +92,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   isOpen,
   onClose,
   orchestrationState,
+  polymer,
 }) => {
   const [copied, setCopied] = useState(false);
   const [aiCommentary, setAiCommentary] = useState<string | null>(null);
@@ -91,7 +104,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   const { modeAReport, rankedCandidates, validationMatrix } = orchestrationState;
   const topCandidate = rankedCandidates[0];
 
-  const generateMarkdownReport = (): string => buildMarkdownReport(orchestrationState, aiCommentary);
+  const generateMarkdownReport = (): string => buildMarkdownReport(orchestrationState, aiCommentary, polymer);
 
   const handleCopyMarkdown = () => {
     navigator.clipboard.writeText(generateMarkdownReport());
@@ -99,7 +112,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownloadJson = () => downloadEvidenceJson(orchestrationState);
+  const handleDownloadJson = () => downloadEvidenceJson(orchestrationState, polymer);
 
   const handleRequestAiCommentary = async () => {
     setLoadingAi(true);
