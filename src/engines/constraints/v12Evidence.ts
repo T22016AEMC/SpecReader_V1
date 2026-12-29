@@ -1,3 +1,4 @@
+import {v1412Active} from './v1412Gate';
 import type {ObservedEvidence} from '../reasoning/types';
 import {strongCarbonylBands} from './requiredSubstructures';
 import type {H1Signal, IrAldehydeContext} from './shiftClasses';
@@ -42,7 +43,13 @@ export function irAldehydeContext(observations: ObservedEvidence[], coversRegion
   // B3: true / false only for an image IR with a trusted calibration and known intensities; peak-table (non-image) IR, untrusted calibration and unknown intensities give null.
   const judged = Boolean(irImage?.isImage && irImage.calibrationTrusted && known);
   const em = V12_CONFIG.esterMethine;
-  const esterCarbonyl = v123EsterMethineActive() ? {esterCarbonyl: (coversRegion && known ? (strongCarbonylBands(observations, em.carbonylRangeCm1, em.strongRelativeIntensity).length > 0 ? (ir.some(o => o.value >= em.alkeneBandRangeCm1[0] && o.value <= em.alkeneBandRangeCm1[1]) ? 'UNKNOWN' : 'STRONG') : 'ABSENT') : 'UNKNOWN') as 'STRONG' | 'ABSENT' | 'UNKNOWN'} : {};
+  // v1.4.12: a strong ester C=O band is positive evidence and counts without a declared complete range (the page never declares one); only the claim that there is NO such band needs the range.
+  const esterState = (): 'STRONG' | 'ABSENT' | 'UNKNOWN' => {
+    if (!known || (!coversRegion && !v1412Active())) return 'UNKNOWN';
+    if (strongCarbonylBands(observations, em.carbonylRangeCm1, em.strongRelativeIntensity).length > 0) return ir.some(o => o.value >= em.alkeneBandRangeCm1[0] && o.value <= em.alkeneBandRangeCm1[1]) ? 'UNKNOWN' : 'STRONG';
+    return coversRegion ? 'ABSENT' : 'UNKNOWN';
+  };
+  const esterCarbonyl = v123EsterMethineActive() ? {esterCarbonyl: esterState() as 'STRONG' | 'ABSENT' | 'UNKNOWN'} : {};
   return {
     ...esterCarbonyl, present: true, coversAldehydeRegion: coversRegion, strongCarbonyl: known ? strongCarbonylBands(observations, c.rangeCm1, c.strongRelativeIntensity).length > 0 : null,
     conjugatedCarbonyl: judged ? strongCarbonylBands(observations, j.rangeCm1, j.strongRelativeIntensity).length > 0 : null,
