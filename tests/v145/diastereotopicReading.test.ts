@@ -7,7 +7,8 @@ import {h1SignalsFromObservations} from '../../src/engines/constraints/v12Eviden
 import type {ObservedEvidence} from '../../src/engines/reasoning/types';
 
 // v1.4.5: the pieces of the diastereotopic CH2 reading (default OFF since 2026-12-21): observation side O1-O4, the prediction flag, the inventory's "dt:" readings.
-beforeAll(async () => { await initializeRDKit(); }, 60000);
+// v1.4.11 pairs only odd H counts or doublets and has the reading on (tests/v14/v1411Rules.test.ts); this file keeps the rules of v1.4.5.
+beforeAll(async () => { V12_CONFIG.useV1411 = false; await initializeRDKit(); }, 60000);
 const was = V12_CONFIG.v145.diastereotopic;
 afterEach(() => { V12_CONFIG.v145.diastereotopic = was; });
 

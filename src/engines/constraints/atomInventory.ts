@@ -1,6 +1,8 @@
 import {activeRingTemplates, v147Active} from './v147Gate';
 import {v146Active} from './v146Gate';
 import {v1410Active} from './v1410Gate';
+import {v1411Active} from './v1411Gate';
+import {ch2EnvelopeMembers, splitLabels, splitPairLikely} from '../scientificEngines/diastereotopicReading';
 import {COMPOSITION_CONFIG} from '../composition/compositionConfig';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
 import {classifySignal, NO_IR, type H1Signal, type IrAldehydeContext} from './shiftClasses';
@@ -34,7 +36,7 @@ export interface InventoryGroup {
   /** The atoms of this signal must be topologically equivalent (D2: not for m / unresolved / broad signals). */
   equivalent: boolean;
   /** v1.4.5: this group is the merge of two 1H signals (the two hydrogens of each CH2 sit in different signals): every atom must be a CH2 that passes the diastereotopic replacement test (leaf stage 'diastereotopic'). */
-  dtPair?: [string, string];
+  dtPair?: string[];
 }
 /** One ring (or fused ring system) with `ch` aromatic CH positions and every substitution pattern of those positions (up to the template symmetry). */
 export interface RingInstancePlan {
@@ -218,7 +220,7 @@ interface Option {
   plainClass?: boolean;
   deferredClass?: boolean;
   /** v1.4.5: the option of a merged diastereotopic signal. */
-  dtPair?: [string, string];
+  dtPair?: string[];
   rank: number;
 }
 
@@ -235,8 +237,38 @@ const isRelaxed = (s: H1Signal): boolean =>
  */
 export function buildAtomInventory(input: AtomInventoryInput): AtomInventoryResult {
   const withVinyl = buildWithVinylPairs(input);
-  const all = v145DiastereotopicActive() ? addDiastereotopicReadings(input, withVinyl.result, withVinyl.used) : withVinyl.result;
+  const pairs = v145DiastereotopicActive() ? addDiastereotopicReadings(input, withVinyl.result, withVinyl.used) : withVinyl.result;
+  const all = v1411Active() ? addEnvelopeReadings(input, pairs) : pairs;
   return v1410Active() ? addMixedReadings(input, all) : all;
+}
+
+/** v1.4.11 (V12_CONFIG.ch2Envelope): the multiplets of a saturated ring read together as CH2 carbons (and up to maxMethine CH); ids "env:…", placed before the others. */
+function addEnvelopeReadings(input: AtomInventoryInput, base: AtomInventoryResult): AtomInventoryResult {
+  const E = V12_CONFIG.ch2Envelope, sig = input.signals.filter(s => !s.optional);
+  if (sig.length < 2 || sig.some(s => !(s.relativeIntegral !== null && s.relativeIntegral > 0))) return base;
+  const ratio = simplestIntegerRatio(sig.map(s => s.relativeIntegral!));
+  const idx = ch2EnvelopeMembers(sig.map(s => ({position: s.broad || s.exchangeable ? undefined : s.shiftPpm, relativeIntegral: s.relativeIntegral, multiplicity: s.multiplicity})), ratio);
+  if (!ratio || !idx.length) return base;
+  const members = idx.map(i => sig[i]), total = idx.reduce((t, i) => t + ratio[i], 0), sum = members.reduce((t, s) => t + s.relativeIntegral!, 0), unit = sum / total;
+  const centre = Number((members.reduce((t, s) => t + s.shiftPpm * s.relativeIntegral!, 0) / sum).toFixed(3)), first = members[0], second = members[1];
+  const ctx = classifyContextOf(input);
+  const classes = [...new Set(members.flatMap(s => classifySignal({...s, shiftPpm: s.shiftPpm}, ctx).matches.filter(m => !m.def.exchangeable && m.def.hybrid === 'SP3' && (m.hPerAtom ?? m.def.hPerAtom).includes(2)).map(m => m.def.id)))];
+  const extra: InventoryAlternative[] = [];
+  for (let ch = total % 2; ch <= E.maxMethine; ch += 2) {
+    const ch2 = (total - ch) / 2;
+    if (ch2 < 2 || ch2 + ch > E.maxCarbons) continue;
+    const signals = input.signals.filter(s => s === first || (ch > 0 && s === second) || !members.includes(s)).map(s =>
+      s === first ? {...s, shiftPpm: centre, relativeIntegral: unit * ch2 * 2, multiplicity: 'm', dt: {observationIds: members.map(m => m.observationId), classes}}
+      : ch > 0 && s === second ? {...s, shiftPpm: centre, relativeIntegral: unit * ch, multiplicity: 'm'} : s);
+    const alt = buildWithVinylPairs({...input, signals}).result;   // a =CH2 pair elsewhere in the table (cyclohexyl methacrylate) stays possible
+    if (alt.status !== 'BUILT') continue;
+    for (const a of alt.alternatives) {
+      if (ch > 0 && a.groups.some(g => g.observationId === second.observationId && g.hPerAtom !== 1)) continue;
+      extra.push({...a, id: `env:${ch}:${a.id}`, notes: [...a.notes, `CH2_ENVELOPE：${members.map(m => m.observationId).join('、')} 合併讀成 ${ch2} 個 CH2${ch ? `＋${ch} 個 CH` : ''}（飽和環的氫互相重疊，只用總氫數）`]});
+    }
+  }
+  if (!extra.length) return base;
+  return {...base, status: 'BUILT', reason: null, alternatives: [...extra.slice(0, E.extraAlternativesMax), ...base.alternatives]};   // first: two odd multiplets in the envelope are the usual picture of a ring, and these readings are quick to search
 }
 
 /**
@@ -305,13 +337,15 @@ function addDiastereotopicReadings(input: AtomInventoryInput, base: AtomInventor
   if (sig.length < 2 || sig.some(s => !(s.relativeIntegral !== null && s.relativeIntegral > 0))) return base;
   const ctx = classifyContextOf(input);
   const sp3Classes = (s: H1Signal): string[] => classifySignal(s, ctx).matches.filter(m => !m.def.exchangeable && m.def.hybrid === 'SP3' && (m.hPerAtom ?? m.def.hPerAtom).includes(2)).map(m => m.def.id);
-  const eligible = (s: H1Signal) => !s.broad && !s.exchangeable && !vinylUsed.has(s.observationId) && s.shiftPpm >= D.windowPpm[0] && s.shiftPpm <= D.windowPpm[1] && s.multiplicity !== null && D.multiplicities.includes(s.multiplicity);
+  const eligible = (s: H1Signal) => !s.broad && !s.exchangeable && !vinylUsed.has(s.observationId) && s.shiftPpm >= D.windowPpm[0] && s.shiftPpm <= D.windowPpm[1] && s.multiplicity !== null && splitLabels().includes(s.multiplicity);
   const classes = new Map<string, string[]>();
   for (const s of sig) if (eligible(s)) { const c = sp3Classes(s); if (c.length) classes.set(s.observationId, c); }
+  const oddRatio = v1411Active() ? simplestIntegerRatio(sig.map(s => s.relativeIntegral!)) : null;   // v1.4.11, see splitPairLikely
   const cand: {d: number; a: H1Signal; b: H1Signal; shared: string[]}[] = [];
   for (let i = 0; i < sig.length; i++) for (let j = i + 1; j < sig.length; j++) {
     const a = sig[i], b = sig[j], ca = classes.get(a.observationId), cb = classes.get(b.observationId);
     if (!ca || !cb) continue;
+    if (oddRatio && !splitPairLikely(a.multiplicity, b.multiplicity, oddRatio[i], oddRatio[j])) continue;
     const shared = ca.filter(c => cb.includes(c));
     const d = Math.abs(a.shiftPpm - b.shiftPpm);
     if (shared.length && d <= D.deltaMaxPpm && Math.abs(a.relativeIntegral! - b.relativeIntegral!) <= D.integralTolerance * Math.max(a.relativeIntegral!, b.relativeIntegral!)) cand.push({d, a, b, shared});
@@ -334,7 +368,7 @@ function addDiastereotopicReadings(input: AtomInventoryInput, base: AtomInventor
     const drop = new Set(sub.map(p => p.b.observationId));
     const merged: H1Signal[] = input.signals.filter(s => !drop.has(s.observationId)).map(s => {
       const p = sub.find(x => x.a.observationId === s.observationId);
-      return p ? {...s, shiftPpm: Number(((p.a.shiftPpm + p.b.shiftPpm) / 2).toFixed(3)), relativeIntegral: p.a.relativeIntegral! + p.b.relativeIntegral!, multiplicity: 'm', dt: {observationIds: [p.a.observationId, p.b.observationId] as [string, string], classes: p.shared}} : s;
+      return p ? {...s, shiftPpm: Number(((p.a.shiftPpm + p.b.shiftPpm) / 2).toFixed(3)), relativeIntegral: p.a.relativeIntegral! + p.b.relativeIntegral!, multiplicity: 'm', dt: {observationIds: [p.a.observationId, p.b.observationId], classes: p.shared}} : s;
     });
     const alt = buildAtomInventoryCore({...input, signals: merged});
     if (alt.status !== 'BUILT' || !alt.alternatives.length) continue;

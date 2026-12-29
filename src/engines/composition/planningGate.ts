@@ -1,3 +1,4 @@
+import {v1411Active} from '../constraints/v1411Gate';
 import {V12_CONFIG} from '../constraints/v12Config';
 import {ENUMERATION_CONFIG} from '../enumeration/enumerationConfig';
 
@@ -49,7 +50,7 @@ export const v132BestFindingActive = (): boolean => v132Active() && V12_CONFIG.v
 /** v1.4.0: the 1H additive-rule layer and its bug fixes (see V12_CONFIG.useV140H1). Default off. */
 export const v140H1Active = (): boolean => V12_CONFIG.useV140H1;
 /** v1.4.5: the diastereotopic CH2 readings (V12_CONFIG.v145). Default on. */
-export const v145DiastereotopicActive = (): boolean => V12_CONFIG.v145.diastereotopic;
+export const v145DiastereotopicActive = (): boolean => V12_CONFIG.v145.diastereotopic || v1411Active();   // v1.4.11: on by default, the scoring bias is gone (evidenceLedger: a merged signal counts as many observations as it replaces)
 /** v1.4.0 stop 4: the two rule groups under useV140H1 (V12_CONFIG.v140); each runs only while useV140H1 is on. */
 export const v140AlkeneActive = (): boolean => v140H1Active() && V12_CONFIG.v140.alkene;
 export const v140OxygenActive = (): boolean => v140H1Active() && V12_CONFIG.v140.oxygen;

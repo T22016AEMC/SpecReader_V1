@@ -83,7 +83,9 @@ export async function enumerateStructures(req: EnumerationRequest): Promise<Enum
       continue;
     }
     const problem: Problem = built.problem;
-    const leftSets = runnable.slice(si).filter(Boolean).length;
+    // v1.4.11: the reading of a whole CH2 envelope is the likely one when it exists, so it gets the share of four sets
+    const weightOf = (i: number) => (runnable[i] ? (alternatives[i].id.startsWith('env:') ? 4 : 1) : 0);
+    const leftSets = alternatives.reduce((t, _, i) => t + (i < si ? 0 : weightOf(i)), 0) / weightOf(si);
     let setDeadline = now() + Math.max(0, timeMs - (now() - started)) / leftSets;
     let setStateEnd = visited + Math.max(0, Math.floor((maxStates - visited) / leftSets));
     let setCandidateEnd = found.size + Math.max(1, Math.floor((maxCandidates - found.size) / leftSets));

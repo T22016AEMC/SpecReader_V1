@@ -164,8 +164,7 @@ export function EvidenceCenter(p: EvidenceCenterProps) {
           <span className="text-cyan-300">{p.hasFormula ? `✓ 分子式 ${p.formula.trim()}` : '○ 分子式未提供'}</span>
           {weightText !== '未提供' && <span className="text-cyan-300"><span className="mx-1.5 text-slate-600">·</span>分子量 {weightText}</span>}
           {p.polymer && <span className="text-cyan-300"><span className="mx-1.5 text-slate-600">·</span>聚合物</span>}
-          <span className="mx-1.5 text-slate-600">·</span>
-          <span className="text-emerald-300">光譜：{spectra}</span>
+          <span className="block text-emerald-300">光譜：{spectra}</span>
         </p>
         <div className="flex justify-end">{resetButton}</div>
       </section>

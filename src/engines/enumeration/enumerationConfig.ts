@@ -56,6 +56,8 @@ export const ENUMERATION_CONFIG = {
     maxCandidatesPerFormula: 20000,
     /** Candidates that enter the full scoring (the rest are kept, listed in the diagnostics and not scored). */
     maxScoredCandidates: 300,
+    /** v1.4.11: a formula with at most this many passing candidates keeps them all when the list is cut to maxScoredCandidates (1,2-butanediol: 4 candidates, pushed out by the thousands of larger formulas). */
+    smallFormulaKeep: 8, smallFormulaMaxHeavy: 7, smallFormulaTotal: 40,
   },
   adapter: {
     /** Maximum number of alternative fragment sets (readings of the evidence) before falling back to the legacy search. */
@@ -93,6 +95,10 @@ export const ENUMERATION_CONFIG = {
    * full scoring when there are more than `analysis.maxScoredCandidates`; nothing is deleted and no number here enters any score.
    */
   prefilter: {
+    /** v1.4.11: how many candidates are checked for plausibility and rare linkages (about 1.5 ms each). */
+    maxExamined: 2000,
+    /** v1.4.11 (h1QuickMatch.ts): share of the scored places given to the closest candidates of the quick 1H comparison, at most maxCompared are compared (about 1 ms each); oddityWeight: ppm per point of the rare-structure deduction. ENGINEERING JUDGEMENT. */
+    quickH1: {share: 0.7, maxCompared: 1500, oddityWeight: 0.01},
     /** Candidates with fewer topological 1H environments than observed 1H signals go after the others. */
     requireH1Classes: true as boolean,
     /** Candidates with fewer carbon classes than observed 13C signals go after the others. */

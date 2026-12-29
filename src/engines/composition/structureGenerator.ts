@@ -5,7 +5,12 @@ import type {LocalStructureHypothesis} from '../reasoning/types';
 import {parseCounts} from './goldenRules';
 import {ENUMERATION_CONFIG as ENUM} from '../enumeration/enumerationConfig';
 import {createExhaustiveGenerator} from '../enumeration/exhaustiveGenerator';
-import {capScored,deferredSamples,topologyClasses} from '../enumeration/prefilter';
+import {capScored,deferredSamples,h1ClassGap,topologyClasses} from '../enumeration/prefilter';
+import {splitSignalSurplus} from '../scientificEngines/diastereotopicReading';
+import {v1411Active} from '../constraints/v1411Gate';
+import type {ObservedEvidence} from '../reasoning/types';
+/** v1.4.11: how many 1H signals can be the second H of a CH2. */
+const h1SplitOf=(observations:readonly ObservedEvidence[]|undefined):number=>v1411Active()?splitSignalSurplus((observations??[]).filter(o=>o.modality==='1H_NMR'&&!o.optional&&o.shape!=='BROAD').map(o=>({position:o.value,relativeIntegral:o.relativeIntegral,multiplicity:o.multiplicity}))):0;
 import {planFormulaSearch} from './searchPlanning';
 import {planningActive,v123Round1CapK1Active,v123Round2CapActive} from './planningGate';
 import {V12_CONFIG} from '../constraints/v12Config';
@@ -140,7 +145,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
  /** Scoring cap (P1b): only for runs the enumerator produced; the rest is kept, listed and not scored. */
  const capSearch=(search:DeNovoSearchResult):DeNovoSearchResult=>{
   if(!search.enumeration?.used)return search;
-  const cap=capScored(search.smiles,{h1:args.hints.observedH1Signals,c13:args.hints.observedC13Signals},ENUM.analysis.maxScoredCandidates,args.plausibility,(args.constraintEvidence?.observations??[]).filter(o=>o.modality==='IR').map(o=>o.value),Boolean(args.constraintEvidence?.azine));
+  const cap=capScored(search.smiles,{h1:args.hints.observedH1Signals,h1Split:h1SplitOf(args.constraintEvidence?.observations),h1Signals:(args.constraintEvidence?.observations??[]).filter(o=>o.modality==='1H_NMR'&&!o.optional).map(o=>({position:o.value,relativeIntegral:o.relativeIntegral,multiplicity:o.multiplicity,broad:o.shape==='BROAD'})),solvent:(args.constraintEvidence?.observations??[]).find(o=>o.modality==='1H_NMR')?.metadata.solvent,c13:args.hints.observedC13Signals},ENUM.analysis.maxScoredCandidates,args.plausibility,(args.constraintEvidence?.observations??[]).filter(o=>o.modality==='IR').map(o=>o.value),Boolean(args.constraintEvidence?.azine));
   const og=search.enumeration.origins;
   const origins=og?Object.fromEntries(cap.scored.filter(s=>og[s]).map(s=>[s,og[s]])):undefined;
   const enumeration:EnumerationDiagnostics={...search.enumeration,enumerated:search.smiles.length,scored:cap.scored.length,deferred:{count:cap.deferred.length,samples:deferredSamples(cap.deferred),prefilter:cap.prefilter},...(origins?{origins}:{})};
@@ -188,11 +193,27 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
    usedStates+=e.search.visited;round1Ms+=e.search.elapsedMs??0;
    if(e.search.termination==='CANCELLED')cancelled=true;
   }
+  // v1.4.10: in the order of the composition list: the likely small formulas that hit their step cap once more, and the next names of the plan, until `until` of the clock.
+  // v1.4.11: this runs BEFORE round 2 as well: one formula of twice the size could take 12 of the 15 s there (C12H24O2 for C6H12O3) and the answer then depended on the speed of the machine.
+  const place=new Map(hyps.map((h,i)=>[h.id,i])),searchedAgain=new Set<string>();
+  const searchAgain=async(until:number,first=false):Promise<void>=>{
+   const again=entries.filter(x=>(first||!searchedAgain.has(x.h.id)||v1411Active()&&x.search?.termination==='TIME_BUDGET')&&(x.p.late&&!x.search||(x.p.top||v1411Active()&&heavyOf(x)<=P.v1411.maxHeavy)&&x.search?.enumeration?.runs[0]?.incompleteReasons.some(r=>r==='ROUND1_STEP_CAP'||r==='TIME_BUDGET'))).sort((x,y)=>place.get(x.h.id)!-place.get(y.h.id)!);
+   for(const e of again){
+    const timeLeft=until*eBudget.timeMs-(performance.now()-started),poolLeft=eBudget.maxStates-usedStates;
+    if(cancelled||timeLeft<=0||poolLeft<=P.smallFormulaMaxStates){if(e.p.late&&!e.search)e.h.searchPlan={status:'NOT_SEARCHED',order:null,reason:'K_ROUND_ROBIN_FULL',reasonText:'剩餘時間或步數不夠搜尋這個分子式'};continue;}
+    const s=await call(e,1,poolLeft,Math.min(timeLeft,(first?P.v1411.againShare:P.v1410.lateMaxShare)*eBudget.timeMs),P.v1410.lateMaxStates);
+    searchedAgain.add(e.h.id);
+    usedStates+=s.visited;
+    if(s.termination==='CANCELLED')cancelled=true;
+    if(!e.search)e.search=s;
+    else if(s.smiles.length>=e.search.smiles.length)e.search=e.round2?mergeRounds(s,e.search):s;
+   }
+  };
   // Round 2: the alkene readings of the best-scored formula of each k (composition score + round-1 evidence), at most maxRound2Formulas.
-  const h1Signals=args.hints.observedH1Signals;
+  const h1Signals=args.hints.observedH1Signals,h1Split=h1SplitOf(args.constraintEvidence?.observations);
   const evidence=(s:DeNovoSearchResult)=>{
    let best:number|null=null;
-   for(const smi of s.smiles.slice(0,P.round2EvidenceCandidates)){const t=topologyClasses(smi);if(!t||(h1Signals&&t.hClasses<h1Signals))continue;const gap=h1Signals?t.hClasses-h1Signals:0;best=best===null?gap:Math.min(best,gap);}
+   for(const smi of s.smiles.slice(0,P.round2EvidenceCandidates)){const t=topologyClasses(smi,h1Split>0);if(!t||(h1Signals&&h1ClassGap(t,h1Signals,h1Split)<0))continue;const gap=h1Signals?h1ClassGap(t,h1Signals,h1Split):0;best=best===null?gap:Math.min(best,gap);}
    return best===null?0:P.round2EvidenceWeight/(1+best);
   };
   if(!cancelled){
@@ -223,6 +244,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
     e.search=e.search!.enumeration?.runs[0]?mergeRounds(e.search!,s2):e.search;
     if(s2.termination==='CANCELLED')cancelled=true;
    }
+   if(v1411Active())await searchAgain(P.v1411.againUntil,true);
    // v1.2.3 (A7): a grade-A formula of round 2 may use at most (pool at the start of round 2) / maxRound2Formulas steps, so one formula (a misread N formula, say) cannot take the whole remaining pool.
    const round2Pool=eBudget.maxStates-usedStates;
    for(let j=0;j<picked.length&&!cancelled;j++){
@@ -236,20 +258,7 @@ export async function generateForCompositions(args:{userFormula:string|null;comp
     if(s2.termination==='CANCELLED')cancelled=true;
    }
   }
-  // v1.4.10: with the clock that is left, in the order of the composition list: the likely small formulas that hit their step cap once more, and the next names of the plan
-  if(v1410Active()){
-   const place=new Map(hyps.map((h,i)=>[h.id,i]));
-   const again=entries.filter(x=>x.p.late||x.p.top&&x.search?.enumeration?.runs[0]?.incompleteReasons.some(r=>r==='ROUND1_STEP_CAP'||r==='TIME_BUDGET')).sort((x,y)=>place.get(x.h.id)!-place.get(y.h.id)!);
-   for(const e of again){
-    const timeLeft=P.v1410.lateUntil*eBudget.timeMs-(performance.now()-started),poolLeft=eBudget.maxStates-usedStates;
-    if(cancelled||timeLeft<=0||poolLeft<=P.smallFormulaMaxStates){if(e.p.late)e.h.searchPlan={status:'NOT_SEARCHED',order:null,reason:'K_ROUND_ROBIN_FULL',reasonText:'剩餘時間或步數不夠搜尋這個分子式'};continue;}
-    const s=await call(e,1,poolLeft,Math.min(timeLeft,P.v1410.lateMaxShare*eBudget.timeMs),P.v1410.lateMaxStates);
-    usedStates+=s.visited;
-    if(s.termination==='CANCELLED')cancelled=true;
-    if(!e.search)e.search=s;
-    else if(s.smiles.length>=e.search.smiles.length)e.search=e.round2?mergeRounds(s,e.search):s;
-   }
-  }
+  if(v1410Active())await searchAgain(P.v1410.lateUntil);
   // v1.4.2 stop 36 (deferredSecondPassSchedule ROUND2): the deferred readings left by round 1, after the round-2 alkene readings, each an equal part of the clock left.
   const resumable=entries.filter(e=>e.search?.resumeDeferred);
   for(let j=0;j<resumable.length&&!cancelled;j++){
