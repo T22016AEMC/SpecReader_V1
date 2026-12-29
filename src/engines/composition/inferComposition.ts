@@ -1,3 +1,5 @@
+import {v1411Active} from '../constraints/v1411Gate';
+import {dtObservedPairs} from '../scientificEngines/diastereotopicReading';
 import {v147Active} from '../constraints/v147Gate';
 import {v146Active} from '../constraints/v146Gate';
 import {azineCandidates,type AzineCandidate} from './azineCandidates';
@@ -54,6 +56,10 @@ const AVERAGE_MASS:Record<string,number>={C:12.011,H:1.008,N:14.007,O:15.999,S:3
 export function matchesUserMass(counts:ElementCounts,monoisotopic:number,weight:number):boolean{
  const average=Object.entries(counts).reduce((s,[e,n])=>s+(AVERAGE_MASS[e]??0)*(n??0),0);
  return Number.isInteger(weight)?Math.round(monoisotopic)===weight||Math.round(average)===weight:Math.abs(monoisotopic-weight)<=.1||Math.abs(average-weight)<=.1;
+}
+/** v1.4.11: the two H of one CH2 can be two 1H signals (diastereotopic): two signals then need one carbon less. */
+function sharedCarbons(signals:{position:number;relativeIntegral:number|null;multiplicity:string|null}[],h:number[]):number{
+ return dtObservedPairs(signals).reduce((n,[i,j])=>n+Math.max(0,Math.ceil(h[i]/3)+Math.ceil(h[j]/3)-Math.ceil((h[i]+h[j])/2)),0);
 }
 interface Candidate {formula:string;counts:ElementCounts;mass:number;ion:IonHypothesis|null;basis:MassBasis;score:number;massErrorDa:number|null;k:number|null;azine?:string[]}
 const order=(a:{score:number;massErrorDa:number|null;formula:string},b:{score:number;massErrorDa:number|null;formula:string})=>b.score-a.score||Math.abs(a.massErrorDa??0)-Math.abs(b.massErrorDa??0)||a.formula.localeCompare(b.formula);
@@ -208,6 +214,7 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
      if(a===undefined){cLo+=CFG.h1OnlyUnintegratedSignalCarbons[0];cHi+=CFG.h1OnlyUnintegratedSignalCarbons[1];}
      else {cLo+=Math.ceil(k*a/3);cHi+=k*a;}
     }
+    if(v1411Active())cLo-=sharedCarbons(visibleSignals.map(o=>({position:o.value,relativeIntegral:o.relativeIntegral,multiplicity:o.multiplicity})),visibleSignals.map(o=>k*(ratioById.get(o.id)??0)));
     cLo=Math.max(1,cLo);cHi+=CFG.h1OnlyInvisibleCarbonMax;cs.push(cLo,cHi);
     const hs=Array.from({length:CFG.maxExchangeableMissing+1},(_,e)=>k*S!+e);
     // v1.2.1b: the O window of k copies of the unit reaches k × floor + allowed, so the O cap of this k is at least that (Golden Rules still apply inside enumerateFormulas).

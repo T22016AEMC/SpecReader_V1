@@ -1,6 +1,7 @@
 import {V12_CONFIG} from '../constraints/v12Config';
 import {v148Active} from '../constraints/v148Gate';
 import {v1410Active} from '../constraints/v1410Gate';
+import {v1411Active} from '../constraints/v1411Gate';
 import {matchingSMARTSCached} from './rdkitAdapter';
 
 /**
@@ -10,7 +11,7 @@ import {matchingSMARTSCached} from './rdkitAdapter';
  */
 export interface OddityOutcome {penalty: number; labels: string[]}
 export function oddityOf(smiles: string, irPositions: readonly number[], azine = false): OddityOutcome {
-  const {maxPoints} = V12_CONFIG.oddity, rules = v148Active() ? [...V12_CONFIG.oddity.rules, ...V12_CONFIG.oddity.rulesV148, ...(v1410Active() ? V12_CONFIG.oddity.rulesV1410 : [])] : V12_CONFIG.oddity.rules;
+  const {maxPoints} = V12_CONFIG.oddity, rules = v148Active() ? [...V12_CONFIG.oddity.rules, ...V12_CONFIG.oddity.rulesV148, ...(v1410Active() ? V12_CONFIG.oddity.rulesV1410 : []), ...(v1411Active() ? V12_CONFIG.oddity.rulesV1411 : [])] : V12_CONFIG.oddity.rules;
   const hits = matchingSMARTSCached(smiles, rules.map(r => r.smarts)) ?? [];
   const counted = hits.map(i => rules[i]).filter(r => !r.irRange || !irPositions.some(v => v >= r.irRange![0] && v <= r.irRange![1]));
   // v1.4.8: the strongest IR band (1530–1590, see V12_CONFIG.azine) has no group in this candidate that gives it

@@ -16,7 +16,9 @@ import {V12_CONFIG} from '../constraints/v12Config';
 import {carbonylBandActive,v130CarbonylMissingActive,v130OvertoneActive,v131ParsimonyActive,v140H1Active,v140AlkeneActive,v140MatchingActive,v142NegativeEvidenceActive,v142NegRuleActive,v145DiastereotopicActive} from '../composition/planningGate';
 import {multiplicityCompatible,matchWithIntegrals} from './h1Matching';
 import {gemDimethylObservedPair,hasGemDimethylOnAlkene,splitGemDimethylEnvs} from './h1AdditiveRules';
-import {dtObservedPairs} from './diastereotopicReading';
+import {ch2EnvelopeMembers,dtObservedPairs} from './diastereotopicReading';
+import {simplestIntegerRatio} from '../composition/nmrComposition';
+import {v1411Active} from '../constraints/v1411Gate';
 import {carbonylBandEntries,carbonylMissingEntries} from './carbonylClasses';
 import {amidePairObserved,splitAmideEnvs} from './h1BetaRules';
 import {isCarbonylOvertone} from './irMissingXH';
@@ -134,25 +136,34 @@ export function scoreScientificEvidence(smiles:string,bundle:IntegratedAnalysisB
   if(v145DiastereotopicActive()){
     const hEv=evidence.filter(e=>e.sourceModality==='1H_NMR'),pairs=dtObservedPairs(hEv.map(e=>e.originalObservedData));
     if(pairs.length){
-      const alt=scoreCore(smiles,bundle,false,pairs.map(([i,j])=>[hEv[i].id,hEv[j].id] as [string,string]));
+      const alt=scoreCore(smiles,bundle,false,pairs.map(([i,j])=>[hEv[i].id,hEv[j].id]));
       if(alt&&h1(alt)>h1(best))best=alt;
+    }
+    // v1.4.11: the multiplets of a saturated ring scored together (see V12_CONFIG.ch2Envelope)
+    if(v1411Active()){
+      const data=hEv.map(e=>e.originalObservedData),env=ch2EnvelopeMembers(data,simplestIntegerRatio(data.map(d=>d.relativeIntegral??0)));
+      if(env.length){
+        const alt=scoreCore(smiles,bundle,false,[env.map(i=>hEv[i].id)],true);
+        if(alt&&h1(alt)>h1(best))best=alt;
+      }
     }
   }
   return best;
 }
-function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolean|'AMIDE',dtPairs:[string,string][]|null):CandidateScoreLedger|null {
+function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolean|'AMIDE',dtPairs:string[][]|null,envelope=false):CandidateScoreLedger|null {
   // v1.4.0: the candidate IS a SMILES. As a bare string, parseStructureInput takes methanol 'CO', THF 'C1CCOC1', cyclopentane, cyclohexanol … (no branch, no '=', only letters and ring digits) for a MOLECULAR FORMULA, drops the SMILES
   // and the 1H / 13C predictors then return no environment at all. The {smiles} form is never read as a formula.
   const structure=ChemistryEngine.parseStructureInput({smiles}),features=graphChemicalFeatures(smiles),sources=sourceSpectra(bundle);
   let evidence=bundle.scientificEvidence??buildScientificEvidence(bundle);const entries:ScoreLedgerEntry[]=[];
-  const dtMergedIds=new Set<string>();
+  const dtMergedIds=new Map<string,number>();   // merged signal -> number of observed signals it stands for
   if(dtPairs){
-    const drop=new Set(dtPairs.map(p=>p[1]));
+    const drop=new Set(dtPairs.flatMap(p=>p.slice(1)));
     evidence=evidence.filter(e=>!drop.has(e.id)).map(e=>{
-      const p=dtPairs.find(x=>x[0]===e.id),b=p?(bundle.scientificEvidence??buildScientificEvidence(bundle)).find(x=>x.id===p[1]):undefined;
-      if(!p||!b)return e;
-      dtMergedIds.add(e.id);
-      return {...e,observationIds:[...e.observationIds,...b.observationIds],originalObservedData:{...e.originalObservedData,position:Number((((e.originalObservedData.position??0)+(b.originalObservedData.position??0))/2).toFixed(3)),relativeIntegral:(e.originalObservedData.relativeIntegral??0)+(b.originalObservedData.relativeIntegral??0),multiplicity:'m',jValues:[]}};
+      const p=dtPairs.find(x=>x[0]===e.id);
+      if(!p)return e;
+      const all=(bundle.scientificEvidence??buildScientificEvidence(bundle)).filter(x=>p.includes(x.id)),v=(x:ScientificEvidence)=>x.originalObservedData.relativeIntegral??0,sum=all.reduce((t,x)=>t+v(x),0);
+      dtMergedIds.set(e.id,p.length);
+      return {...e,observationIds:all.flatMap(x=>x.observationIds),originalObservedData:{...e.originalObservedData,position:Number((all.reduce((t,x)=>t+(x.originalObservedData.position??0)*(envelope&&sum>0?v(x)/sum:1/all.length),0)).toFixed(3)),relativeIntegral:sum,multiplicity:'m',jValues:[]}};
     });
   }
   const hPredResult=NMRGraphPredictor.predict1HFromStructureGraph(structure,{solvent:sources['1H_NMR']?.nmrSolvent??'Unknown'});
@@ -172,7 +183,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
     if(observedJ.length&&predictedJ.length)v*=.7+.3*observedJ.reduce((sum,j)=>sum+Math.max(...predictedJ.map(k=>gaussian(j-k,3))),0)/observedJ.length;
     return v;
   }));
-  if(dtMergedIds.size)hObs.forEach((ev,i)=>{if(dtMergedIds.has(ev.id))hPred.forEach((p,j)=>{if(!p.spinCouplingAnalysis?.isDiastereotopicCh2)hMatrix[i][j]=0;});});   // v1.4.5: a merged signal may only go to a diastereotopic CH2 environment
+  if(dtMergedIds.size)hObs.forEach((ev,i)=>{if(dtMergedIds.has(ev.id))hPred.forEach((p,j)=>{if(!p.spinCouplingAnalysis?.isDiastereotopicCh2&&!(envelope&&!p.isExchangeable&&(p.integration??0)>0&&p.integration===(p.atomIndices?.length??0)))hMatrix[i][j]=0;});});   // v1.4.5: a merged signal may only go to a diastereotopic CH2 environment
   const hBase=hMatrix.map(r=>r.slice());
   const cObsTotal=cObs.reduce((sum,e)=>sum+(e.originalObservedData.relativeIntegral??0),0),cPredTotal=cPred.reduce((sum,e)=>sum+(e.equivalentCarbonCount??1),0);
   const cMatrix=cObs.map(ev=>cPred.map(p=>{let v=gaussian((ev.originalObservedData.position??0)-p.shiftPpm,(p.uncertaintyPpm??8)+3);if(sources['13C_NMR']?.quantitativeCarbonExperiment&&cObsTotal>0&&ev.originalObservedData.relativeIntegral!=null)v*=gaussian(ev.originalObservedData.relativeIntegral/cObsTotal-(p.equivalentCarbonCount??1)/cPredTotal,.15);return v;}));
@@ -196,7 +207,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
   }
   // v1.4.8: several kinds of H in one signal; used only when it explains the table clearly better than the one-to-one pairing
   let absorbed:ReadonlySet<number>|undefined;
-  if(v148Active()&&!dtMergedIds.size){
+  if(v148Active()&&(!dtMergedIds.size||v1411Active())){
     const isX=(i:number)=>{const j=hAssignment.get(i),o=hObs[i].originalObservedData;return Boolean(j!==undefined&&hPred[j].isExchangeable)||String(o.multiplicity??'').startsWith('br')&&hPred.some(p=>p.isExchangeable);};
     const g=groupedMatch(hBase,hObs.map((e,i)=>({ppm:e.originalObservedData.position??0,integral:e.originalObservedData.relativeIntegral,label:String(e.originalObservedData.multiplicity??''),exchangeable:isX(i)})),hPred);
     if(g){
@@ -228,7 +239,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
       method=overtone?'苯環泛音／合頻帶（1650–2000 cm⁻¹ 弱帶，旁有芳環帶）：不當官能基證據，不計分':'候選分子圖選出區間／環境知識，與實測峰型／寬度／伴隨峰比較；每原始峰只計一次';limitations.push('經驗振動特徵模型，非量子光譜；相對像素峰高不是吸光度');
     } else if(x!==undefined && ev.sourceModality==='1H_NMR') {
       const row=hObs.indexOf(ev),best=hAssignment.get(row);
-      compatibility=best===undefined?0:hMatrix[row][best];weight=best!==undefined&&hPred[best].isExchangeable?.3:.8;
+      compatibility=best===undefined?0:hMatrix[row][best];weight=(best!==undefined&&hPred[best].isExchangeable?.3:.8)*(v1411Active()?dtMergedIds.get(ev.id)??1:1);   // v1.4.11: a merged signal counts as many observations as it replaces; before, merging halved the cost of an unexplained pair
       method='全域一對一位移／多重性／J／已配對局部積分比例（未標記預測訊號不扣分）';limitations.push('經驗一階模型；重疊及二階效應未完整求解');
       // an unmatched observed signal inside the window of a carbon the candidate cannot give a number for: no evidence for or against (compatibility null, weight 0 = the ledger's 資料不足 entry)
       if(best===undefined&&hInsufficient.length&&x>=V12_CONFIG.v140Calibration2.insufficientWindowPpm[0]&&x<=V12_CONFIG.v140Calibration2.insufficientWindowPpm[1]){compatibility=null;weight=0;method='資料不足；無獨立分數（候選有同碳多鹵 C-H，含 F 或 I，無預測位移）';limitations.push('F／I 多鹵甲烷只有各 2 個真值，不校準也不輸出預測值；不當排名依據');}

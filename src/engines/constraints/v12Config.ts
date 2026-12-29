@@ -240,6 +240,13 @@ export const V12_CONFIG = {
   useV148: true as boolean,
   /** v1.4.10 total switch (see v1410Gate.ts); false = the behaviour of 1.4.8 / 1.4.9. */
   useV1410: true as boolean,
+  /** v1.4.11 total switch (see v1411Gate.ts); false = the behaviour of 1.4.10. */
+  useV1411: true as boolean,
+  /**
+   * v1.4.11: the CH2 hydrogens of a saturated ring overlap and mix: the equatorial H of three carbons and the axial H of the same three appear as four or five multiplets, none of which belongs to one carbon (cyclohexanol).
+   * The multiplets inside windowPpm are then read together: only the sum of their H counts, as CH2 carbons (each passes the diastereotopic replacement test) and at most maxMethine CH.
+   */
+  ch2Envelope: {windowPpm: [0.7, 2.6] as [number, number], multiplicities: ['m', 'multiplet', 'unresolved', 'dd', 'ddd', 'dt', 'td', 'dq', 'qd', 'tt', 'dddd', 'quint', 'sext', 'sept', 'br d', 'br m'] as string[], pairLabels: ['unresolved', 't', 'td', 'dq', 'qd', 'ABq', 'br m', 'dddd'] as string[], maxMethine: 2, minSignals: 2, maxCarbons: 9, extraAlternativesMax: 12},
   /**
    * v1.4.10: how much one IR band counts follows its STRENGTH (height relative to the strongest band). Before, a band without a traced area counted fully and a strong band with one only 0.3-0.45, so ripples of 5-10 % depth outweighed the C=O.
    * floor: share a band of no height keeps; unknown: strength of a band whose height is not known; modality: weight of the whole IR against the 1H (it no longer follows the mean weight of the bands, which falls with every weak band listed).
@@ -309,6 +316,8 @@ export const V12_CONFIG = {
     ] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
     /** v1.4.10: two C=O side by side: they add no H and no strong band of their own, so every ketone or ester had a twin with one more C=O. */
     rulesV1410: [{smarts: '[CX3](=[OX1])-[CX3](=[OX1])', points: 4, label: '兩個 C=O 直接相連（圖譜無法排除，但少見）'}] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
+    /** v1.4.11: a saturated ring atom shared by two rings: the multiplets of a monocyclic ring fit a bicyclic one as well, and monocyclic rings are far more common. */
+    rulesV1411: [{smarts: '[CX4;x3]', points: 3, label: '飽和雙環骨架（單環也能解釋時少見）'}, {smarts: '[OX2]1[CX4;H0][CX4;H0]1', points: 4, label: '兩個碳都沒有氫的環氧化物（圖譜看不到它，但少見）'}, {smarts: 'a12aaa(aa1)~[*;!a]~a1aaa(aa1)~[*;!a]~[*;!a]~2', points: 12, label: '兩個苯環以對位用短橋互扣（[2.1] 對環芳，張力大）'}] as {smarts: string; points: number; label: string; irRange?: [number, number]}[],
     /** Weight of the points in the pre-ranking before the scoring cap (points × this is added to the gap in hydrogen classes). */
     prefilterWeight: 0.25,
   },
@@ -638,6 +647,8 @@ export const V12_CONFIG = {
      */
     smallFormulaNames: 40,
     /** v1.4.10: small formulas among the first `topHypotheses` of the composition list are searched before the k round-robin, whatever the O floor from a pair C=O + C-O bands says (ketones have a band at 1100-1220 as well); smallNames: the new number of small names. */
+    /** v1.4.11: the small formulas that are not finished are searched again until this share of the clock before round 2 begins: every one of at most maxHeavy heavy atoms, each with at most againShare of the clock. */
+    v1411: {againUntil: 0.6, againShare: 0.08, maxHeavy: 12},
     v1410: {topHypotheses: 40, smallNames: 80, /** One small formula may use this share of the clock (an equal share is ~60 ms and cuts cyclohexanone off); most need a few ms. */ smallMinShare: 0.05, /** After round 2, with the clock that is left (until lateUntil of it): the small formulas of the first `topHypotheses` that hit their step cap once more, then the next lateNames of the plan, each with at most lateMaxStates steps. */ lateNames: 16, lateUntil: 0.85, lateMaxShare: 0.13, lateMaxStates: 1_500_000},
     /** v1.4.7: the 12 ordinary names go to formulas a benzene / naphthalene reading (the templates of v1.4.6) can hold; formulas only the new rings can hold (anthracene, furans) get these names after them. */
     newRingNames: 6,

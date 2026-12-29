@@ -3793,7 +3793,7 @@ export class SpectrumParser {
         id: sg.id, x: Number(sg.ppm.toFixed(2)), y: physicalY, width: 0.05, shape: "sharp",
         integration: sg.integration, integral: sg.integration ?? undefined,
         multiplicity: sg.multiplicity, jValues: sg.jHz !== null ? [sg.jHz] : [],
-        autoEstimate: { integrationRaw: sg.integrationRaw, lineCount: sg.lines.length, spacingsHz: sg.spacingsHz.map((v) => Number(v.toFixed(1))), ...(note ? { note } : {}) },
+        autoEstimate: { integrationRaw: sg.integrationRaw, lineCount: sg.lines.length, spacingsHz: sg.spacingsHz.map((v) => Number(v.toFixed(1))), ...(note ? { note } : {}), ...(sg.overlap.length ? { overlap: sg.overlap.map((o) => o.kind === "WIDE" ? `範圍寬 ${o.hz} Hz` : o.kind === "NOT_INTEGER" ? `積分 ${o.raw} 不接近整數` : "峰太寬（也可能是 OH／NH）").join("、") } : {}) },
         detectionSource: "AUTO_IMAGE_DETECTION", provenance: "AI_DETECTED", role: "ANALYTE", signalRole: "ANALYTE",
         manualPeak: false, manualEdited: false, userModified: false,
       });

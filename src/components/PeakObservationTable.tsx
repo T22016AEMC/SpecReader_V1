@@ -82,6 +82,7 @@ export function PeakObservationTable({spectrum:s,modality,selectedId,onSelect,on
  </div>
  </details>
  </div>
+ {modality==='1H_NMR'&&origin==='AUTO'&&p.autoEstimate?.overlap&&<p className="mt-1 text-xs leading-4 text-amber-300" data-testid="overlap-hint">可能重疊：{p.autoEstimate.overlap}。積分請填整團的總氫數。</p>}
  </li>;
  })}</ul></>;
 }

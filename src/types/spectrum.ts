@@ -437,7 +437,7 @@ export interface SpectralPeak {
   /** v1.4.4 stop 3: the user pressed 「確認全部自動標記」 for this automatic mark. It stays an automatic mark (same colour, label 自動); only the data check stops counting it as unconfirmed. Read by the UI only, never by the analysis. */
   autoConfirmed?: boolean;
   /** v1.4.4 stop 3 (¹H image auto marks, detail only): the raw integral ratio before rounding to an integer, the number of resolved lines and the line spacings in Hz. Never read by the analysis. */
-  autoEstimate?: { integrationRaw?: number | null; lineCount?: number; spacingsHz?: number[]; note?: string };
+  autoEstimate?: { integrationRaw?: number | null; lineCount?: number; spacingsHz?: number[]; note?: string; /** v1.4.11: why the signal may be several overlapping ones (display only). */ overlap?: string };
   pixelX?: number;
   pixelY?: number;
   isCalibrated?: boolean;

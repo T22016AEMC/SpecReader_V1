@@ -42,6 +42,18 @@ export const NMR_AUTO_CONFIG = {
 
 export type AutoMultiplicity = 's' | 'd' | 't' | 'q' | 'm';
 
+export type OverlapSign = {kind: 'WIDE'; hz: number} | {kind: 'NOT_INTEGER'; raw: number} | {kind: 'BROAD_LINE'};
+/** ENGINEERING JUDGEMENT: a first-order multiplet of one kind of H is seldom wider than 45 Hz (septet of an isopropyl group: 42 Hz); a ratio further than 0.25 from an integer (above 1.2 H) is not one clean group. */
+export const OVERLAP_CONFIG = {maxSpanHz: 45, maxIntegerError: 0.25, integerErrorFrom: 1.2} as const;
+/** v1.4.11: signs that one group of lines holds several kinds of H. Nothing is split: the label stays m (or empty) and the whole integral counts. */
+export function overlapSigns(s: {multiplicity: AutoMultiplicity | null; spacingsHz: number[]; integrationRaw: number | null; lines: {fwhm: number | null}[]}, narrowestSingleFwhm: number | null): OverlapSign[] {
+  const O = OVERLAP_CONFIG, out: OverlapSign[] = [], span = s.spacingsHz.reduce((a, b) => a + b, 0);
+  if (s.multiplicity === 'm' && span > O.maxSpanHz) out.push({kind: 'WIDE', hz: Math.round(span)});
+  if ((s.multiplicity === 'm' || s.multiplicity === null) && s.integrationRaw !== null && s.integrationRaw > O.integerErrorFrom && Math.abs(s.integrationRaw - Math.round(s.integrationRaw)) >= O.maxIntegerError) out.push({kind: 'NOT_INTEGER', raw: s.integrationRaw});
+  if (s.lines.length === 1 && s.multiplicity === null && s.lines[0].fwhm !== null && narrowestSingleFwhm !== null && s.lines[0].fwhm > NMR_AUTO_CONFIG.singletWidthRatio * narrowestSingleFwhm) out.push({kind: 'BROAD_LINE'});
+  return out;
+}
+
 export interface NmrAutoSignal {
   /** Stable id from the pixel of the signal's centre, e.g. `1H_NMR-auto-px412`. */
   id: string;
@@ -64,6 +76,8 @@ export interface NmrAutoSignal {
   /** Coupling constant in Hz (one decimal); only for d, t, q. */
   jHz: number | null;
   spacingsHz: number[];
+  /** v1.4.11: why this group may be several overlapping signals (display only; [] = no sign of it). */
+  overlap: OverlapSign[];
   /** True for a signal that was excluded from the integral conversion (solvent residual, TMS). */
   excluded: boolean;
 }
@@ -173,7 +187,7 @@ export function analyzeNmrCurve(curve: NmrCurvePoint[], options: NmrAutoOptions)
     const ppm = options.ppmAt(center);
     return {
       id: `1H_NMR-auto-px${Math.round(center)}`, lines: g, centerPx: center, firstPx: g[0].x, lastPx: g[g.length - 1].x, heightPx, ppm,
-      area: mhz ? area : null, integration: null, integrationRaw: null, multiplicity: cls.multiplicity, jHz: cls.jHz, spacingsHz,
+      area: mhz ? area : null, integration: null, integrationRaw: null, multiplicity: cls.multiplicity, jHz: cls.jHz, spacingsHz, overlap: [],
       excluded: Boolean(options.excludeFromIntegration?.(ppm)),
     };
   });
@@ -205,5 +219,6 @@ export function analyzeNmrCurve(curve: NmrCurvePoint[], options: NmrAutoOptions)
       }
     }
   }
+  if (mhz) for (const s of signals) if (!s.excluded) s.overlap = overlapSigns(s, narrowest);
   return {signals, lineCount: lines.length, detection, hzPerPx, notes};
 }
