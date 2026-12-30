@@ -1,3 +1,5 @@
+import {quickC13Distance} from './c13QuickMatch';
+import {v1500Active} from '../constraints/v1500Gate';
 import {StructureParserAdapter} from '../chemistryEngine';
 import {oddityOf} from '../scientificEngines/oddityPrior';
 import {V12_CONFIG} from '../constraints/v12Config';
@@ -62,18 +64,22 @@ function heavyFormula(smiles: string): string {
  * nothing is deleted. This is a SCREENING HEURISTIC, NOT A SCORE (rules and weights: ENUMERATION_CONFIG.prefilter). Inside the passing part, candidates whose number of environments is closest to the number of observed signals come
  * first (more environments than observed signals means unobserved or overlapped signals); ties keep the incoming order.
  */
-export function capScored(smiles: string[], observed: {h1: number | null | undefined; /** v1.4.11, see h1ClassGap */ h1Split?: number; /** v1.4.11, for the quick 1H comparison */ h1Signals?: (ObservedLike & {broad?: boolean})[]; solvent?: string; c13: number | null | undefined}, maxScored: number, plausibility?: PlausibilityEvidence, irPositions: readonly number[] = [], azine = false): {scored: string[]; deferred: string[]; prefilter: NonNullable<EnumerationDiagnostics['deferred']['prefilter']> | null} {
+export function capScored(smiles: string[], observed: {h1: number | null | undefined; /** v1.4.11, see h1ClassGap */ h1Split?: number; /** v1.4.11, for the quick 1H comparison */ h1Signals?: (ObservedLike & {broad?: boolean})[]; solvent?: string; c13: number | null | undefined; /** v1.5.0, for the quick 13C comparison (ppm) */ c13Signals?: number[]}, maxScored: number, plausibility?: PlausibilityEvidence, irPositions: readonly number[] = [], azine = false): {scored: string[]; deferred: string[]; prefilter: NonNullable<EnumerationDiagnostics['deferred']['prefilter']> | null} {
   if (smiles.length <= maxScored) return {scored: smiles, deferred: [], prefilter: null};
   const P = CFG.prefilter;
   const h1 = observed.h1 && observed.h1 > 0 ? observed.h1 : null, c13 = observed.c13 && observed.c13 > 0 ? observed.c13 : null;
   const split = observed.h1Split ?? 0;
+  // v1.5.0: with a 13C table the measured shifts choose the candidates (c13QuickMatch.ts)
+  const lines = v1500Active() && observed.c13Signals?.length ? observed.c13Signals : null, far = new Map<string, number>();
+  const c13Far = (s: string) => { if (!lines) return 0; let d = far.get(s); if (d === undefined) far.set(s, d = quickC13Distance(s, lines)); return d; };
   const passing: {s: string; gap: number; i: number}[] = [], failing: string[] = [];
   // v1.4.11: with thousands of candidates the checks below took longer than the search. The hydrogen classes alone (0.2 ms) choose the ones that are looked at; the rest keeps its place behind them.
   let looked: string[] = smiles, unseen: string[] = [];
   if (v1411Active() && smiles.length > P.maxExamined && h1 !== null) {
     const heavySize = (s: string) => (s.match(/Cl|Br|Si|[BCNOPSFIbcnops]/g) ?? []).length;
-    const rank = smiles.map((s, i) => { const t = topologyClasses(s, split > 0), g = t ? h1ClassGap(t, h1, split) : 0; return {s, i, g: g < 0 ? 1000 : g, small: heavySize(s) <= CFG.analysis.smallFormulaMaxHeavy}; });
-    rank.sort((a, b) => Number(b.small) - Number(a.small) || a.g - b.g || a.i - b.i);
+    const rank = smiles.map((s, i) => { const t = topologyClasses(s, split > 0), g = t ? h1ClassGap(t, h1, split) : 0; return {s, i, g: g < 0 ? 1000 : g, small: !lines && heavySize(s) <= CFG.analysis.smallFormulaMaxHeavy}; });
+    if (lines) { for (const x of rank) if (x.g < 1000) c13Far(x.s); rank.sort((a, b) => Number(a.g >= 1000) - Number(b.g >= 1000) || (a.g >= 1000 ? 0 : c13Far(a.s) - c13Far(b.s)) || a.g - b.g || a.i - b.i); }
+    else rank.sort((a, b) => Number(b.small) - Number(a.small) || a.g - b.g || a.i - b.i);
     looked = rank.slice(0, P.maxExamined).map(x => x.s); unseen = rank.slice(P.maxExamined).map(x => x.s);
   }
   looked.forEach((s, i) => {
@@ -96,10 +102,11 @@ export function capScored(smiles: string[], observed: {h1: number | null | undef
     for (const l of [...byFormula.values()].filter(x => x.length <= K.smallFormulaKeep && heavy(x[0].s) <= K.smallFormulaMaxHeavy).sort((a, b) => heavy(a[0].s) - heavy(b[0].s))) if (small.size + l.length <= K.smallFormulaTotal) l.forEach(p => small.add(p));
     if (small.size) passing.splice(0, passing.length, ...passing.filter(p => small.has(p)), ...passing.filter(p => !small.has(p)));
   }
+  if (lines) passing.sort((a, b) => c13Far(a.s) - c13Far(b.s) || a.gap - b.gap || a.i - b.i);
   // v1.4.11: the closest ones by the quick 1H comparison take most of the places; the rest is filled in the order above.
   const quick = v1411Active() && observed.h1Signals ? observedVariants(observed.h1Signals) : null;
   if (quick) {
-    const Q = CFG.prefilter.quickH1, dist = passing.slice(0, Q.maxCompared).map((p, i) => ({p, i, d: quickH1Distance(p.s, quick, observed.solvent ?? 'CDCl3') + Q.oddityWeight * oddityOf(p.s, irPositions, azine).penalty}));
+    const Q = CFG.prefilter.quickH1, dist = passing.slice(0, Q.maxCompared).map((p, i) => ({p, i, d: quickH1Distance(p.s, quick, observed.solvent ?? 'CDCl3') + Q.c13Weight * c13Far(p.s) + Q.oddityWeight * oddityOf(p.s, irPositions, azine).penalty}));
     const chosen = dist.sort((a, b) => a.d - b.d || a.i - b.i).slice(0, Math.floor(Q.share * maxScored)).map(x => x.p), set = new Set(chosen);
     passing.splice(0, passing.length, ...chosen, ...passing.filter(p => !set.has(p)));
   }

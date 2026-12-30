@@ -19,6 +19,8 @@ import {gemDimethylObservedPair,hasGemDimethylOnAlkene,splitGemDimethylEnvs} fro
 import {ch2EnvelopeMembers,dtObservedPairs} from './diastereotopicReading';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
 import {v1411Active} from '../constraints/v1411Gate';
+import {v1500Active} from '../constraints/v1500Gate';
+import {matchC13} from './c13Matching';
 import {carbonylBandEntries,carbonylMissingEntries} from './carbonylClasses';
 import {amidePairObserved,splitAmideEnvs} from './h1BetaRules';
 import {isCarbonylOvertone} from './irMissingXH';
@@ -171,7 +173,8 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
   // v1.4.0 stop 14 (v140.calibration2): carbons listed as 資料不足 (F / I polyhalomethane C-H) have no predicted number; they are never a ranking basis (see the 1H entry below)
   const hInsufficient=(hPredResult as {insufficientDataEnvironments?:{integration:number}[]}).insufficientDataEnvironments??[];
   if(gemSplit){const g=StructureParserAdapter.parseSmilesGraph(smiles.trim()).graph,sp=g?(gemSplit==='AMIDE'?splitAmideEnvs:splitGemDimethylEnvs)(hPred,g):null;if(!sp||!sp.split)return null;hPred=sp.envs;}
-  const cPred=NMRGraphPredictor.predict13CFromStructureGraph(structure,{solvent:sources['13C_NMR']?.nmrSolvent??'Unknown'}).environments;
+  // only needed next to a 13C table (v1.5.0: before, it was computed for every candidate and thrown away)
+  const cPred=evidence.some(e=>e.sourceModality==='13C_NMR')?NMRGraphPredictor.predict13CFromStructureGraph(structure,{solvent:sources['13C_NMR']?.nmrSolvent??'Unknown'}).environments:[];
 
   const hObs=evidence.filter(e=>e.sourceModality==='1H_NMR'),cObs=evidence.filter(e=>e.sourceModality==='13C_NMR'),matchOn=v140MatchingActive();
   const hMatrix=hObs.map(ev=>hPred.map(p=>{
@@ -216,7 +219,9 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
       if(g.worth>now+V12_CONFIG.groupedMatch.minGain){absorbed=g.absorbed;integralScale=g.scale;for(const [i,j] of g.assignment){hAssignment.set(i,j);hMatrix[i][j]=g.values[i];}}
     }
   }
-  const cAssignment=globalPeakAssignment(cMatrix);
+  const cAssignment=globalPeakAssignment(cMatrix),solventLines=new Set((sources['13C_NMR']?.peaks??[]).filter(p=>p.optionalObservation).map(p=>p.x));
+  // v1.5.0: two-way comparison with the error of each predicted carbon (c13Matching.ts)
+  const c13=v1500Active()&&cObs.length&&cPred.length?matchC13(cObs.map(e=>({ppm:e.originalObservedData.position??0,share:sources['13C_NMR']?.quantitativeCarbonExperiment&&cObsTotal>0&&e.originalObservedData.relativeIntegral!=null?e.originalObservedData.relativeIntegral/cObsTotal:null})),cPred):null;
   const irPred=IREngine.predictIRFromStructure(structure).spectrum.peaks;
   const candidateIRBands=irCandidateBands(smiles,true);
   const irProcessed=sources.IR?prepareIR(sources.IR):null;
@@ -245,7 +250,9 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
       if(best===undefined&&hInsufficient.length&&x>=V12_CONFIG.v140Calibration2.insufficientWindowPpm[0]&&x<=V12_CONFIG.v140Calibration2.insufficientWindowPpm[1]){compatibility=null;weight=0;method='資料不足；無獨立分數（候選有同碳多鹵 C-H，含 F 或 I，無預測位移）';limitations.push('F／I 多鹵甲烷只有各 2 個真值，不校準也不輸出預測值；不當排名依據');}
     } else if(x!==undefined && ev.sourceModality==='13C_NMR') {
       const row=cObs.indexOf(ev),best=cAssignment.get(row);
-      compatibility=best===undefined?0:cMatrix[row][best];weight=.8;method='全域碳環境匹配（含未匹配訊號）';limitations.push('經驗位移與等價碳模型，非高精度量子或訓練模型');
+      compatibility=c13?c13.values[row]:best===undefined?0:cMatrix[row][best];weight=.8;
+      // v1.5.0: a line at the solvent's own place speaks for a candidate that has a carbon there and against none that has not
+      if(c13&&compatibility<V12_CONFIG.c13Match.solventLineMin&&solventLines.has(x)){compatibility=null;weight=0;method='落在溶劑 ¹³C 位置的峰：候選在此沒有碳，不計分';}method='全域碳環境匹配（含未匹配訊號）';limitations.push('經驗位移與等價碳模型，非高精度量子或訓練模型');
     } else if(x!==undefined && ev.sourceModality==='MS') {
       const s=sources.MS,observed=bundle.msAnalysis?.molecularIonCandidateMz;
       if(s?.msParams?.ionAssignmentConfirmed&&observed!==null&&observed!==undefined&&Math.abs(x-observed)<.001){const theoretical=ionMz(ChemistryEngine.calculateMasses(structure.atomCounts).exactMass,adduct(s),s?.msParams?.chargeState??1);const tolerance=s?.msParams?.isHighResolution?theoretical*(s.msParams.massTolerancePpm??5)/1e6:(s?.msParams?.massToleranceDa??.5);compatibility=gaussian(x-theoretical,tolerance);weight=.9;method='實測分子離子候選與理論離子 m/z／電荷／加合比較';limitations.push('未人工確認分子離子時，其歸屬仍為假設');}
@@ -295,6 +302,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
     // v1.4.2 (ir.negativeEvidence, default off): missing nitrile / C-nitro / terminal alkyne C-H band, behind the data gate; scored down, never rejected
     if(v142NegativeEvidenceActive())entries.push(...negativeEvidenceEntries(smiles,sources.IR,irProcessed,negIrWeight));
   }
+  if(c13)for(const m of c13.missing){const p=cPred[m.env];entries.push({evidenceId:`13C:unmatched-predicted:${(p.shiftPpm+m.env/1000).toFixed(3)}`,observationIds:[],sourceModality:'13C_NMR',compatibility:m.value,weight:m.weight,contribution:m.value*m.weight,method:`候選有一種碳（預測 δ ${p.shiftPpm.toFixed(1)}）沒有自己的 ¹³C 訊號；附近有峰時視為重疊`,display:`候選有一種碳（預測 δ ${p.shiftPpm.toFixed(1)}）沒有自己的 ¹³C 訊號${m.value>=.3?'，可能與鄰近的峰重疊':''}`,limitations:['不含氫的碳訊號弱，可能沒有被標出']});}
   const modalityScores:CandidateScoreLedger['modalityScores']={},modalityWeights:CandidateScoreLedger['modalityWeights']={};
   let totalWeight=0,totalContribution=0;
   for(const mod of ['IR','1H_NMR','13C_NMR','MS','MS/MS','ToF-SIMS'] as const){const terms=entries.filter(e=>e.sourceModality===mod&&e.weight>0);const total=terms.reduce((s,e)=>s+e.weight,0);modalityScores[mod]=total?100*terms.reduce((s,e)=>s+e.contribution,0)/total:null;const reliability=mod==='IR'&&terms.length&&irProcessed&&v1410Active()?V12_CONFIG.irStrength.modality*(irProcessed.irDataQuality??.6):terms.length?total/terms.length:0;modalityWeights[mod]=reliability;if(modalityScores[mod]!=null){totalWeight+=reliability;totalContribution+=modalityScores[mod]!*reliability;}}

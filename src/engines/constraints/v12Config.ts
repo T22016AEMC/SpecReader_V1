@@ -244,6 +244,10 @@ export const V12_CONFIG = {
   useV1411: true as boolean,
   /** v1.4.12: a 1H signal the user labels br or br s IS a broad signal (OH, NH). Before, only a separate isBroad mark counted, which the page never sets. false = the behaviour of 1.4.11. */
   useV1412: true as boolean,
+  /** v1.5.0 total switch of the 13C rules (see v1500Gate.ts); false = the behaviour of 1.4.12. */
+  useV1500: true as boolean,
+  /** v1.5.0, see c13Matching.ts. ppm / weights; ENGINEERING JUDGEMENT, not calibrated on the user's spectra. */
+  c13Match: {widthBase: 0.7, widthFactor: 1.3, vague: 0.5, shared: 0.8, missing: 0.8, missingQuaternary: 0.35, weight: 0.8, solventLineMin: 0.3},
   /**
    * v1.4.11: the CH2 hydrogens of a saturated ring overlap and mix: the equatorial H of three carbons and the axial H of the same three appear as four or five multiplets, none of which belongs to one carbon (cyclohexanol).
    * The multiplets inside windowPpm are then read together: only the sum of their H counts, as CH2 carbons (each passes the diastereotopic replacement test) and at most maxMethine CH.

@@ -432,7 +432,7 @@ export class WorkbenchOrchestrator {
         : spectrum.modality === "13C_NMR"
           ? ref.c13Shifts
           : [];
-    const tolerance = spectrum.modality === "1H_NMR" ? 0.06 : 0.6;
+    const tolerance = spectrum.modality === "1H_NMR" ? 0.06 : 0.7;   // ¹³C: the outer lines of the DMSO-d6 septet lie 0.63 ppm from its centre
 
     const updatedPeaks = spectrum.peaks.map((pk) => {
       // An explicit user classification always wins over automatic solvent matching (P1a).
@@ -863,13 +863,13 @@ export class WorkbenchOrchestrator {
 
   /**
    * After a calibration (the user's, or the axis reading's), a frequency or a solvent change: make the automatic marks when this spectrum's switch is on.
-   * Only IR pictures and ¹H pictures whose lines the module traced itself; everything else (numeric files, ¹³C, MS, ¹H read by Gemini) comes back unchanged.
+   * Only IR pictures and ¹H / ¹³C (v1.5.0) pictures whose lines the module traced itself; everything else (numeric files, MS, NMR read by Gemini) comes back unchanged.
    */
   static autoMarkIfEnabled(spectrum: ExperimentalSpectrumData): ExperimentalSpectrumData {
     if (spectrum.autoPeaksEnabled === false) return spectrum;
     const isImage = spectrum.sourceType === "IMAGE_EXPERIMENTAL" || Boolean(spectrum.digitizedFromImage);
     if (!isImage || spectrum.calibrationFailed) return spectrum;
-    if (spectrum.modality === "1H_NMR") return SpectrumParser.canAutoMarkNmrImage(spectrum) ? WorkbenchOrchestrator.autoMarkPeaks(spectrum) : spectrum;
+    if (spectrum.modality === "1H_NMR" || spectrum.modality === "13C_NMR") return SpectrumParser.canAutoMarkNmrImage(spectrum) ? WorkbenchOrchestrator.autoMarkPeaks(spectrum) : spectrum;
     if (spectrum.modality === "IR") {
       const src = spectrum.imageCalibration?.source;
       return SpectrumParser.isUserCalibratedSource(src) || src === "AUTO_AXIS_OCR" ? WorkbenchOrchestrator.autoMarkPeaks(spectrum) : spectrum;
@@ -882,13 +882,13 @@ export class WorkbenchOrchestrator {
    * and never bringing back a deleted one. The caller decides WHETHER to call it (the per-spectrum switch). Routes:
    *  - ¹H picture traced by the module, axis calibrated → the line tracer (positions, J, integrals) and the existing solvent tagging;
    *  - IR picture with a traced curve and a calibration (the user's or the automatic axis reading) → the existing curve search (processIRSeries);
-   *  - everything else (numeric files, Gemini pictures, ¹³C, MS) → the existing re-search, unchanged.
+   *  - everything else (numeric files, Gemini pictures, MS) → the existing re-search, unchanged.
    */
   static autoMarkPeaks(spectrum: ExperimentalSpectrumData): ExperimentalSpectrumData {
     const next0 = { ...spectrum, autoPeaksEnabled: true };
     if (SpectrumParser.canAutoMarkNmrImage(next0)) {
       const solvent = next0.nmrSolvent && next0.nmrSolvent !== "Unknown" ? next0.nmrSolvent : null;
-      const marked = SpectrumParser.applyNmrImageAutoMarks(next0, { solventShifts: solvent ? NMR_SOLVENT_REFERENCE_SHIFTS[solvent]?.h1Shifts ?? [] : [] });
+      const marked = SpectrumParser.applyNmrImageAutoMarks(next0, { solventShifts: solvent && next0.modality === "1H_NMR" ? NMR_SOLVENT_REFERENCE_SHIFTS[solvent]?.h1Shifts ?? [] : [] });
       return solvent ? WorkbenchOrchestrator.applyNmrSolventTagging(marked, solvent) : marked;
     }
     const isImage = next0.sourceType === "IMAGE_EXPERIMENTAL" || Boolean(next0.digitizedFromImage);

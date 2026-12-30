@@ -37,3 +37,31 @@ test('手動輸入峰表（含 br s 的 OH），不填分子式：1-甲氧基-2-
   await page.getByRole('tab', {name: '預測結構'}).click();
   await expect(page.getByTestId('conclusion-block')).toContainText('COCC(C)O');
 });
+
+// v1.5.0: the same way with a 13C table. Usual literature values, not measured spectra.
+test('手動輸入 IR、¹H、¹³C 峰表，不填分子式：雙酚 A 是第 1 名', async ({page}) => {
+  test.setTimeout(240_000);
+  page.on('dialog', d => d.accept());
+  await page.goto('/');
+  await page.getByRole('button', {name: '重置空白未知物'}).click();
+  const h1: [number, number, string][] = [[9.2, 2, 's'], [6.98, 4, 'd'], [6.64, 4, 'd'], [1.53, 6, 's']];
+  await page.getByRole('button', {name: /^¹H NMR/}).first().click();
+  await page.getByRole('button', {name: /建立 ¹H NMR 手動訊號工作表/}).click();
+  await page.getByLabel('氘代溶劑', {exact: true}).selectOption('DMSO-d6');
+  await add(page, h1.map(([x]) => [x]));
+  const h = await rows(page, '1H_NMR');
+  for (const [x, n, m] of h1) { await page.getByLabel(`1H_NMR 標記 ${h.get(x)} 相對積分`, {exact: true}).fill(String(n)); await page.getByLabel(`1H_NMR 標記 ${h.get(x)} 多重性`, {exact: true}).selectOption(m); }
+  await page.getByRole('button', {name: /^¹³C NMR/}).first().click();
+  await page.getByRole('button', {name: /建立 ¹³C NMR 手動訊號工作表/}).click();
+  await page.getByLabel('氘代溶劑', {exact: true}).selectOption('DMSO-d6');
+  await add(page, [[154.9], [141.1], [127.3], [114.5], [41.0], [30.8]]);
+  await page.getByRole('button', {name: /^IR/}).first().click();
+  await page.getByRole('button', {name: /建立 IR 手動訊號工作表/}).click();
+  await add(page, [[3350, 60], [3030, 85], [2970, 70], [1610, 60], [1600, 60], [1510, 15], [1440, 50], [1360, 60], [1240, 15], [1220, 20], [1175, 15], [1085, 70], [1010, 75], [825, 25], [565, 60]]);
+  await page.getByLabel(`IR 標記 ${(await rows(page, 'IR')).get(3350)} 吸收帶形態`, {exact: true}).selectOption('broad');
+  await page.getByRole('navigation', {name: 'Mode A 三頁流程'}).getByRole('button', {name: /^第 3 頁.*化學判讀/}).click();
+  await page.getByRole('button', {name: '開始分析', exact: true}).click();
+  await page.locator('[data-testid="analysis-control"][data-result-current="true"]').waitFor({timeout: 180_000});
+  await page.getByRole('tab', {name: '預測結構'}).click();
+  await expect(page.getByTestId('conclusion-block')).toContainText('CC(C)(c1ccc(O)cc1)c1ccc(O)cc1');
+});

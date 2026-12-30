@@ -98,7 +98,7 @@ export const ENUMERATION_CONFIG = {
     /** v1.4.11: how many candidates are checked for plausibility and rare linkages (about 1.5 ms each). */
     maxExamined: 2000,
     /** v1.4.11 (h1QuickMatch.ts): share of the scored places given to the closest candidates of the quick 1H comparison, at most maxCompared are compared (about 1 ms each); oddityWeight: ppm per point of the rare-structure deduction. ENGINEERING JUDGEMENT. */
-    quickH1: {share: 0.7, maxCompared: 1500, oddityWeight: 0.01},
+    quickH1: {share: 0.7, maxCompared: 1500, oddityWeight: 0.01, /** v1.5.0: what a 13C distance of 1 (no line fits) counts next to the 1H distance in ppm */ c13Weight: 1},
     /** Candidates with fewer topological 1H environments than observed 1H signals go after the others. */
     requireH1Classes: true as boolean,
     /** Candidates with fewer carbon classes than observed 13C signals go after the others. */

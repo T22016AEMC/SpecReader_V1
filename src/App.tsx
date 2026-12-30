@@ -1465,9 +1465,9 @@ export default function App() {
     const isImg = Boolean(spec.digitizedFromImage || spec.sourceType === "IMAGE_EXPERIMENTAL");
     const src = spec.imageCalibration?.source;
     // 圖片 IR／¹H 要有校正（使用者的，或座標軸自動辨識的）才能標峰
-    const needsCalibration = isImg && (mod === "IR" || mod === "1H_NMR") && !(SpectrumParser.isUserCalibratedSource(src) || src === "AUTO_AXIS_OCR");
+    const needsCalibration = isImg && (mod === "IR" || mod === "1H_NMR" || mod === "13C_NMR") && !(SpectrumParser.isUserCalibratedSource(src) || src === "AUTO_AXIS_OCR");
     if (needsCalibration) {
-      setUploadStatusMsg(`${mod === "IR" ? "IR" : "¹H"} 圖片尚未完成座標校正，無法自動標峰；請先到第 2 頁校正（或等自動校正完成），再按「自動尋峰」。`);
+      setUploadStatusMsg(`${mod === "IR" ? "IR" : mod === "1H_NMR" ? "¹H" : "¹³C"} 圖片尚未完成座標校正，無法自動標峰；請先到第 2 頁校正（或等自動校正完成），再按「自動尋峰」。`);
       return;
     }
     const updated = WorkbenchOrchestrator.autoMarkPeaks(spec);
