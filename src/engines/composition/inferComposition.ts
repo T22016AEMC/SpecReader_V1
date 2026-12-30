@@ -1,3 +1,4 @@
+import {v1500Active} from '../constraints/v1500Gate';
 import {v1411Active} from '../constraints/v1411Gate';
 import {dtObservedPairs} from '../scientificEngines/diastereotopicReading';
 import {v147Active} from '../constraints/v147Gate';
@@ -133,7 +134,8 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
  const usableIons=(ms?.ions??[]).filter(i=>!i.rejected);
  // 1H(+IR) only (v1.1.6): visible carbon environments V = non-optional, non-exchangeable 1H signals.
  const visibleCarbonEnvironments=observations.filter(o=>o.modality==='1H_NMR'&&!o.optional&&o.shape!=='BROAD'&&o.multiplicity!=='br'&&o.multiplicity!=='br s').length;
- const h1Only=!usableIons.length&&!c13Count&&Boolean(S)&&visibleCarbonEnvironments>0;
+ // v1.5.0: with a 13C table the same route is used (before, 13C switched to an older route without the symmetry, ring and oxygen rules of the 1H route); the 13C lines only narrow the carbon range.
+ const h1Only=!usableIons.length&&(!c13Count||v1500Active())&&Boolean(S)&&visibleCarbonEnvironments>0;
  // v1.2.1: planning on → S needs S-specific evidence (hasEvidence), and without a mass the O count follows the IR evidence floor (A1, A2).
  const v121=planningActive();
  const userMass=v147Active()&&Boolean(bundle.userMolecularWeight),sulfurAllowed=!v121||hasEvidence('S')||userMass;
@@ -211,11 +213,13 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
     let cLo=0,cHi=0;
     for(const o of visibleSignals){
      const a=ratioById.get(o.id);
+     if(c13Count&&a!==undefined&&o.value>=CFG.c13Route.aromaticHAbovePpm){cLo+=k*a;cHi+=k*a;continue;}   // v1.5.0: every aromatic H sits on a carbon of its own
      if(a===undefined){cLo+=CFG.h1OnlyUnintegratedSignalCarbons[0];cHi+=CFG.h1OnlyUnintegratedSignalCarbons[1];}
      else {cLo+=Math.ceil(k*a/3);cHi+=k*a;}
     }
     if(v1411Active())cLo-=sharedCarbons(visibleSignals.map(o=>({position:o.value,relativeIntegral:o.relativeIntegral,multiplicity:o.multiplicity})),visibleSignals.map(o=>k*(ratioById.get(o.id)??0)));
-    cLo=Math.max(1,cLo);cHi+=CFG.h1OnlyInvisibleCarbonMax;cs.push(cLo,cHi);
+    // v1.5.0: lines beyond the 1H signals are carbons without H, each possibly k times by symmetry
+    cLo=Math.max(1,cLo,c13Count);cHi=Math.max(cLo,cHi+Math.max(CFG.h1OnlyInvisibleCarbonMax,Math.min(CFG.c13Route.invisibleMax,Math.max(0,c13Count-visibleSignals.length)*k)));cs.push(cLo,cHi);
     const hs=Array.from({length:CFG.maxExchangeableMissing+1},(_,e)=>k*S!+e);
     // v1.2.1b: the O window of k copies of the unit reaches k × floor + allowed, so the O cap of this k is at least that (Golden Rules still apply inside enumerateFormulas).
     const oCap=oxygenFloor?Math.max(caps.O??0,k*oxygenFloor.floor+V12_CONFIG.planning.oxygenAllowedAboveFloor):caps.O;

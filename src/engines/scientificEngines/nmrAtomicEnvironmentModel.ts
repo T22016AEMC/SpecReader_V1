@@ -11,7 +11,10 @@ import {applyCoverageH1} from './h1CoverageRules';
 import {applyCalibration2H1} from './h1Calibration2';
 import {applyRound3H1} from './h1Round3';
 import {applyNmrshiftdb2H1} from './h1Nmrshiftdb2';
-import {enrichAtomicPrediction} from './atomicChemicalEnvironment';
+import {describeAtomicEnvironments,enrichAtomicPrediction} from './atomicChemicalEnvironment';
+import {v1500Active} from '../constraints/v1500Gate';
+import {lookupC13} from './c13Lookup';
+import {C13_RUNGS} from './c13SphereCode';
 import {
   CarbonEnvironment,
   CarbonEnvironmentType,
@@ -3764,6 +3767,21 @@ export class NMRGraphPredictor extends BaseEnvironmentPredictor {
    return v1410Active()&&cal2?applyBetaH1(measured,graph):measured;
  }
  static override predict13CFromStructureGraph(structure:ParsedChemicalStructure,options?:{solvent?:NMRSolvent;temperatureK?:number}){
-   return enrichAtomicPrediction(super.predict13CFromStructureGraph(structure,options),structure.smiles??'','13C_NMR',options);
+   const base=super.predict13CFromStructureGraph(structure,options);
+   if(!v1500Active())return enrichAtomicPrediction(base,structure.smiles??'','13C_NMR',options);
+   // v1.5.0: measured shifts per environment (c13Lookup.ts); a carbon the table does not know keeps the old increment value with a wide error
+   const graph=StructureParserAdapter.parseSmilesGraph((structure.smiles||'').trim()).graph;if(!graph)return base;
+   const at=lookupC13(graph),descriptors=describeAtomicEnvironments(structure.smiles??'',options??{});
+   const environments=base.environments.map(e=>{
+     const h0=e.atomIndices?.length?at(e.atomIndices[0]):null,atomicEnvironment=descriptors.filter(d=>e.atomIndices?.some(i=>d.atomId===`Atom_${i+1}`));
+     if(!h0)return {...e,atomicEnvironment,uncertaintyPpm:Math.max(8,e.uncertaintyPpm??8)};
+     const ppm=Number(h0.ppm.toFixed(1)),u=Number(h0.sigma.toFixed(1));
+     return {...e,atomicEnvironment,shiftPpm:ppm,chemicalShift:ppm,predictedDeltaPpm:ppm,uncertaintyPpm:u,expectedRange:[Number((ppm-u).toFixed(1)),Number((ppm+u).toFixed(1))] as [number,number],
+       appliedCorrections:[{termName:'Measured environment (nmrshiftdb2)',deltaPpm:ppm,reasonZh:`相同鍵結環境的實測 ¹³C 位移中位數（比對到第 ${C13_RUNGS[h0.rung].depth} 圈鄰近原子）`,applicableCondition:'nmrshiftdb2 measured 13C',dataNature:'EMPIRICAL_INCREMENT_MODEL' as const,citationId:'NMRSHIFTDB2'}],
+       assignment:`[實測資料查表預測] ${e.environment??''}${(e.equivalentCarbonCount??1)>1?` (${e.equivalentCarbonCount}C 對稱等效)`:' (1C)'} δ ${ppm.toFixed(1)} ± ${u.toFixed(1)} ppm`};
+   }).sort((a,b)=>b.shiftPpm-a.shiftPpm);
+   const byAtoms=new Map(environments.map(e=>[e.atomIndices?.join(),e]));
+   const peaks=base.peaks.map((p,i)=>{const e=byAtoms.get(base.environments[i]?.atomIndices?.join());return e?{...p,x:e.shiftPpm,predictedRange:e.expectedRange,assignment:e.assignment}:p;}).sort((a,b)=>b.x-a.x);
+   return {peaks,environments};
  }
 }

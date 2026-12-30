@@ -1,3 +1,4 @@
+import {v1500Active} from '../constraints/v1500Gate';
 import {isotopeEnvelope} from '../scientificEngines/isotopeEnvelope';
 import {COMPOSITION_CONFIG as CFG} from './compositionConfig';
 import type {Feature} from './functionalGroupBounds';
@@ -86,7 +87,11 @@ export function scoreComposition(counts:ElementCounts,mass:number,ion:IonHypothe
  }else reason(out.unknown,'無質量依據，分子大小未確認',[],'RULE');
  // 13C carbon count.
  const c13=ctx.nmr.c13,C=n(counts,'C');
- if(c13&&c13.count){
+ if(c13&&c13.count&&v1500Active()&&!ion){
+  // v1.5.0: more carbons than lines is what symmetry looks like, not a fault; the enumeration already keeps C at or above the line count and the structures are compared line by line
+  reason(C===c13.count?out.support:out.unknown,C===c13.count?`C=${C} 等於 ¹³C 獨立訊號數 ${c13.count}`:`C=${C}，¹³C 有 ${c13.count} 個獨立訊號；其餘由對稱等價或重疊解釋`,c13.observationIds,'13C_NMR');
+  if(c13.deptHydrogenMin!==null)reason(out.support,`H=${n(counts,'H')} ≥ DEPT 推得的碳上氫數下限 ${c13.deptHydrogenMin}`,c13.deptIds,'13C_NMR','HARD');
+ }else if(c13&&c13.count){
   const extra=C-c13.count,soft=c13.count*(CFG.noMassCarbonFactor-1)+CFG.noMassCarbonOffset;
   if(extra===0)reason(out.support,`C=${C} 等於 ¹³C 獨立訊號數 ${c13.count}`,c13.observationIds,'13C_NMR');
   else if(extra<=soft){out.score-=w.carbonSymmetryStep*extra;reason(out.unknown,`C=${C} 比 ¹³C 訊號數 ${c13.count} 多 ${extra}，需要對稱等價或重疊才能解釋`,c13.observationIds,'13C_NMR');}

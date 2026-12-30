@@ -34,3 +34,6 @@ values inside the program, and a "see the comment in <file>" below points to whe
      nmrshiftdb2 (file nmrshiftdb2withsignals.sd; computed spectra excluded). The program contains these numbers and their statistics only, no spectrum or structure of the database.
    - The truth values behind the numbers (only the adopted classes, each with its nmrshiftdb2 ID, spectrum number and solvent) are kept with the full license text in the repository folder
      tests/fixtures/v140/nmrshiftdb2/ (not part of the deployed site); the extraction method is scripts/nmrshiftdb2/extract_h1.py.
+   - v1.5.0: the 13C prediction looks its shifts up in src/engines/scientificEngines/c13Table.ts, a table of median shifts and expected errors per carbon environment computed from the measured 13C spectra of the same file (computed
+     spectra, spectra in water and automatic assignments excluded). This table is a derivative database of nmrshiftdb2: it is NOT covered by the Apache License of the program but is made available only under the nmrshiftdb2 Database
+     License named above. The whole table is in the public repository; the method of making it is scripts/nmrshiftdb2/extract_c13.py and scripts/nmrshiftdb2/buildC13Table.ts.

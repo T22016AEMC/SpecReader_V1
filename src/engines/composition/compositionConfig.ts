@@ -58,6 +58,8 @@ export const COMPOSITION_CONFIG = {
   c13NitrileRange: [115, 125] as [number, number],
   /** At least this many 13C signals in the aromatic range support an aromatic ring. */
   c13AromaticMinSignals: 4,
+  /** v1.5.0: carbon range of the 1H route when a 13C table is there. aromaticHAbovePpm: a non-exchangeable 1H signal from here on is =C–H with one H per carbon; invisibleMax: most carbons without H added. */
+  c13Route: {aromaticHAbovePpm: 6.5, invisibleMax: 14},
   /** 13C–19F one-bond coupling window (Hz) that opens F (審核決定 7). */
   c13FluorineJRange: [240, 260] as [number, number],
 

@@ -1,6 +1,6 @@
 import {V12_CONFIG} from './constraints/v12Config';
 import {peakOrigin} from './peakOrigin';
-import {analyzeNmrCurve} from './imageAuto/nmrSignals';
+import {analyzeNmrCurve, type NmrAutoResult} from './imageAuto/nmrSignals';
 import {traceNmrPixels} from './imageAuto/nmrTrace';
 import {detectAxisTicks} from './imageAuto/ticks';
 import {traceIRPixels} from './scientificEngines/irImageTrace';
@@ -2593,7 +2593,7 @@ export class SpectrumParser {
     // (a default axis would give made-up ppm, and multiplicity needs Hz). This replaces the local scan below (at most 18 peaks) for ¹H; Gemini and its fall-back order are unchanged.
     let nmrCurve: { x: number; y: number }[] | undefined;
     const nmrUploadIds: string[] = [];
-    if (!digitizationSucceeded && modality === "1H_NMR" && imgData && width >= 48 && height >= 48) {
+    if (!digitizationSucceeded && (modality === "1H_NMR" || modality === "13C_NMR") && imgData && width >= 48 && height >= 48) {
       const image = { width, height, data: imgData };
       const frame = { left: baseCal.plotLeftPx, right: baseCal.plotRightPx, top: baseCal.plotTopPx, bottom: baseCal.plotBottomPx };
       let tickMarks: { x: number; length: number }[] = [];
@@ -2609,11 +2609,12 @@ export class SpectrumParser {
       // Once the axis is calibrated the marks are made again from the same curve (applyNmrImageAutoMarks) under the same ids, so a mark deleted in between stays deleted.
       const first = analyzeNmrCurve(nmrCurve, { ppmAt: (px) => this.exactPhysicalX(px, baseCal as ImageSpectrumCalibration) });
       const maxH = Math.max(1e-6, first.detection.maxHeight);
-      const picked = [...first.signals].sort((a, b) => b.heightPx - a.heightPx).slice(0, 18).sort((a, b) => a.centerPx - b.centerPx);
+      // v1.5.0: ¹³C pictures are traced the same way (every line is its own signal)
+      const picked = (modality === "13C_NMR" ? this.c13ImageSignals(first).sort((a, b) => b.heightPx - a.heightPx).slice(0, 60) : [...first.signals].sort((a, b) => b.heightPx - a.heightPx).slice(0, 18)).sort((a, b) => a.centerPx - b.centerPx);
       if (picked.length) {
         detectedSignals = picked.map((sg) => {
           const tallest = sg.lines.reduce((b, l) => (l.height > b.height ? l : b), sg.lines[0]);
-          nmrUploadIds.push(`1H_NMR-auto-px${Math.round(sg.centerPx)}`);
+          nmrUploadIds.push(`${modality}-auto-px${Math.round(sg.centerPx)}`);
           return {
             pixelX: Number(sg.centerPx.toFixed(2)),
             pixelY: Number(nmrCurve![tallest.index].y.toFixed(2)),
@@ -2875,7 +2876,7 @@ export class SpectrumParser {
     // the marks of the upload carry the ids the later automatic marks use (1H_NMR-img-ann-<i> → 1H_NMR-auto-px<centre>)
     const { originalImageUrl: keepUrl, ...rest } = created;
     let json = JSON.stringify(rest);
-    nmrUploadIds.forEach((id, i) => { json = json.split(`"1H_NMR-img-ann-${i + 1}"`).join(JSON.stringify(id)); });
+    nmrUploadIds.forEach((id, i) => { json = json.split(`"${modality}-img-ann-${i + 1}"`).join(JSON.stringify(id)); });
     return { ...(JSON.parse(json) as ExperimentalSpectrumData), originalImageUrl: keepUrl, nmrPixelCurve: nmrCurve };
   }
 
@@ -3729,11 +3730,17 @@ export class SpectrumParser {
     return processIRSeries(points, scale).peaks.map((p) => ({ ...p, y: points.find((r) => r.x === p.x)?.y ?? p.y }));
   }
 
-  /** True when the ¹H marks of this picture come from the module's own line tracing (not from Gemini): a traced curve exists and the axis is calibrated (by the user or by the axis reading). */
+  /** v1.5.0: the lines of a traced ¹³C picture that stand clear of the noise. A ¹³C spectrum has far more noise than a ¹H one, so the floor is higher: 2.5 % of the tallest line and six times the noise. */
+  static c13ImageSignals(result: NmrAutoResult): NmrAutoResult["signals"] {
+    const floor = Math.max(0.025 * result.detection.maxHeight, 6 * result.detection.sigma);
+    return result.signals.filter((s) => s.heightPx >= floor);
+  }
+
+  /** True when the ¹H (v1.5.0: or ¹³C) marks of this picture come from the module's own line tracing (not from Gemini): a traced curve exists and the axis is calibrated (by the user or by the axis reading). */
   static canAutoMarkNmrImage(spectrum: ExperimentalSpectrumData): boolean {
     const cal = spectrum.imageCalibration;
     return (
-      spectrum.modality === "1H_NMR" &&
+      (spectrum.modality === "1H_NMR" || spectrum.modality === "13C_NMR") &&
       Boolean(spectrum.nmrPixelCurve?.length) &&
       spectrum.digitizationMethod !== "Gemini Vision" &&
       Boolean(cal) &&
@@ -3755,11 +3762,12 @@ export class SpectrumParser {
     if (!this.canAutoMarkNmrImage(spectrum)) return spectrum;
     const cal = spectrum.imageCalibration!;
     const curve = spectrum.nmrPixelCurve!;
+    const isC13 = spectrum.modality === "13C_NMR";
     const dims = spectrum.imageDimensions || { width: 800, height: 450 };
     const solvent = options.solventShifts ?? [];
     const result = analyzeNmrCurve(curve, {
       ppmAt: (px) => this.exactPhysicalX(px, cal),
-      frequencyMHz: spectrum.spectrometerFrequencyMHz,
+      frequencyMHz: isC13 ? undefined : spectrum.spectrometerFrequencyMHz,
       excludeFromIntegration: (ppm) => Math.abs(ppm) <= 0.02 || solvent.some((x) => Math.abs(ppm - x) <= 0.06),
     });
     const deletedIds = new Set(spectrum.deletedPeakIds || []);
@@ -3774,7 +3782,7 @@ export class SpectrumParser {
     const maxH = Math.max(1e-6, result.detection.maxHeight);
     const autoAnns: ImageSignalAnnotation[] = [];
     const autoPeaks: SpectralPeak[] = [];
-    for (const sg of result.signals) {
+    for (const sg of isC13 ? this.c13ImageSignals(result).map((s) => ({ ...s, id: s.id.replace("1H_NMR", "13C_NMR") })) : result.signals) {
       if (deletedIds.has(sg.id) || deletedPx.some((d) => d >= sg.firstPx - 2 && d <= sg.lastPx + 2)) continue;
       // an automatic mark the user edited is a manual one now (same id): the new automatic mark of that signal is left out
       if (manualPeaks.some((p) => p.id === sg.id || (p.pixelX !== undefined && p.pixelX >= sg.firstPx - 2 && p.pixelX <= sg.lastPx + 2))) continue;
@@ -3787,10 +3795,10 @@ export class SpectrumParser {
         signalType: sg.multiplicity === "m" ? "MULTIPLET" : "PEAK", confidence: 0.8, source: "AI", verifiedByUser: false,
         provenance: "AI_DETECTED", role: "ANALYTE", signalRole: "ANALYTE",
       });
-      const note = !result.hzPerPx ? "請填儀器頻率以判斷多重性" : undefined;
+      const note = !isC13 && !result.hzPerPx ? "請填儀器頻率以判斷多重性" : undefined;
       autoPeaks.push({
         ...(previous.get(sg.id) || {}),
-        id: sg.id, x: Number(sg.ppm.toFixed(2)), y: physicalY, width: 0.05, shape: "sharp",
+        id: sg.id, x: Number(sg.ppm.toFixed(isC13 ? 1 : 2)), y: physicalY, width: 0.05, shape: "sharp",
         integration: sg.integration, integral: sg.integration ?? undefined,
         multiplicity: sg.multiplicity, jValues: sg.jHz !== null ? [sg.jHz] : [],
         autoEstimate: { integrationRaw: sg.integrationRaw, lineCount: sg.lines.length, spacingsHz: sg.spacingsHz.map((v) => Number(v.toFixed(1))), ...(note ? { note } : {}), ...(sg.overlap.length ? { overlap: sg.overlap.map((o) => o.kind === "WIDE" ? `範圍寬 ${o.hz} Hz` : o.kind === "NOT_INTEGER" ? `積分 ${o.raw} 不接近整數` : "峰太寬（也可能是 OH／NH）").join("、") } : {}) },

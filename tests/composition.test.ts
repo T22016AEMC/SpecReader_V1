@@ -125,7 +125,7 @@ describe('NMR and functional-group bounds',()=>{
   expect(simplestIntegerRatio([1,1.37],0.15,2)).toBeNull();
   const h1=mk('1H_NMR',[{x:7.8,integration:4},{x:4.3,integration:6},{x:1.3,integration:10}]);
   const {r}=infer({'1H_NMR':h1,'13C_NMR':c13([170.1,130.2,60.3,14.4])});
-  expect(r.bounds.hydrogenMultiples).toEqual([10,20,30,40,50,60]);
+  expect(r.bounds.hydrogenMultiples).toEqual([10,20,30]);   // v1.5.0: with a 13C table the 1H route is used, at most 3 copies of the unit
   const allowed=new Set(r.bounds.hydrogenMultiples!.flatMap(v=>[v,v+1,v+2]));
   expect(r.hypotheses.every(h=>allowed.has(count(h,'H')))).toBe(true);
  });

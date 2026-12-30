@@ -10,7 +10,7 @@
 - Whittaker／AsLS 求解、質量卷積及圖片段程式碼由本輪依數學原理自行實作，没有複製 pybaselines、pyteomics、CFM-ID 或其他未確認許可的程式碼。
 - 不包含 SIRIUS／CFM-ID／FullSSPrUCe 權重、未授權譜庫或 NIST 原始實測光譜。公開 JSON 只含來源／雜湊／比較結果，不含波形。
 - 資料與文獻來源（用途、引用格式、SDBS 指定致謝句）：`docs/DATA_SOURCES_AND_ACKNOWLEDGEMENTS.md`（第三十五站）。
-- 此 Repository 可公開查看；SpecReader 自有原始碼的獨立開源 LICENSE 尚未由擁有人指定。第三方的寬鬆授權不自動授權整個產品；不代替使用者授權作出新的自有軟體許可承諾。
+- 此 Repository 可公開查看；SpecReader 自有原始碼採 Apache-2.0（見 `LICENSE`）。由 nmrshiftdb2 衍生的資料不在此授權範圍內（見下方 NMRShiftDB2 一節）；其他第三方內容各依本檔所列的授權。
 
 
 ## Ambit-HNMR 知識庫（v1.4.0，`useV140H1` 旗標之下使用）
@@ -20,13 +20,15 @@
 - 署名與改動聲明另存 `docs/licenses/Ambit-HNMR-1.2.txt`，由 `scripts/prepare-assets.mjs` 併入部署的 `/THIRD_PARTY_NOTICES.txt`。
 - 放在 `third_party/ambit-hnmr/`（檔案原樣＋README）；同一份文字原樣嵌入 `src/engines/scientificEngines/ambitHnmrKnowledgeBase.ts`（測試檢查兩者一致）。只下載這一個檔案，未下載 Java 程式或其他資料。
 
-## NMRShiftDB2（v1.4.2 第二十六站，`useV140H1` 的 `v140.oxygen`／`v140.calibration2` 子旗標之下使用，預設關）
+## NMRShiftDB2（¹H 類別位移：v1.4.2 第二十六站起；¹³C 位移對照表：v1.5.0 起）
 
 - 聲明（授權第 4.3 條範例文字）：「Contains information from nmrshiftdb2 (www.nmrshiftdb.org), which is made available here under the nmrshiftdb2 Database License.」授權條文 URI：https://nmrshiftdb.nmr.uni-koeln.de/nmrshiftdbhtml/nmrshiftdb2datalicense.txt
-- 用途：從 nmrshiftdb2 的**實測** CDCl₃ ¹H 譜算出 8 個 ¹H 類別位移（第二十六站 11 個，第二十八站依新採用門檻撤銷或拆開後剩 8 個；環丙烷／環丁烷／吲哚／苯并呋喃的位移另與舊文獻真值合併重擬合）（`V12_CONFIG.v142Nmrshiftdb2.rules`，`src/engines/scientificEngines/h1Nmrshiftdb2.ts`）。程式內只有這 8 個位移值與統計摘要，沒有收錄資料庫的譜圖或結構。
-- 真值表：`tests/fixtures/v140/nmrshiftdb2/h1TruthNmrshiftdb2.json`（只含通過採用門檻的類別、102 筆、71 個化合物，每筆附 nmrshiftdb2 編號、譜號與溶劑），旁附授權全文 `nmrshiftdb2datalicense.txt` 與 `README.md`（授權第 4.2 條）。只在測試使用，不進入 `dist/`。原始下載檔 `nmrshiftdb2withsignals.sd` 不在倉庫內。
-- 抽取方法：`scripts/nmrshiftdb2/extract_h1.py`（只取實測譜，排除計算譜與自動歸屬）＋`tests/helpers/v142Nmrshiftdb2Study.ts`（授權第 4.7 條 b 的「做法」）。
-- **授權第 4.5 條：依賴本資料庫、其衍生資料庫或產出結果運作的軟體，必須以 OSI 核可的開源授權發布（明文包含「使用該資料庫做預測的 NMR 預測軟體」）。** SpecReader 自有原始碼的開源授權尚未由擁有人指定（見上）；**含這些位移值的版本公開發布前，必須先選定 OSI 授權。**
+- ¹H 用途：從 nmrshiftdb2 的**實測** CDCl₃ ¹H 譜算出 8 個 ¹H 類別位移（第二十六站 11 個，第二十八站依新採用門檻撤銷或拆開後剩 8 個；環丙烷／環丁烷／吲哚／苯并呋喃的位移另與舊文獻真值合併重擬合）（`V12_CONFIG.v142Nmrshiftdb2.rules`，`src/engines/scientificEngines/h1Nmrshiftdb2.ts`）。¹H 部分在程式內只有這 8 個位移值與統計摘要，沒有收錄資料庫的譜圖或結構。
+- ¹³C 用途（v1.5.0 起，總開關 `V12_CONFIG.useV1500`，預設開）：`src/engines/scientificEngines/c13Table.ts` 是由 nmrshiftdb2 實測 ¹³C 譜算出的對照表，共 166,422 種碳環境，每種只有位移中位數與預期誤差（來自 30,838 個分子的 326,432 個實測碳；排除計算譜、水中測得的譜與自動歸屬），沒有逐筆收錄譜圖或結構。此表是 nmrshiftdb2 的**衍生資料庫**，**不適用本專案的 Apache-2.0，只依 nmrshiftdb2 Database License 提供**；授權全文在 `tests/fixtures/v140/nmrshiftdb2/nmrshiftdb2datalicense.txt`。此表會打包進 `dist/` 的主程式與 Mode A worker。
+- ¹H 真值表：`tests/fixtures/v140/nmrshiftdb2/h1TruthNmrshiftdb2.json`（只含通過採用門檻的類別、102 筆、71 個化合物，每筆附 nmrshiftdb2 編號、譜號與溶劑），旁附授權全文 `nmrshiftdb2datalicense.txt` 與 `README.md`（授權第 4.2 條）。只在測試使用，不進入 `dist/`。原始下載檔 `nmrshiftdb2withsignals.sd` 不在倉庫內。
+- 抽取方法（¹H）：`scripts/nmrshiftdb2/extract_h1.py`（只取實測譜，排除計算譜與自動歸屬）＋`tests/helpers/v142Nmrshiftdb2Study.ts`（授權第 4.7 條 b 的「做法」）。
+- 製作方法（¹³C）：`scripts/nmrshiftdb2/extract_c13.py`、`scripts/nmrshiftdb2/buildC13Table.ts`。
+- **授權第 4.5 條：依賴本資料庫、其衍生資料庫或產出結果運作的軟體，必須以 OSI 核可的開源授權發布（明文包含「使用該資料庫做預測的 NMR 預測軟體」）。** SpecReader 自有原始碼採 OSI 核可的 Apache-2.0（見 `LICENSE`）。
 - 部署的 `/THIRD_PARTY_NOTICES.txt` 經 `docs/licenses/Data-Sources.txt` 第 4 節帶有上面的聲明與 URI。v1.4.2 第三十四站起，網站頁尾與 Mode B 的 ¹H 預測區塊也顯示這句聲明（附授權條文連結；`src/ui/Nmrshiftdb2Notice.tsx`，測試 `tests/ui/nmrshiftdb2Notice.test.ts`）。
 
 ## 部署的 /THIRD_PARTY_NOTICES.txt 的組成（v1.4.1 第二十一站起）
