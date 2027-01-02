@@ -61,7 +61,7 @@ describe('two-way comparison', () => {
   });
   it('a missing carbon without H costs less; a carbon next to a line may share it', () => {
     const q = matchC13([{ppm: 20}], [env(20), env(130, 'C')]).missing[0], h = matchC13([{ppm: 20}], [env(20), env(130)]).missing[0]; expect(q.weight).toBeLessThan(h.weight);
-    expect(matchC13([{ppm: 128.5}], [env(128.5), env(128.9)]).missing[0].value).toBeGreaterThan(.6);
+    expect(matchC13([{ppm: 128.5}], [env(128.5), env(128.9)]).missing[0].value).toBeGreaterThan(.4); // .6 until v1.5.1 (c13Match151.shared)
   });
   it('a vague prediction is worth less than a sharp one that fits equally well', () => { expect(matchC13([{ppm: 60}], [env(60, 'CH', 8)]).values[0]).toBeLessThan(matchC13([{ppm: 60}], [env(60, 'CH', 1)]).values[0]); });
   it.each([

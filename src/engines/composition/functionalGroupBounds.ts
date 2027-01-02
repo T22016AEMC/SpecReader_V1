@@ -1,3 +1,4 @@
+import {v1510Active} from '../constraints/v1510Gate';
 import type {IRFunctionalGroupFinding} from '../../types/spectrum';
 import type {ObservedEvidence} from '../reasoning/types';
 import {COMPOSITION_CONFIG as CFG} from './compositionConfig';
@@ -76,7 +77,9 @@ export function functionalGroupFeatures(observations:ObservedEvidence[],irFindin
   if(broadIR.length)add('OXYGEN_SINGLE','IR',broadIR.map(o=>o.id));
   if(exchange.length)add('OXYGEN_SINGLE','1H_NMR',exchange.map(o=>o.id));
  }
- return [...map].sort(([a],[b])=>a.localeCompare(b)).map(([key,f])=>({key,...FEATURE_BOUNDS[key],modalities:[...f.modalities].sort(),observationIds:[...f.ids].sort(),hard:f.modalities.size>=2}));
+ return [...map].sort(([a],[b])=>a.localeCompare(b)).map(([key,f])=>({key,...FEATURE_BOUNDS[key],modalities:[...f.modalities].sort(),observationIds:[...f.ids].sort(),
+  // v1.5.1: the place of a 13C line alone does not turn a typical bound into a hard one (110-160 ppm is also furan, pyrrole, thiophene with fewer than 6 C): a 13C table must not remove formulas that are searched without it.
+  hard:[...f.modalities].filter(m=>!(v1510Active()&&m==='13C_NMR')).length>=2}));
 }
 /** Element minima and DBE minimum from a feature subset (max over features, never a sum, since features overlap). */
 export function combineBounds(features:Feature[]):{mins:ElementCounts;dbeMin:number} {

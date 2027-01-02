@@ -246,6 +246,12 @@ export const V12_CONFIG = {
   useV1412: true as boolean,
   /** v1.5.0 total switch of the 13C rules (see v1500Gate.ts); false = the behaviour of 1.4.12. */
   useV1500: true as boolean,
+  /** v1.5.1 total switch (see v1510Gate.ts): wide IR bands with a flat top are marked; aromatic 13C shifts also from increments; comparison settings c13Match151. false = the rules of 1.5.0 (the shift table itself is the new one). */
+  useV1510: true as boolean,
+  /** v1.5.1: chosen on one half of 1791 measured molecules the table had not seen, confirmed on the other half (notes/v1.5.1). tail: share of the comparison curve that falls off slowly, so one wrong carbon does not count like several. */
+  c13Match151: {widthBase: 0.7, widthFactor: 1.7, vague: 0.25, tail: 0.2, shared: 0.5, missing: 0.8, missingQuaternary: 0.35, weight: 0.8, solventLineMin: 0.3},
+  /** v1.5.1, see c13Guard.ts: 13C score differences up to this many points do not change the order. Chosen on 75 whole analyses of measured molecules the tables had not seen (notes/v1.5.1). */
+  c13Deadband: 5,
   /** v1.5.0, see c13Matching.ts. ppm / weights; ENGINEERING JUDGEMENT, not calibrated on the user's spectra. */
   c13Match: {widthBase: 0.7, widthFactor: 1.3, vague: 0.5, shared: 0.8, missing: 0.8, missingQuaternary: 0.35, weight: 0.8, solventLineMin: 0.3},
   /**

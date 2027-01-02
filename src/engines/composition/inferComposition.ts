@@ -1,3 +1,4 @@
+import {v1510Active} from '../constraints/v1510Gate';
 import {v1500Active} from '../constraints/v1500Gate';
 import {v1411Active} from '../constraints/v1411Gate';
 import {dtObservedPairs} from '../scientificEngines/diastereotopicReading';
@@ -62,7 +63,7 @@ export function matchesUserMass(counts:ElementCounts,monoisotopic:number,weight:
 function sharedCarbons(signals:{position:number;relativeIntegral:number|null;multiplicity:string|null}[],h:number[]):number{
  return dtObservedPairs(signals).reduce((n,[i,j])=>n+Math.max(0,Math.ceil(h[i]/3)+Math.ceil(h[j]/3)-Math.ceil((h[i]+h[j])/2)),0);
 }
-interface Candidate {formula:string;counts:ElementCounts;mass:number;ion:IonHypothesis|null;basis:MassBasis;score:number;massErrorDa:number|null;k:number|null;azine?:string[]}
+interface Candidate {/** v1.5.1: more carbons than the list without 13C reaches */ wide?:boolean;formula:string;counts:ElementCounts;mass:number;ion:IonHypothesis|null;basis:MassBasis;score:number;massErrorDa:number|null;k:number|null;azine?:string[]}
 const order=(a:{score:number;massErrorDa:number|null;formula:string},b:{score:number;massErrorDa:number|null;formula:string})=>b.score-a.score||Math.abs(a.massErrorDa??0)-Math.abs(b.massErrorDa??0)||a.formula.localeCompare(b.formula);
 /** v1.2.1: equal scores are ordered by the element counts (C, then H, then the others, ascending) instead of by the formula string, where C10 would precede C4. */
 const elementOrder=(a:{counts:ElementCounts},b:{counts:ElementCounts})=>{for(const e of ['C','H','N','O','S','F','Cl','Br','I','P','Si'] as const){const d=(a.counts[e]??0)-(b.counts[e]??0);if(d)return d;}return 0;};
@@ -72,6 +73,10 @@ function softmax(list:CompositionHypothesis[]){
  const max=Math.max(...list.map(h=>h.score)),exp=list.map(h=>Math.exp(h.score-max)),sum=exp.reduce((a,b)=>a+b,0);
  list.forEach((h,i)=>{h.relativeConfidence=exp[i]/sum;});
 }
+/** v1.5.1: formulas that only a 13C table brings in (more carbons) get this many places of their own, so they never push out a formula that is searched without it. */
+const WIDE_KEPT=60;
+/** What does not fit: the ordinary formulas beyond `limit`, the wide ones beyond what is left of it or WIDE_KEPT, whichever is more. `list` is in order of preference. */
+const beyond=<T extends {wide?:boolean}>(list:T[],limit:number):T[]=>{const plain=list.filter(c=>!c.wide),wide=list.filter(c=>c.wide);return [...plain.slice(limit),...wide.slice(Math.max(WIDE_KEPT,limit-plain.length))];};
 
 /**
  * Competing molecular-formula hypotheses from whatever spectra are present (P1a).
@@ -157,13 +162,14 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
   const bounds=relaxed?{mins:{} as ElementCounts,dbeMin:0}:hard;
   const best=new Map<string,Candidate>();
   const considered=new Set<CompositionElement>(['C','H']);
-  const push=(spec:EnumerationSpec,ion:IonHypothesis|null,basis:MassBasis,k:number|null=null)=>{
+  const push=(spec:EnumerationSpec,ion:IonHypothesis|null,basis:MassBasis,k:number|null=null,plainTop=Infinity)=>{
    const out=enumerateFormulas(spec);
    result.enumeration.enumeratedNodes+=out.nodes;result.enumeration.passedHardFilters+=out.passedHardFilters;result.enumeration.truncatedByNodes||=out.truncated;
    for(const f of out.formulas){
     const cand:Candidate={formula:formatHill(f.counts),counts:f.counts,mass:f.mass,ion,basis,score:scoreComposition(f.counts,f.mass,ion,ctx,false,k??bestMultiple(f.counts.H??0)).score,massErrorDa:ion?f.mass-ion.neutralMass:null,k:k??bestMultiple(f.counts.H??0)};
+    if((f.counts.C??0)>plainTop&&best.get(cand.formula)?.wide!==false)cand.wide=true;else cand.wide=false;
     const old=best.get(cand.formula);
-    if(!old||order(cand,old)<0)best.set(cand.formula,cand);
+    if(!old||order(cand,old)<0)best.set(cand.formula,cand);else if(cand.wide===false)old.wide=false;
    }
    for(const [e,v] of Object.entries(spec.caps))if(v)considered.add(e as CompositionElement);
    return out.formulas.length;
@@ -213,17 +219,18 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
     let cLo=0,cHi=0;
     for(const o of visibleSignals){
      const a=ratioById.get(o.id);
-     if(c13Count&&a!==undefined&&o.value>=CFG.c13Route.aromaticHAbovePpm){cLo+=k*a;cHi+=k*a;continue;}   // v1.5.0: every aromatic H sits on a carbon of its own
+     if(c13Count&&a!==undefined&&o.value>=CFG.c13Route.aromaticHAbovePpm){cLo+=v1510Active()&&o.multiplicity==='s'?Math.ceil(k*a/3):k*a;cHi+=k*a;continue;}   // v1.5.0: every aromatic H sits on a carbon of its own (v1.5.1: a singlet there may be OH / NH, so it does not raise the lower end)
      if(a===undefined){cLo+=CFG.h1OnlyUnintegratedSignalCarbons[0];cHi+=CFG.h1OnlyUnintegratedSignalCarbons[1];}
      else {cLo+=Math.ceil(k*a/3);cHi+=k*a;}
     }
     if(v1411Active())cLo-=sharedCarbons(visibleSignals.map(o=>({position:o.value,relativeIntegral:o.relativeIntegral,multiplicity:o.multiplicity})),visibleSignals.map(o=>k*(ratioById.get(o.id)??0)));
     // v1.5.0: lines beyond the 1H signals are carbons without H, each possibly k times by symmetry
+    const plainTop=v1510Active()&&c13Count?Math.max(c13Count,cHi+CFG.h1OnlyInvisibleCarbonMax):Infinity;
     cLo=Math.max(1,cLo,c13Count);cHi=Math.max(cLo,cHi+Math.max(CFG.h1OnlyInvisibleCarbonMax,Math.min(CFG.c13Route.invisibleMax,Math.max(0,c13Count-visibleSignals.length)*k)));cs.push(cLo,cHi);
     const hs=Array.from({length:CFG.maxExchangeableMissing+1},(_,e)=>k*S!+e);
     // v1.2.1b: the O window of k copies of the unit reaches k × floor + allowed, so the O cap of this k is at least that (Golden Rules still apply inside enumerateFormulas).
     const oCap=oxygenFloor?Math.max(caps.O??0,k*oxygenFloor.floor+V12_CONFIG.planning.oxygenAllowedAboveFloor):caps.O;
-    push({caps:{...caps,C:cHi,...(oCap!==undefined?{O:oCap}:{})},mins:hetero,carbonRange:[cLo,cHi],hydrogenSet:hs,hydrogenMin:hMin,dbeMin:bounds.dbeMin},null,'NONE',k);
+    push({caps:{...caps,C:cHi,...(oCap!==undefined?{O:oCap}:{})},mins:hetero,carbonRange:[cLo,cHi],hydrogenSet:hs,hydrogenMin:hMin,dbeMin:bounds.dbeMin},null,'NONE',k,plainTop);
    }
    // v1.4.8: the IR shows a triazine ring without H: the formulas of the molecules built from the ring and ordinary arms (these few formulas are never cut by the list limits).
    if(nitrogen.azine){
@@ -241,11 +248,11 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
    }
    // Cap the enumerated formulas; rank by prior plausibility (Golden Rules common-range violations, then DBE excess).
    const maxListed=v147Active()&&nitrogen.mode==='EVIDENCE'?V12_CONFIG.planning.h1OnlyKeep.enumerated:CFG.h1OnlyMaxCandidateFormulas;
-   if(best.size>maxListed){
+   if([...best.values()].filter(c=>!c.wide).length>maxListed||best.size>maxListed+WIDE_KEPT){
     const prior=(c:Candidate)=>{const C=c.counts.C??0,dbe=dbeOf(c.counts);return commonRangeViolations(c.counts).length+Math.max(0,dbe-(v146Active()?0.75*C+0.5:C/2+1))*0.25;};
     const ranked=[...best.values()].sort((a,b)=>Number(Boolean(b.azine))-Number(Boolean(a.azine))||prior(a)-prior(b)||(v121?elementOrder(a,b):0)||a.formula.localeCompare(b.formula));
-    const cut=ranked.length-maxListed;
-    for(const c of ranked.slice(maxListed))best.delete(c.formula);
+    const dropped=beyond(ranked,maxListed),cut=dropped.length;
+    for(const c of dropped)best.delete(c.formula);
     result.enumeration.droppedByKeepLimit+=cut;
     limitations.push(`¹H-only 列舉出 ${ranked.length} 個分子式，超過上限 ${maxListed}；依先驗合理性（Golden Rules 常見範圍、DBE）保留 ${maxListed} 個，截斷 ${cut} 個。`);
    }
@@ -276,8 +283,8 @@ export function inferComposition(input:CompositionInput):CompositionInferenceRes
  list.sort(v121?orderV121:order);
  if(list.some(c=>c.azine))list=[...list.filter(c=>c.azine),...list.filter(c=>!c.azine)];
  const maxKept=v147Active()&&h1Only&&nitrogen.mode==='EVIDENCE'?V12_CONFIG.planning.h1OnlyKeep.kept:CFG.maxHypotheses;
- result.enumeration.droppedByKeepLimit+=Math.max(0,list.length-maxKept);
- const kept=list.slice(0,maxKept).map(c=>{
+ const beyondList=new Set(beyond(list,maxKept));result.enumeration.droppedByKeepLimit+=beyondList.size;
+ const kept=list.filter(c=>!beyondList.has(c)).map(c=>{
   const h=hypothesis(c.counts,c.mass,c.ion,c.basis,scoreComposition(c.counts,c.mass,c.ion,ctx,true,c.k),c.k);
   // v1.2.1c: on the planned 1H-only route k is exact (every formula was enumerated for its own k), so e = H − k·S is exact too.
   if(c.azine)h.azine=c.azine;

@@ -9,7 +9,7 @@ import {StructureParserAdapter} from '../../src/engines/chemistryEngine';
 import {C13_RUNGS,c13SphereCodes} from '../../src/engines/scientificEngines/c13SphereCode';
 
 export interface C13Record {s:string;g:string;c:[number,number][]}
-export const PULL=.5,KEEP_SMALL=8,DROP_BELOW=.8;
+export const PULL=.5,KEEP_SMALL=12,DROP_BELOW=.8;
 export const hashText=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 export const heldOut=(r:C13Record)=>hashText(r.g==='-'||(r.g.match(/\d/g)??[]).length<=2?r.s:r.g)%10===0;
 export const median=(v:number[])=>{const s=[...v].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};

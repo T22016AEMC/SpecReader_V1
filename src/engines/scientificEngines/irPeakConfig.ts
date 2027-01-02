@@ -16,4 +16,6 @@ export const IR_PEAK_CONFIG = {
   flatHalfWindowCm: 60,
   /** A window whose signal range is below this many noise σ is flat: no peak may be reported there. */
   flatRangeNoiseMultiple: 8,
+  /** v1.5.1: the flat-stretch rule does not apply to a point whose topographic prominence is at least this fraction of the largest corrected signal (the rounded top of a wide band). */
+  flatExemptProminenceFractionOfMax: 0.2,
 } as const;
