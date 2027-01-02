@@ -26,7 +26,7 @@
 |---|---|---|
 | Ambit-HNMR v1.2 知識庫 | v1.4.0 的 ¹H 加成規則（`useV140H1` 旗標下） | 原檔逐字（`third_party/ambit-hnmr/`），CC-BY-4.0，署名見 `docs/licenses/Ambit-HNMR-1.2.txt` |
 | nmrshiftdb2 | 8 個 ¹H 類別位移（`V12_CONFIG.v142Nmrshiftdb2`，預設關）；測試真值 | 程式內只有 8 個位移值與統計摘要；測試真值 102 筆（`tests/fixtures/v140/nmrshiftdb2/`，附授權全文） |
-| nmrshiftdb2（v1.5.0） | ¹³C 位移預測（`src/engines/scientificEngines/c13Table.ts`） | 每種碳環境的位移中位數與預期誤差，約 16.6 萬筆；屬 nmrshiftdb2 的衍生資料庫，**不適用本專案的 Apache-2.0，只依 nmrshiftdb2 Database License 提供**。製作方法：`scripts/nmrshiftdb2/extract_c13.py`、`buildC13Table.ts` |
+| nmrshiftdb2（v1.5.0、v1.5.1） | ¹³C 位移預測（`src/engines/scientificEngines/c13Table.ts`、`c13AromaticTable.ts`）；測試用的實測 ¹³C 峰位（`tests/compound-sweep/carbonLines.ts`，47 種化合物） | 每種碳環境的位移中位數與預期誤差，約 24.7 萬筆；芳香環系與取代基的加成值，約 9,200 筆；屬 nmrshiftdb2 的衍生資料庫，**不適用本專案的 Apache-2.0，只依 nmrshiftdb2 Database License 提供**。製作方法：`scripts/nmrshiftdb2/extract_c13.py`、`buildC13Table.ts`、`buildC13Aromatic.ts` |
 | Pretsch 等 | 芳香取代基增量與脂肪族加成規則的出處登記（`PRETSCH_EMPIRICAL_TABLES`）；一筆測試真值 | 程式內的增量數值與引用標記 |
 
 引用格式：

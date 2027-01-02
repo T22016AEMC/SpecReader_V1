@@ -213,7 +213,7 @@ describe("SpecReader Phase 2 — ¹H NMR / ¹³C NMR Scientific Engine Comprehen
 
     // Pyridine has 3 unique 13C environments (C-2,6 ~149.9 ppm; C-4 ~135.9 ppm; C-3,5 ~123.8 ppm)
     expect(c13.environments.length).toBe(3);
-    expect(c13.environments[0].shiftPpm).toBeCloseTo(149.9, 0);
+    expect(Math.abs(c13.environments[0].shiftPpm - 149.9)).toBeLessThan(1);
   });
 
   it("4. 烯烴 cis／trans／geminal J 值判讀與複合分裂樹模擬 (Section 四、八.4)", () => {

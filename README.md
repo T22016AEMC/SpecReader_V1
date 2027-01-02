@@ -43,4 +43,4 @@ Windows PowerShell 正式啟動：先設定 `$env:NODE_ENV='production'`，再�
 
 請參閱 `V1_CHANGELOG.md`、`V1_SCIENTIFIC_REFERENCES.md`、`V1_VALIDATION_REPORT.md`、`V1_DEPLOYMENT.md`、`V1_KNOWN_LIMITATIONS.md` 與 `docs/DEVELOPMENT_PROGRESS.md`。工程通過不代表六模態實測準確率已完成驗證。
 
-四份 NIST 公開實測 IR 的有限配對結果／來源／雜湊保存在 `validation/`，原始資料不再散布。`pnpm test:measured` 可用本機資料快取重現；完整條件與原 V0 路徑見驗證報告。本專案程式碼採 Apache-2.0（見 `LICENSE`）；由 nmrshiftdb2 衍生的資料（`src/engines/scientificEngines/c13Table.ts`、`tests/fixtures/v140/nmrshiftdb2/`）只依 nmrshiftdb2 Database License 提供；第三方授權見 `THIRD_PARTY_NOTICES.md`。
+四份 NIST 公開實測 IR 的有限配對結果／來源／雜湊保存在 `validation/`，原始資料不再散布。`pnpm test:measured` 可用本機資料快取重現；完整條件與原 V0 路徑見驗證報告。本專案程式碼採 Apache-2.0（見 `LICENSE`）；由 nmrshiftdb2 衍生的資料（`src/engines/scientificEngines/c13Table.ts`、`src/engines/scientificEngines/c13AromaticTable.ts`、`tests/compound-sweep/carbonLines.ts`、`tests/fixtures/v140/nmrshiftdb2/`）只依 nmrshiftdb2 Database License 提供；第三方授權見 `THIRD_PARTY_NOTICES.md`。

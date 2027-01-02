@@ -1643,6 +1643,8 @@ export interface CandidateStructure {
   /** v1.3.1 (A): the parsimony prior of this candidate (a separate item; the ledger is untouched). penalty > 0: the points taken off the total for the final score and the order. */
   parsimonyPrior?: {penalty: number; multiple: number | null; baseSmiles: string | null; exempt: boolean};
   /** v1.4.7: rare linkages of this candidate and the points taken off for them (a separate item; the ledger is untouched). */
+  /** v1.5.1: points added to the total because small 13C differences do not count (c13Guard.ts). */
+  carbonAllowance?: number;
   oddityPrior?: {penalty: number; labels: string[]};
   scoreMeaning?: 'UNCALIBRATED_COMPATIBILITY';
   nmrConsistencyAnalysis?: CandidateNMRConsistencyAnalysis;

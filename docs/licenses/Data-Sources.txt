@@ -37,3 +37,5 @@ values inside the program, and a "see the comment in <file>" below points to whe
    - v1.5.0: the 13C prediction looks its shifts up in src/engines/scientificEngines/c13Table.ts, a table of median shifts and expected errors per carbon environment computed from the measured 13C spectra of the same file (computed
      spectra, spectra in water and automatic assignments excluded). This table is a derivative database of nmrshiftdb2: it is NOT covered by the Apache License of the program but is made available only under the nmrshiftdb2 Database
      License named above. The whole table is in the public repository; the method of making it is scripts/nmrshiftdb2/extract_c13.py and scripts/nmrshiftdb2/buildC13Table.ts.
+   - v1.5.1: the table above holds 247,335 environments; src/engines/scientificEngines/c13AromaticTable.ts adds 9,155 increments of aromatic ring systems and the groups on them, fitted to 143,610 measured aromatic
+     carbons of the same file (scripts/nmrshiftdb2/buildC13Aromatic.ts). It is a derivative database of nmrshiftdb2 as well and is made available only under the nmrshiftdb2 Database License.

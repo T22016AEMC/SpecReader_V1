@@ -1,4 +1,5 @@
 import {v146Active} from '../constraints/v146Gate';
+import {v1510Active} from '../constraints/v1510Gate';
 import type { DataPoint, ExperimentalSpectrumData, SpectralPeak } from '../../types/spectrum';
 import {asymmetricBaseline} from './whittakerBaseline';
 import {baselineAt,pixelIRX,inferIRDirection,physicalIRInputs,relativeIRSignal,type IRManualSettings} from './irManualBaseline';
@@ -112,8 +113,10 @@ export function processIRSeries(points: DataPoint[], scale: IRIntensityScale,set
     const p=smooth[i];
     if (p.y < threshold || p.y <= smooth[i-1].y || p.y < smooth[i+1].y) continue;
     // v1.1.7-hotfix.1: no peaks in flat stretches, and no ripples without real topographic prominence.
-    if (isFlatAround(smooth,i,IR_PEAK_CONFIG.flatHalfWindowCm,IR_PEAK_CONFIG.flatRangeNoiseMultiple*noise)) continue;
-    if (topographicProminence(smooth,i) < minProminence) continue;
+    // v1.5.1: the top of a wide band (O–H, N–H) is itself flat over ±flatHalfWindowCm. A point that stands out this far from both sides is a band, whatever its top looks like.
+    const standing=topographicProminence(smooth,i);
+    if (standing < minProminence) continue;
+    if (!(v1510Active()&&standing>=IR_PEAK_CONFIG.flatExemptProminenceFractionOfMax*max)&&isFlatAround(smooth,i,IR_PEAK_CONFIG.flatHalfWindowCm,IR_PEAK_CONFIG.flatRangeNoiseMultiple*noise)) continue;
     let l=i,r=i;
     while(l>0 && smooth[l].y>p.y/2) l--;
     while(r<smooth.length-1 && smooth[r].y>p.y/2) r++;

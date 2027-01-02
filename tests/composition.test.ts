@@ -1,3 +1,4 @@
+import {V12_CONFIG} from '../src/engines/constraints/v12Config';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -108,6 +109,7 @@ describe('MS composition evidence',()=>{
  });
 });
 
+const without1510=<T>(f:()=>T):T=>{const flags=V12_CONFIG as {useV1510:boolean};flags.useV1510=false;try{return f();}finally{flags.useV1510=true;}};
 describe('NMR and functional-group bounds',()=>{
  const c13=(shifts:number[])=>mk('13C_NMR',shifts.map(x=>({x})));
  it('uses the 13C signal count as a carbon lower bound and penalizes large symmetry assumptions without a mass',()=>{
@@ -134,7 +136,9 @@ describe('NMR and functional-group bounds',()=>{
   const obs=createReasoningPlan(WorkbenchOrchestrator.prepareModeAEvidence({IR:irPeak,'13C_NMR':c13([170.4])},{}).bundle).observations;
   const finding={family:'ester',functionalGroup:'ester C=O',observedPeak:1720,matchLevel:'Strong',status:'PRESENT'} as IRFunctionalGroupFinding;
   const nmrBoth={c13:{count:1,observationIds:[],optionalCount:0,complete:false,deptHydrogenMin:null,deptIds:[],carbonylIds:[obs.find(o=>o.modality==='13C_NMR')!.id],heteroSp3Ids:[],aromaticIds:[],nitrileIds:[]},h1:null,elementEvidence:[],limitations:[]};
-  const both=functionalGroupFeatures(obs,[finding],nmrBoth);
+  // v1.5.1: a 13C line no longer makes a bound hard (it did until v1.5.0, still so with the switch off)
+  const now=functionalGroupFeatures(obs,[finding],nmrBoth);expect(now.find(f=>f.key==='CARBONYL')).toMatchObject({hard:false,modalities:['13C_NMR','IR']});
+  const both=without1510(()=>functionalGroupFeatures(obs,[finding],nmrBoth));
   expect(both.find(f=>f.key==='CARBONYL')).toMatchObject({hard:true,modalities:['13C_NMR','IR']});
   expect(both.find(f=>f.key==='ESTER_ACID')).toMatchObject({hard:false,modalities:['IR']});
   expect(combineBounds(both.filter(f=>f.hard))).toEqual({mins:{O:1},dbeMin:1});
@@ -143,11 +147,11 @@ describe('NMR and functional-group bounds',()=>{
  });
  it('enforces cross-modal hard bounds, and relaxes them to soft when they remove every hypothesis',()=>{
   const aromatic13=c13([155.1,140.2,130.3,128.4,126.5,40.6]),aromatic1=mk('1H_NMR',[{x:7.3},{x:7.1}]);
-  const fits=infer({'13C_NMR':aromatic13,'1H_NMR':aromatic1,MS:ei([{x:150,y:40},{x:151,y:4.4},{x:91,y:100}])}).r;
+  const fits=without1510(()=>infer({'13C_NMR':aromatic13,'1H_NMR':aromatic1,MS:ei([{x:150,y:40},{x:151,y:4.4},{x:91,y:100}])}).r);
   expect(fits.bounds.hardBoundsRelaxed).toBe(false);
   expect(fits.hypotheses.length).toBeGreaterThan(0);
   expect(fits.hypotheses.every(h=>count(h,'C')>=6&&h.dbe>=4)).toBe(true);
-  const conflict=infer({'13C_NMR':aromatic13,'1H_NMR':aromatic1,MS:ei([{x:58,y:100}])}).r;
+  const conflict=without1510(()=>infer({'13C_NMR':aromatic13,'1H_NMR':aromatic1,MS:ei([{x:58,y:100}])}).r);
   expect(conflict.bounds.hardBoundsRelaxed).toBe(true);
   expect(conflict.limitations.some(l=>l.includes('退回軟證據'))).toBe(true);
  });

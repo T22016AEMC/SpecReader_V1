@@ -1,3 +1,5 @@
+import {v1510Active} from './constraints/v1510Gate';
+import {c13Allowance, totalWithoutC13} from './scientificEngines/c13Guard';
 import type {StructureGenerationOptions} from './scientificEngines/deterministicStructureGenerator';
 import {
   CandidateConstraintSatisfaction,
@@ -345,7 +347,8 @@ export function rankCandidates(
   }
 
   // v1.3.1 (A): parsimony prior. A separate item (see parsimonyPrior.ts): the score and the order use total - penalty; the ledger and the modality scores are untouched. Flag off: nothing here runs.
-  const adjustedTotal = (c: CandidateResult) => (c.scientificScoreLedger?.totalScore ?? 0) - (c.parsimonyPrior?.penalty ?? 0) - (c.oddityPrior?.penalty ?? 0);
+  const ledgerTotal = (c: CandidateResult) => (c.scientificScoreLedger?.totalScore ?? 0) + (c.carbonAllowance ?? 0);
+  const adjustedTotal = (c: CandidateResult) => ledgerTotal(c) - (c.parsimonyPrior?.penalty ?? 0) - (c.oddityPrior?.penalty ?? 0);
   // v1.4.7: rare linkages (see oddityPrior.ts), before the parsimony prior so that the parsimony note stays the last word on the score.
   if (v147Active()) {
     const irPositions = (sourceSpectra(bundle).IR?.peaks ?? []).map(p => p.x);
@@ -359,8 +362,20 @@ export function rankCandidates(
       c.finalScore = s; c.overallScore = s; c.confidence = s; c.scoreBreakdown = {...c.scoreBreakdown, totalScore: s};
     }
   }
+  // v1.5.1: 13C differences within the prediction error do not change the order (c13Guard.ts). The leader without 13C is found with the same priors as the final order.
+  if (v1510Active() && results.length > 1 && results.every(c => c.scientificScoreLedger) && results.some(c => c.scientificScoreLedger!.modalityScores['13C_NMR'] != null)) {
+    const without = results.map(c => totalWithoutC13(c.scientificScoreLedger!));
+    if (without.every(t => t !== null)) {
+      const multiple = v131ParsimonyActive() ? parsimonyPenalties(results.map((c, i) => ({key: c.id, total: without[i]!, hydrogensPerUnit: c.scientificScoreLedger!.hydrogensPerUnit ?? null, entries: c.scientificScoreLedger!.entries}))) : null;
+      const base = results.map((c, i) => without[i]! - (c.oddityPrior?.penalty ?? 0) - (multiple?.get(c.id)?.penalty ?? 0)), leader = base.reduce((b, t, i) => t > base[b] ? i : b, 0);
+      c13Allowance(results.map(c => c.scientificScoreLedger!), leader).forEach((points, i) => {
+        const c = results[i]; if (!points) return;
+        c.carbonAllowance = points; const s = Math.max(0, Math.round(adjustedTotal(c))); c.finalScore = s; c.overallScore = s; c.confidence = s; c.scoreBreakdown = {...c.scoreBreakdown, totalScore: s};
+      });
+    }
+  }
   if (v131ParsimonyActive()) {
-    const outcomes = parsimonyPenalties(results.map(c => ({key: c.id, total: c.scientificScoreLedger?.totalScore ?? 0, hydrogensPerUnit: c.scientificScoreLedger?.hydrogensPerUnit ?? null, entries: c.scientificScoreLedger?.entries ?? []})));
+    const outcomes = parsimonyPenalties(results.map(c => ({key: c.id, total: ledgerTotal(c), hydrogensPerUnit: c.scientificScoreLedger?.hydrogensPerUnit ?? null, entries: c.scientificScoreLedger?.entries ?? []})));
     for (const c of results) {
       const o = outcomes.get(c.id);
       if (!o || (o.penalty === 0 && !o.exempt)) continue;

@@ -20,6 +20,7 @@ import {ch2EnvelopeMembers,dtObservedPairs} from './diastereotopicReading';
 import {simplestIntegerRatio} from '../composition/nmrComposition';
 import {v1411Active} from '../constraints/v1411Gate';
 import {v1500Active} from '../constraints/v1500Gate';
+import {c13MatchSettings} from '../constraints/v1510Gate';
 import {matchC13} from './c13Matching';
 import {carbonylBandEntries,carbonylMissingEntries} from './carbonylClasses';
 import {amidePairObserved,splitAmideEnvs} from './h1BetaRules';
@@ -252,7 +253,7 @@ function scoreCore(smiles:string,bundle:IntegratedAnalysisBundle,gemSplit:boolea
       const row=cObs.indexOf(ev),best=cAssignment.get(row);
       compatibility=c13?c13.values[row]:best===undefined?0:cMatrix[row][best];weight=.8;
       // v1.5.0: a line at the solvent's own place speaks for a candidate that has a carbon there and against none that has not
-      if(c13&&compatibility<V12_CONFIG.c13Match.solventLineMin&&solventLines.has(x)){compatibility=null;weight=0;method='落在溶劑 ¹³C 位置的峰：候選在此沒有碳，不計分';}method='全域碳環境匹配（含未匹配訊號）';limitations.push('經驗位移與等價碳模型，非高精度量子或訓練模型');
+      if(c13&&compatibility<c13MatchSettings().solventLineMin&&solventLines.has(x)){compatibility=null;weight=0;method='落在溶劑 ¹³C 位置的峰：候選在此沒有碳，不計分';}method='全域碳環境匹配（含未匹配訊號）';limitations.push('經驗位移與等價碳模型，非高精度量子或訓練模型');
     } else if(x!==undefined && ev.sourceModality==='MS') {
       const s=sources.MS,observed=bundle.msAnalysis?.molecularIonCandidateMz;
       if(s?.msParams?.ionAssignmentConfirmed&&observed!==null&&observed!==undefined&&Math.abs(x-observed)<.001){const theoretical=ionMz(ChemistryEngine.calculateMasses(structure.atomCounts).exactMass,adduct(s),s?.msParams?.chargeState??1);const tolerance=s?.msParams?.isHighResolution?theoretical*(s.msParams.massTolerancePpm??5)/1e6:(s?.msParams?.massToleranceDa??.5);compatibility=gaussian(x-theoretical,tolerance);weight=.9;method='實測分子離子候選與理論離子 m/z／電荷／加合比較';limitations.push('未人工確認分子離子時，其歸屬仍為假設');}
